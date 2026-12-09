@@ -6,9 +6,12 @@ import re
 from pathlib import Path
 
 
-def audit(meta, case=None):
+def audit(meta, case=None, *, data_roots=None):
     errors, notes = [], []
     requested = meta.get('requested_action', 'inspect')
+    if requested == 'reload_data':
+        from data_revalidation import audit_data
+        return audit_data(**(data_roots or {}))
     if requested not in ('inspect', 'solve'):
         errors.append('UNKNOWN_REQUESTED_ACTION')
     if requested == 'solve' and not meta.get('domain_scope'):
@@ -59,9 +62,25 @@ def audit(meta, case=None):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('manifest', type=Path)
+    p.add_argument('manifest', type=Path, nargs='?')
     p.add_argument('--case', type=Path)
+    p.add_argument('--reload-data', action='store_true', help='Read-only frozen data reload; never starts CAD or CFD')
+    p.add_argument('--geometry-root', type=Path, help='Restored FDG1 directory')
+    p.add_argument('--r1-root', type=Path, help='Restored R1 directory containing source/')
+    p.add_argument('--standards-root', type=Path, help='Exact private standards snapshot')
+    p.add_argument('--standards-assets-root', type=Path, help='Optional exact-hash source overlay with source-id/ paths')
     a = p.parse_args()
-    result = audit(json.loads(a.manifest.read_text()), a.case)
+    if a.reload_data:
+        if a.manifest is not None or a.case is not None:
+            p.error('--reload-data does not accept a solver manifest or case')
+        meta = {'requested_action': 'reload_data'}
+    elif a.manifest is not None:
+        meta = json.loads(a.manifest.read_text())
+    else:
+        p.error('Provide a manifest or --reload-data')
+    roots = {k: getattr(a, k) for k in ('geometry_root', 'r1_root', 'standards_root', 'standards_assets_root')}
+    if meta.get('requested_action') != 'reload_data' and any(v is not None for v in roots.values()):
+        p.error('Data input roots require reload_data action')
+    result = audit(meta, a.case, data_roots=roots)
     print(json.dumps(result, indent=2))
-    raise SystemExit(0 if result['preflight_pass'] else 2)
+    raise SystemExit(result.get('exit_status', 0 if result['preflight_pass'] else 2))
