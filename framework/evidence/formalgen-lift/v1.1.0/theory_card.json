@@ -1,0 +1,208 @@
+{
+  "schema": "valve.lift_theory/v1",
+  "version": "1.1.0",
+  "model_id": "522-35.4179",
+  "scope": "fixed_held_open_ideal_circular_curtain",
+  "proxy": {
+    "reference_diameter_role": "nominal_diameter",
+    "curtain_diameter_role": "ideal_curtain_diameter",
+    "equality_basis": "research_assumption",
+    "equality": "D_curtain = D_reference",
+    "reason": "No measured effective curtain diameter or seat-to-disc normal gap is established. This trial explicitly uses a same-diameter circular proxy.",
+    "curtain_gap_basis": "imposed_axial_lift_proxy",
+    "measured": false
+  },
+  "search": {
+    "lift_candidates_mm": [
+      40,
+      45,
+      50,
+      55,
+      57
+    ],
+    "upper_research_envelope_mm": 57,
+    "area_ratio_screen": 1.0,
+    "flow_control_m3_h": 80
+  },
+  "search_scope": "Deterministic bounded parameter enumeration. 57 mm is the existing study envelope, not a certified mechanical limit; the screen does not optimize the valve.",
+  "quantities": {
+    "D_reference": {
+      "role": "nominal_diameter",
+      "unit": "m",
+      "dimension": [
+        1,
+        0,
+        0
+      ],
+      "basis": "printed",
+      "source_id": "r1_flow_plan"
+    },
+    "D_curtain": {
+      "role": "ideal_curtain_diameter",
+      "unit": "m",
+      "dimension": [
+        1,
+        0,
+        0
+      ],
+      "basis": "assumed",
+      "assumption": "same_diameter_proxy"
+    },
+    "h": {
+      "role": "imposed_axial_lift_proxy",
+      "unit": "m",
+      "dimension": [
+        1,
+        0,
+        0
+      ],
+      "basis": "assumed",
+      "assumption": "axial_lift_as_curtain_gap"
+    },
+    "Q": {
+      "role": "target_volumetric_flow",
+      "unit": "m3/s",
+      "dimension": [
+        3,
+        0,
+        -1
+      ],
+      "basis": "assumed",
+      "source_id": "research_flow_definition"
+    },
+    "rho": {
+      "role": "density",
+      "unit": "kg/m3",
+      "dimension": [
+        -3,
+        1,
+        0
+      ],
+      "basis": "printed",
+      "source_id": "r1_flow_plan"
+    },
+    "nu": {
+      "role": "kinematic_viscosity",
+      "unit": "m2/s",
+      "dimension": [
+        2,
+        0,
+        -1
+      ],
+      "basis": "printed",
+      "source_id": "r1_flow_plan"
+    },
+    "K_limit": {
+      "role": "research_loss_coefficient_limit",
+      "unit": "1",
+      "dimension": [
+        0,
+        0,
+        0
+      ],
+      "basis": "assumed",
+      "source_id": "research_flow_definition"
+    }
+  },
+  "dimension_basis": [
+    "length",
+    "mass",
+    "time"
+  ],
+  "relations": [
+    {
+      "id": "Ab",
+      "expression": "pi * D_reference ** 2 / 4",
+      "dimension": [
+        2,
+        0,
+        0
+      ],
+      "basis": "standard_law",
+      "meaning": "Area of an ideal reference circle; not an actual minimum flow section."
+    },
+    {
+      "id": "Ac",
+      "expression": "pi * D_curtain * h",
+      "dimension": [
+        2,
+        0,
+        0
+      ],
+      "basis": "assumed",
+      "meaning": "Ideal cylindrical curtain using axial displacement as a gap proxy."
+    },
+    {
+      "id": "ratio",
+      "expression": "Ac / Ab",
+      "dimension": [
+        0,
+        0,
+        0
+      ],
+      "basis": "derived",
+      "requires": [
+        "Ab",
+        "Ac",
+        "D_reference > 0"
+      ]
+    },
+    {
+      "id": "v",
+      "expression": "Q / Ab",
+      "dimension": [
+        1,
+        0,
+        -1
+      ],
+      "basis": "derived",
+      "meaning": "Nominal reference velocity, not local throat velocity."
+    },
+    {
+      "id": "q_dynamic",
+      "expression": "rho * v ** 2 / 2",
+      "dimension": [
+        -1,
+        1,
+        -2
+      ],
+      "basis": "derived"
+    },
+    {
+      "id": "Re",
+      "expression": "v * D_reference / nu",
+      "dimension": [
+        0,
+        0,
+        0
+      ],
+      "basis": "derived"
+    },
+    {
+      "id": "dp_limit",
+      "expression": "K_limit * q_dynamic",
+      "dimension": [
+        -1,
+        1,
+        -2
+      ],
+      "basis": "derived",
+      "meaning": "Research limit conversion, not observed pressure drop."
+    }
+  ],
+  "lean_binding": {
+    "specification": "framework/formal/valve_lift/Specification.lean",
+    "specification_sha256": "49893de20905051d50d4e6fee2cd4e68288cbca76bc45c6300f54aa5ba4bb7b9",
+    "substitution": {
+      "diameter": "D_reference = D_curtain in metres",
+      "lift": "h in metres"
+    },
+    "scope": "Six real-number geometry propositions only. Units, physical roles, source truth, and real-valve applicability are reviewed separately."
+  },
+  "open_questions": [
+    "Measured curtain diameter and actual normal gap versus imposed axial translation",
+    "Cage, guide and seat geometry defining the minimum connected wet section",
+    "Mesh quality, pressure field and force/contact coupling",
+    "Drawing coefficient test conditions and product limits"
+  ]
+}

@@ -1,0 +1,9 @@
+$ lake env lean negative/IncorrectThreshold.lean
+negative/IncorrectThreshold.lean:8:2: error: type mismatch
+  ValveLift.equalArea_threshold
+has type
+  ValveLift.EqualAreaThreshold : Prop
+but is expected to have type
+  ∀ (diameter lift : ℝ),
+    0 < diameter → (ValveLift.boreArea diameter ≤ ValveLift.curtainArea diameter lift ↔ diameter / 3 ≤ lift) : Prop
+[exit_code=1]

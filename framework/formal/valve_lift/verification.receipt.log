@@ -1,0 +1,59 @@
+$ lean --version
+Lean (version 4.12.0, x86_64-unknown-linux-gnu, commit dc2533473114, Release)
+[exit_code=0]
+$ lake --version
+Lake version 5.0.0-dc25334 (Lean version 4.12.0)
+[exit_code=0]
+$ git -C .lake/packages/batteries rev-parse HEAD
+4756e0fc48acce0cc808df0ad149de5973240df6
+[exit_code=0]
+$ git -C .lake/packages/batteries status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/Qq rev-parse HEAD
+2c8ae451ce9ffc83554322b14437159c1a9703f9
+[exit_code=0]
+$ git -C .lake/packages/Qq status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/aesop rev-parse HEAD
+28fa80508edc97d96ed6342c9a771a67189e0baa
+[exit_code=0]
+$ git -C .lake/packages/aesop status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/proofwidgets rev-parse HEAD
+eb08eee94098fe530ccd6d8751a86fe405473d4c
+[exit_code=0]
+$ git -C .lake/packages/proofwidgets status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/Cli rev-parse HEAD
+2cf1030dc2ae6b3632c84a09350b675ef3e347d0
+[exit_code=0]
+$ git -C .lake/packages/Cli status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/importGraph rev-parse HEAD
+e285a7ade149c551c17a4b24f127e1ef782e4bb1
+[exit_code=0]
+$ git -C .lake/packages/importGraph status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/LeanSearchClient rev-parse HEAD
+2ba60fa2c384a94735454db11a2d523612eaabff
+[exit_code=0]
+$ git -C .lake/packages/LeanSearchClient status --porcelain --untracked-files=no
+[exit_code=0]
+$ git -C .lake/packages/mathlib rev-parse HEAD
+809c3fb3b5c8f5d7dace56e200b426187516535a
+[exit_code=0]
+$ git -C .lake/packages/mathlib status --porcelain --untracked-files=no
+[exit_code=0]
+$ lake build Specification Proofs
+✔ [1405/1406] Built Specification
+✔ [1406/1406] Built Proofs
+Build completed successfully.
+[exit_code=0]
+$ lake env lean AxiomAudit.lean
+'ValveLift.boreArea_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ValveLift.curtainArea_nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ValveLift.areaRatio_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ValveLift.equalArea_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ValveLift.curtainArea_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ValveLift.equalArea_ratio_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+[exit_code=0]

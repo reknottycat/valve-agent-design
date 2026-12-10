@@ -1,0 +1,50 @@
+{
+  "schema": "valve.lift_reference/v1",
+  "version": "1.1.0",
+  "construction": "Independent algebraic reference fixed before candidate generation, cross-checked against archived R1 kinematics; not generated from candidate output.",
+  "source_id": "r1_kinematics",
+  "diameter_m": "0.2",
+  "parent_lift_mm": "57",
+  "equal_area_lift_mm": "50",
+  "ratio_identity": "4*h/D under D_curtain=D_reference",
+  "samples": [
+    {
+      "lift_mm": 40,
+      "ratio_decimal": "0.8"
+    },
+    {
+      "lift_mm": 45,
+      "ratio_decimal": "0.9"
+    },
+    {
+      "lift_mm": 50,
+      "ratio_decimal": "1.0"
+    },
+    {
+      "lift_mm": 55,
+      "ratio_decimal": "1.1"
+    },
+    {
+      "lift_mm": 57,
+      "ratio_decimal": "1.14"
+    }
+  ],
+  "flow_control": {
+    "Q_parent_m3_h": "100",
+    "Q_control_m3_h": "80",
+    "velocity_ratio_decimal": "0.8",
+    "Re_ratio_decimal": "0.8",
+    "dynamic_pressure_ratio_decimal": "0.64"
+  },
+  "roundoff_comparison": {
+    "relative_tolerance": 1e-12,
+    "absolute_tolerance": 1e-14,
+    "scope": "Floating-point evaluation roundoff only; no engineering or solver acceptance tolerance."
+  },
+  "existing_knowledge": "The 50 mm ideal area threshold already occurs in R1 kinematics; it is not claimed as a new physical discovery.",
+  "physical_results": {
+    "actual_dp_Pa": null,
+    "actual_K": null,
+    "natural_lift_mm": null
+  }
+}

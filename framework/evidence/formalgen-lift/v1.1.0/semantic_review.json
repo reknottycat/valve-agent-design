@@ -1,0 +1,640 @@
+{
+  "schema": "valve.formalgen_lift_semantic_review/v1",
+  "version": "1.1.0",
+  "review_id": "SR-LIFT-PROXY-20261210-01",
+  "review_date": "2026-12-10",
+  "timezone": "Asia/Shanghai",
+  "reviewer": {
+    "agent": "/root/formalgen_method",
+    "kind": "separate_agent_source_semantic_review",
+    "not_external_product_certification": true,
+    "formal_verdict_provided": false,
+    "formal_verdict_used": false,
+    "lean_certificate_or_compiler_log_read": false,
+    "implementation_review": "NOT_YET_REVIEWED",
+    "independence_scope": "Judgment reconstructed from source records and the declared scientific proxy. It does not depend on a Lean success/failure verdict."
+  },
+  "method_reference": {
+    "repository": "lamm-mit/FormalGen",
+    "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+    "scope": "Borrowed source/reference/proof/semantic/feedback separation; not an installation or full reproduction of the upstream agentic pipeline.",
+    "sources": [
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "docs/verification.md",
+        "git_blob_sha1": "ad780f75edf507988052d5c3d3bc95b2df6256a9",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/docs/verification.md"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "docs/workflow.md",
+        "git_blob_sha1": "c2329485350fc28ea990e957b91fb330d2159911",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/docs/workflow.md"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "docs/discovery.md",
+        "git_blob_sha1": "a84018440cdbf3375beff770b297590039e176ff",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/docs/discovery.md"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "docs/testing.md",
+        "git_blob_sha1": "a9edc7ec82a914f46501d673e6d794af7d4ea3d1",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/docs/testing.md"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "formalgen/verification.py",
+        "git_blob_sha1": "552d51a0abe880e8e2b92d29c23616b5f7a26433",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/formalgen/verification.py"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "formalgen/prompts.py",
+        "git_blob_sha1": "aaacc890b3deb31ff3cfa85edd77d7c900d5809d",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/formalgen/prompts.py"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "formalgen/lean_static.py",
+        "git_blob_sha1": "ab75ece9532f718889dda376c231b784ba70fbad",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/formalgen/lean_static.py"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "formalgen/discovery.py",
+        "git_blob_sha1": "1395ef00f162667b753336bd9c309b7f0aa80e01",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/formalgen/discovery.py"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "lean/lake-manifest.json",
+        "git_blob_sha1": "cdfd2c387203f29ab9b17bc601450eeb9e0c35db",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/lean/lake-manifest.json"
+      },
+      {
+        "repository": "lamm-mit/FormalGen",
+        "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+        "path": "lean/lean-toolchain",
+        "git_blob_sha1": "89985206aca4e46641913f33913c04a644ea4f3c",
+        "acquisition": "github_connector_fetch_file_at_fixed_commit",
+        "local_file_reloaded": false,
+        "url": "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/lean/lean-toolchain"
+      }
+    ],
+    "identity_note": "Upstream files were read through the GitHub connector at the fixed commit. git_blob_sha1 comes from the fixed repository tree and, for docs/verification.md, the fetch_file response. No local upstream mirror or local-byte SHA256 verification is claimed."
+  },
+  "valve_baseline": {
+    "repository": "reknottycat/valve-agent-design",
+    "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+    "pull_request": 4,
+    "model_id": "522-35.4179",
+    "geometry_revision_context": "a9aeb45996a388a3d894f69605205c70c25edd154adc6d3c71658329a730e787",
+    "historical_r1_commit_from_baseline_lock": "aa80b87b6ee9617754101a238f70bec99393ad9a"
+  },
+  "review_subject": {
+    "model_id": "522-35.4179",
+    "study_id": "dn200-held-open57-q100",
+    "representation": "conditional_static_same_diameter_curtain_area_proxy",
+    "inputs": {
+      "D_reference_m": 0.2,
+      "baseline_imposed_axial_lift_m": 0.057,
+      "candidate_imposed_axial_lifts_m": [
+        0.04,
+        0.05,
+        0.057
+      ],
+      "target_Q_m3_h": 100.0
+    },
+    "quantities": {
+      "D_reference": "Nominal circular reference diameter; not a measured seat, curtain or minimum wet-domain diameter.",
+      "D_curtain": "Effective ideal cylindrical curtain diameter; its actual product value is not established by this review.",
+      "h": "Imposed axial displacement in the frozen research pose; not a predicted free lift.",
+      "g_eff": "Effective open fluid gap measured from a qualified closed/contact datum; its actual value is not established.",
+      "A_b": "Nominal circular reference area.",
+      "A_c_proxy": "Ideal unobstructed cylindrical curtain area under the declared proxy assumptions."
+    },
+    "general_relations": [
+      "A_b = pi * D_reference^2 / 4",
+      "A_c_proxy = pi * D_curtain * g_eff",
+      "A_c_proxy / A_b = 4 * D_curtain * g_eff / D_reference^2"
+    ],
+    "proxy_assumptions": [
+      "D_curtain = D_reference",
+      "g_eff = h"
+    ],
+    "reduced_relations": [
+      "A_b = pi * D_reference^2 / 4",
+      "A_c_proxy = pi * D_reference * h",
+      "A_c_proxy / A_b = 4 * h / D_reference"
+    ],
+    "intended_mathematical_claims": [
+      "For D_reference > 0, the reduced area ratio equals 4 * h / D_reference.",
+      "For D_reference > 0, A_c_proxy >= A_b iff h >= D_reference / 4.",
+      "For D_reference > 0, increasing h does not decrease A_c_proxy or the reduced area ratio."
+    ],
+    "domains": {
+      "geometric_theorems": [
+        "D_reference > 0",
+        "h >= 0"
+      ],
+      "fixed_held_open_candidate_instances": [
+        "D_reference > 0",
+        "h > 0",
+        "finite canonical values",
+        "all proxy assumptions retained"
+      ],
+      "denominator_guards": [
+        "D_reference != 0",
+        "A_b > 0"
+      ]
+    }
+  },
+  "review_subject_sha256": "05355a3b2f1c7e3d95ce926b44709ef845f3488c9442705f3ae7cb032036b2a9",
+  "identity_review": {
+    "status": "REVIEWED_LOCAL_SOURCE_BYTES_MATCH_BASELINE",
+    "identity_is_not_semantic_or_physical_approval": true,
+    "local_sources": [
+      {
+        "id": "study_contract",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/evidence/data-revalidation/v1.0.0/study.contract.json",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/evidence/data-revalidation/v1.0.0/study.contract.json",
+        "bytes": 3228,
+        "sha256": "8319463062458ab190fcedb7a4acb6423c28ef3f4a5aaa7b5669964961f1671a",
+        "git_blob_sha1": "44e39ea88f340d4fad471ad2755c0789f919dcab",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "model_source"
+      },
+      {
+        "id": "flow_plan",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/evidence/physical-input-recovery/flow_study_plan_R1_original.json",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/evidence/physical-input-recovery/flow_study_plan_R1_original.json",
+        "bytes": 6454,
+        "sha256": "f0659ec9bc0a0d560e36ea5df1e1e3354555477ba85996514deeb5ab83d00304",
+        "git_blob_sha1": "add576cedcb9ea2f52196801e1e21d1cdd514304",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "model_source"
+      },
+      {
+        "id": "r1_kinematics",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "research/reusable-framework-20261022/sources/sources_C2_T15_calc_results.json.txt",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/research/reusable-framework-20261022/sources/sources_C2_T15_calc_results.json.txt",
+        "bytes": 2769,
+        "sha256": "86d6f34436dee70b714cddc0d8f8dea05da2ef40e146565dacb5c56b03ad165c",
+        "git_blob_sha1": "dc224cbefaf08de918982a83acbb8f35612155a9",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "model_source"
+      },
+      {
+        "id": "baseline_lock",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/evidence/data-revalidation/v1.0.0/baseline.lock.json",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/evidence/data-revalidation/v1.0.0/baseline.lock.json",
+        "bytes": 4811,
+        "sha256": "88b143e2e982ee65acba5556cd2f4f22cb87ce2521949469858fd88dc34f93f0",
+        "git_blob_sha1": "bbb57f4aabe1c5afe4be851bfb048e08d2b5c106",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "identity_context"
+      },
+      {
+        "id": "existing_quantity_contract",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/tools/research_formula_contract.py",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/tools/research_formula_contract.py",
+        "bytes": 21503,
+        "sha256": "07eef4507d220e2d9d4fbe44191c80f501d01816acc0126dc125f37db1847c44",
+        "git_blob_sha1": "d420decbf40d72f8de86e83f2970d9138ff65888",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "quantity_semantics_context"
+      },
+      {
+        "id": "historical_pose_record",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/cad/p08-pose/pose_chain.json",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/cad/p08-pose/pose_chain.json",
+        "bytes": 6911,
+        "sha256": "5cf98cd61ce5b939a51ecb328e449c60524b2bfc475792e3b71c7c3f5cd171e7",
+        "git_blob_sha1": "1494d838d7325a25851c7681350e005f7fb03e89",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "historical_geometry_limits_context"
+      },
+      {
+        "id": "prior_data_review",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/evidence/data-revalidation/v1.0.0/README.md",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/evidence/data-revalidation/v1.0.0/README.md",
+        "bytes": 8847,
+        "sha256": "11b581fb255e954246c239e713045b8bef12ebd43bc6b3bdcc6391faf2aaf803",
+        "git_blob_sha1": "1f947e28fde27ab9efa1bf786bd6b4858945bb30",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "historical_report_only"
+      },
+      {
+        "id": "formula_ontology",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "framework/knowledge/mechanical-formula-ontology.md",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/framework/knowledge/mechanical-formula-ontology.md",
+        "bytes": 8548,
+        "sha256": "3de0ffc621c55c280b8b4186062c5c0b052ad958ca075f1067b4d58b46aeea17",
+        "git_blob_sha1": "9d10e361e0bd0fdbb5157d485c241ff8b4a02ce7",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "quantity_semantics_context"
+      },
+      {
+        "id": "task_contracts",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "valve_agent_bundle/tasks.json",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/valve_agent_bundle/tasks.json",
+        "bytes": 31342,
+        "sha256": "02868624c7bd171092c9cec1d2056cd5acf68549d01247ecebefa9a859c9d4e4",
+        "git_blob_sha1": "23d2ff2ee3ee0016d2ccd80279251a2811925c6d",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "workflow_context"
+      },
+      {
+        "id": "excluded_c0_code",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "runs/20261006/C0/T15/calc_522-35-4179.py",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/runs/20261006/C0/T15/calc_522-35-4179.py",
+        "bytes": 19943,
+        "sha256": "943bab1449e20df7bc3e3e552b1cd7654c9d610ab72a6870075b3d55522a60b6",
+        "git_blob_sha1": "12f29580134e101fff325f77508791e28e48dfd6",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "excluded_obsolete_mechanism_context"
+      },
+      {
+        "id": "excluded_c0_result",
+        "repository": "reknottycat/valve-agent-design",
+        "commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+        "path": "runs/20261006/C0/T15/calc_results.json",
+        "url": "https://github.com/reknottycat/valve-agent-design/blob/e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3/runs/20261006/C0/T15/calc_results.json",
+        "bytes": 10771,
+        "sha256": "33e592795a45763f75112b641c036aa6d217e93d536738a058e7a64c4feb265c",
+        "git_blob_sha1": "b6a66bda543c156db29bc5b6028e76741ee7a0f1",
+        "read_method": "local_read_bytes_and_compare_with_git_show_at_baseline",
+        "identity_status": "LOCAL_BYTES_MATCH_BASELINE",
+        "use": "excluded_obsolete_mechanism_context"
+      }
+    ],
+    "private_r1_property_raw_reloaded_this_review": false,
+    "private_geometry_step_reloaded_this_review": false,
+    "private_standards_reloaded_this_review": false,
+    "historical_data_revalidation_scope": "Prior restoration/replay is an inherited record only. This review re-read the listed public archived study files and does not repeat the prior private-source reload."
+  },
+  "semantic_review": {
+    "status": "CONDITIONAL_PROXY_MODEL_ACCEPTABLE",
+    "checks": [
+      {
+        "id": "SR01",
+        "subject": "Object identity and baseline",
+        "result": "SUPPORTED_AS_ARCHIVED_RESEARCH_CONTEXT",
+        "sources": [
+          "study_contract",
+          "flow_plan",
+          "r1_kinematics"
+        ],
+        "locators": [
+          "study_contract:/model_id",
+          "study_contract:/study_id",
+          "study_contract:/quantities",
+          "flow_plan:/pose",
+          "r1_kinematics:/kinematics"
+        ],
+        "finding": "The current subject is the unsuffixed axial model 522-35.4179 with a deliberately held-open 57 mm reference pose. A recorded nominal D=0.2 m is not an independent measurement of the actual curtain or seat diameter."
+      },
+      {
+        "id": "SR02",
+        "subject": "Same-diameter proxy",
+        "result": "ACCEPTABLE_ONLY_AS_EXPLICIT_ASSUMPTION",
+        "sources": [
+          "study_contract",
+          "existing_quantity_contract",
+          "r1_kinematics"
+        ],
+        "locators": [
+          "study_contract:/quantities/D/role",
+          "study_contract:/domain/reference_area",
+          "existing_quantity_contract:SPECS.D",
+          "r1_kinematics:/kinematics/reference_bore_mm"
+        ],
+        "observed_basis": "assumed",
+        "finding": "D_curtain=D_reference is a chosen proxy closure. Existing nominal_diameter semantics do not authorize interpreting DN200 as the actual seat or curtain diameter. The unrestricted two-diameter relation must remain documented."
+      },
+      {
+        "id": "SR03",
+        "subject": "Axial displacement versus fluid gap",
+        "result": "ACCEPTABLE_ONLY_AS_EXPLICIT_ASSUMPTION",
+        "sources": [
+          "study_contract",
+          "flow_plan",
+          "historical_pose_record"
+        ],
+        "locators": [
+          "study_contract:/quantities/lift",
+          "flow_plan:/pose/scope",
+          "historical_pose_record:/actual_product_seat_datum_verified",
+          "historical_pose_record:/historical_qualification_holds"
+        ],
+        "observed_basis": "assumed",
+        "finding": "g_eff=h is an ideal axial-gap proxy. A 57 mm translation does not itself measure the fluid gap from the real closed/contact datum. Seat/disc geometry, seal protrusion or deformation, compressed assembly datum and obstruction remain unresolved."
+      },
+      {
+        "id": "SR04",
+        "subject": "Area relations and applicability",
+        "result": "ALGEBRAIC_PROXY_INTERPRETATION_ACCEPTABLE",
+        "sources": [
+          "r1_kinematics",
+          "study_contract"
+        ],
+        "locators": [
+          "r1_kinematics:/kinematics/bore_area_mm2",
+          "r1_kinematics:/kinematics/ideal_curtain_area_mm2",
+          "r1_kinematics:/kinematics/limitations"
+        ],
+        "observed_basis": "derived",
+        "finding": "Circle area and ideal cylinder lateral area give the reduced ratio only under the two declared closures. The proposed inequality and monotonicity concern that proxy; they do not prove that the real valve has a corresponding unobstructed minimum flow area."
+      },
+      {
+        "id": "SR05",
+        "subject": "Novelty and 50 mm threshold",
+        "result": "PREEXISTING_ARCHIVED_CALCULATION",
+        "sources": [
+          "r1_kinematics"
+        ],
+        "locators": [
+          "r1_kinematics:/kinematics/lift_for_equal_ideal_areas_mm",
+          "r1_kinematics:/kinematics/curtain_to_bore_area"
+        ],
+        "observed_basis": "derived",
+        "finding": "The archived R1 record already reports a 50.0 mm equal-ideal-area lift and 1.1400000000000001 ratio at 57 mm. This phase may replay, type-check and formally certify the declared algebra; it is not discovery of a new 50 mm rule or optimized valve design."
+      },
+      {
+        "id": "SR06",
+        "subject": "Physical and CFD interpretation",
+        "result": "PHYSICAL_PREDICTIONS_NOT_ESTABLISHED",
+        "sources": [
+          "r1_kinematics",
+          "flow_plan",
+          "study_contract",
+          "historical_pose_record"
+        ],
+        "locators": [
+          "r1_kinematics:/kinematics/limitations",
+          "r1_kinematics:/unassessed",
+          "flow_plan:/modeling_limits",
+          "study_contract:/observations",
+          "historical_pose_record:/final_mesh_mapping_verified"
+        ],
+        "finding": "The area screen does not predict pressure drop, loss coefficient, Kv, cavitation, natural opening, sealing or dynamic response. The absence of accepted observations remains unchanged; actual_dp_Pa and actual_K must remain null."
+      },
+      {
+        "id": "SR07",
+        "subject": "Quantity roles, units and domain",
+        "result": "SEPARATE_CHECKS_REQUIRED",
+        "sources": [
+          "existing_quantity_contract",
+          "study_contract",
+          "formula_ontology"
+        ],
+        "locators": [
+          "existing_quantity_contract:SPECS",
+          "existing_quantity_contract:_quantity",
+          "existing_quantity_contract:contract_audit",
+          "study_contract:/domain"
+        ],
+        "finding": "Canonical unit conversion, dimensional compatibility and physical-role compatibility are separate. Check every concrete candidate, including D>0 and held-open h>0. A generic existence witness or a proof over Real does not attest those instance checks or role/unit checks."
+      },
+      {
+        "id": "SR08",
+        "subject": "Transfer from older C0 interpretation",
+        "result": "OBSOLETE_MECHANISM_EXCLUDED",
+        "sources": [
+          "excluded_c0_code",
+          "excluded_c0_result",
+          "r1_kinematics"
+        ],
+        "locators": [
+          "excluded_c0_code:phi_deg and D_seat assignments",
+          "excluded_c0_result:/results/07_seal",
+          "r1_kinematics:/normalized_static_relations/limitations"
+        ],
+        "finding": "The earlier C0 tilt/swing assumptions, 45-degree amplification and lever arm are excluded from this axial proxy. The reviewed R1 record explicitly rejects importing that tilt amplification or swing lever arm into the axial model."
+      },
+      {
+        "id": "SR09",
+        "subject": "T35/T36/T37 workflow interpretation",
+        "result": "RESEARCH_SCOPE_ONLY",
+        "sources": [
+          "task_contracts"
+        ],
+        "locators": [
+          "task_contracts:/tasks[id=T35]",
+          "task_contracts:/tasks[id=T36]",
+          "task_contracts:/tasks[id=T37]"
+        ],
+        "finding": "Research-scoped evidence, a conditional research decision and a new bounded candidate may be recorded. That does not complete the production T35 dependencies, override a hard constraint, authorize a solver or establish product FREEZE/acceptance."
+      }
+    ]
+  },
+  "required_conditions": [
+    {
+      "id": "C01",
+      "statement": "Use D_reference as the nominal circular reference diameter and explicitly retain D_curtain=D_reference as an assumed proxy closure."
+    },
+    {
+      "id": "C02",
+      "statement": "Retain g_eff=h as a separate ideal axial-gap assumption; do not relabel imposed axial displacement as a measured seat-normal gap."
+    },
+    {
+      "id": "C03",
+      "statement": "Retain the ideal unobstructed, circular, cylindrical curtain geometry scope; no seat-angle, guide, seal or leakage correction is inferred."
+    },
+    {
+      "id": "C04",
+      "statement": "Apply positive finite instance checks and explicit canonical-unit and physical-role checks before interpreting a candidate."
+    },
+    {
+      "id": "C05",
+      "statement": "Compare 40/50/57 mm candidates at the fixed D/Q/property/pressure-reference context; do not overwrite the 57 mm baseline or actual geometry."
+    },
+    {
+      "id": "C06",
+      "statement": "Describe 50 mm as an already archived ideal equal-area threshold, not a discovery, regulatory limit, optimum or recommended production lift."
+    },
+    {
+      "id": "C07",
+      "statement": "Keep mathematical proof, source identity, semantic review, numerical qualification, product acceptance and physical validation in separate states."
+    },
+    {
+      "id": "C08",
+      "statement": "A changed law, domain, quantity meaning or assumption requires a new review/reference identity; proof repair may not silently change the scientific claim."
+    }
+  ],
+  "unresolved_physical_gaps": [
+    {
+      "id": "G01",
+      "subject": "Actual curtain/seat diameter",
+      "status": "UNQUALIFIED",
+      "blocks": [
+        "actual_wet_area_claim",
+        "physical_design_selection"
+      ],
+      "blocks_conditional_proxy_research": false
+    },
+    {
+      "id": "G02",
+      "subject": "Closed-seat datum, true net gap and contact geometry",
+      "status": "UNQUALIFIED",
+      "blocks": [
+        "actual_wet_area_claim",
+        "physical_design_selection"
+      ],
+      "blocks_conditional_proxy_research": false
+    },
+    {
+      "id": "G03",
+      "subject": "Seal occupancy, contact/deformation and compressed assembly/tolerances",
+      "status": "UNQUALIFIED",
+      "blocks": [
+        "complete_wet_domain",
+        "leakage_or_sealing_claim"
+      ],
+      "blocks_conditional_proxy_research": false
+    },
+    {
+      "id": "G04",
+      "subject": "Guide/cage obstruction, local constrictions and guide clearances/leakage paths",
+      "status": "UNQUALIFIED",
+      "blocks": [
+        "actual_minimum_flow_area",
+        "loss_coefficient_prediction"
+      ],
+      "blocks_conditional_proxy_research": false
+    },
+    {
+      "id": "G05",
+      "subject": "Valid mesh, accepted synchronized port observations and numerical uncertainty",
+      "status": "NOT_ESTABLISHED_BY_THIS_REVIEW",
+      "blocks": [
+        "actual_dp",
+        "actual_K",
+        "CFD_performance_claim"
+      ],
+      "blocks_conditional_proxy_research": false
+    },
+    {
+      "id": "G06",
+      "subject": "Independent measurements and physical model validation",
+      "status": "NOT_AVAILABLE_IN_REVIEWED_INPUTS",
+      "blocks": [
+        "physical_validation",
+        "product_acceptance"
+      ],
+      "blocks_conditional_proxy_research": false
+    }
+  ],
+  "expected_research_only_checks": {
+    "ideal_area_ratios_at_D_0_2_m": [
+      {
+        "h_m": 0.04,
+        "ratio": 0.8,
+        "proxy_area_at_least_reference": false
+      },
+      {
+        "h_m": 0.05,
+        "ratio": 1.0,
+        "proxy_area_at_least_reference": true
+      },
+      {
+        "h_m": 0.057,
+        "ratio": 1.14,
+        "proxy_area_at_least_reference": true
+      }
+    ],
+    "nominal_reference_velocity_and_Re_under_h_only_change": "UNCHANGED_AT_FIXED_D_Q_PROPERTIES",
+    "actual_dp_Pa": null,
+    "actual_K": null,
+    "classification": "Expected conditional arithmetic, not a measured or formally certified result in this semantic review."
+  },
+  "verdict": "CONDITIONAL_PROXY_MODEL_ACCEPTABLE",
+  "accepted_scope": "Research-only source interpretation of a same-diameter ideal axial-gap area proxy and its conditional mathematical claims.",
+  "excluded_scope": [
+    "complete_valve_mechanism_reconstruction",
+    "full_upstream_FormalGen_reproduction",
+    "actual_flow_area_certification",
+    "CFD_validation",
+    "novel_scientific_discovery",
+    "optimal_lift_selection",
+    "product_acceptance"
+  ],
+  "physical_approved": false,
+  "physical_validated": false,
+  "manufacturing_authorized": false,
+  "solver_authorized": false,
+  "product_acceptance": "HOLD",
+  "actions_performed": [
+    "Read the listed local public source bytes",
+    "Compared local source bytes to the fixed baseline Git objects",
+    "Read fixed upstream author documentation/code through the GitHub connector",
+    "Reviewed scientific semantics independently of Lean"
+  ],
+  "actions_not_performed": [
+    "No Lean proof or compiler verdict consumed",
+    "No private raw property or geometry reload",
+    "No CAD reconstruction",
+    "No mesh or CFD run",
+    "No physical experiment",
+    "No product approval"
+  ]
+}
