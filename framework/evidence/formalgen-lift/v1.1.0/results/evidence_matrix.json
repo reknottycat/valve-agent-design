@@ -1,0 +1,52 @@
+{
+  "schema": "valve.scoped_research_artifact/v1",
+  "version": "1.1.0",
+  "status": "FORMAL_PROXY_RESEARCH_VERIFIED",
+  "executed_at_utc": "2026-12-10T09:51:38.108057+00:00",
+  "model_sha256": "c99c4a49061eaf9ef83070548f89ff8f2c28f7b62938965128a53c37026f2567",
+  "result": {
+    "task_id": "T35",
+    "scope": "lift_proxy_research",
+    "production_task_status": "NOT_COMPLETED",
+    "evidence": [
+      {
+        "layer": "source_identity",
+        "status": "REVIEWED_BYTES_AND_PROJECTIONS_MATCH",
+        "provenance_scope": "Committed study plan and research records; upstream raw property replay remains the prior phase."
+      },
+      {
+        "layer": "physical_semantics",
+        "status": "INDEPENDENT_REVIEW_BOUND",
+        "review_sha256": "e032635e00ec659810d547e873106cfeeb4151146ba1da08122f8568ad8de223"
+      },
+      {
+        "layer": "conditional_arithmetic",
+        "status": "EVALUATED",
+        "candidate_count": 5
+      },
+      {
+        "layer": "Lean_model_theorems",
+        "status": "FRESH_KERNEL_VERIFIED",
+        "theorem_ids": [
+          "ValveLift.boreArea_positive",
+          "ValveLift.curtainArea_nonnegative",
+          "ValveLift.areaRatio_identity",
+          "ValveLift.equalArea_threshold",
+          "ValveLift.curtainArea_monotone",
+          "ValveLift.equalArea_ratio_one"
+        ],
+        "receipt_sha256": "7d4b8d8ac0e647e703dc0488d140fdca31ad7e424afe447534a9d71f01bd4a10"
+      },
+      {
+        "layer": "concrete_proxy_instances",
+        "status": "CHECKED",
+        "count": 6
+      },
+      {
+        "layer": "physical_validation",
+        "status": "NOT_VALIDATED"
+      }
+    ],
+    "production_dependencies_completed": false
+  }
+}

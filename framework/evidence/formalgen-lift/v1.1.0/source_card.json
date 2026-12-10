@@ -1,0 +1,66 @@
+{
+  "schema": "valve.lift_source_card/v1",
+  "version": "1.1.0",
+  "model_id": "522-35.4179",
+  "repository": "reknottycat/valve-agent-design",
+  "baseline_commit": "e419bbf4d0853abbbc737f9e6e5ece92d1a3f0e3",
+  "method": {
+    "repository": "lamm-mit/FormalGen",
+    "commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+    "adoption": "Fixed scientific contract, independent semantics, kernel proof, scoped candidate feedback; not a full FormalGen reproduction."
+  },
+  "sources": [
+    {
+      "source_id": "baseline_contract",
+      "path": "framework/evidence/data-revalidation/v1.0.0/study.contract.json",
+      "sha256": "8319463062458ab190fcedb7a4acb6423c28ef3f4a5aaa7b5669964961f1671a",
+      "locator": "all quantities and explicit assumption labels",
+      "scope": "Archived research inputs; no measurement or product approval is inferred."
+    },
+    {
+      "source_id": "r1_flow_plan",
+      "path": "framework/evidence/physical-input-recovery/flow_study_plan_R1_original.json",
+      "sha256": "f0659ec9bc0a0d560e36ea5df1e1e3354555477ba85996514deeb5ab83d00304",
+      "locator": "nominal_diameter_m; pose; selected_study_property_state; pressure interpretation",
+      "scope": "Archived research inputs; no measurement or product approval is inferred."
+    },
+    {
+      "source_id": "r1_kinematics",
+      "path": "research/reusable-framework-20261022/sources/sources_C2_T15_calc_results.json.txt",
+      "sha256": "86d6f34436dee70b714cddc0d8f8dea05da2ef40e146565dacb5c56b03ad165c",
+      "locator": "kinematics; status NORMALIZED_STUDY_ONLY",
+      "scope": "Archived research inputs; no measurement or product approval is inferred."
+    },
+    {
+      "source_id": "paused_policy",
+      "path": "framework/tools/study_retry.py",
+      "sha256": "4aff58e3a96a5d80680c6b8896b087fa171c23697bb26ae4748419ca2bbe5b30",
+      "locator": "OPERATOR_PAUSED; no execution is authorized by this study",
+      "scope": "Archived research inputs; no measurement or product approval is inferred."
+    },
+    {
+      "source_id": "research_flow_definition",
+      "path": "verification/valve-3d-cfd-57mm/valve_3d_cfd.py",
+      "sha256": "7380642c4acb933c7ccd12629a22be1542cd120a08c2f68a47d6ff8e3b82ec79",
+      "locator": "Q_M3H and TOL.target_kz parsed using AST, never imported",
+      "scope": "Archived research inputs; no measurement or product approval is inferred."
+    }
+  ],
+  "task_dependencies": {
+    "required": [
+      "baseline_contract",
+      "r1_flow_plan",
+      "r1_kinematics",
+      "paused_policy",
+      "research_flow_definition"
+    ],
+    "not_required": [
+      "GB/T 15530.1 missing 20 archive assets",
+      "SOLIDWORKS Flow",
+      "qualified CFD mesh",
+      "original property-code execution"
+    ],
+    "reason": "Only identity-bound archived research values and ideal geometry are used. Upstream data gaps remain open, but are not dependencies of these mathematical claims."
+  },
+  "provenance_boundary": "The R1 plan is reread from bytes. Its original property data was independently replayed in data-revalidation/v1.0.0; this run does not relabel the plan as a fresh raw-property validation."
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "valve-lift-toolchain-provenance/v1",
+  "lean_toolchain": "leanprover/lean4:v4.12.0",
+  "observed_lean_version": "Lean (version 4.12.0, x86_64-unknown-linux-gnu, commit dc2533473114, Release)",
+  "installation": "Official Linux x86_64 release archive extracted into an isolated task directory; no global installation.",
+  "archive_url": "https://github.com/leanprover/lean4/releases/download/v4.12.0/lean-4.12.0-linux.tar.zst",
+  "archive_sha256": "2659fc3bfb3955c118e727346c4d894799c69cfbbc2238f6d625fd4f5ad2d929",
+  "digest_basis": "SHA-256 computed over the downloaded archive; the GitHub release metadata supplied no independent digest.",
+  "mathlib_commit": "809c3fb3b5c8f5d7dace56e200b426187516535a",
+  "mathlib_tag": "v4.12.0",
+  "mathlib_cache": "Official mathlib cache retrieved through lake exe cache get; 1392 selected transitive module files downloaded successfully.",
+  "upstream_formalgen_commit": "84c9d2a565a9c4be022d13d3ca33522b044030e4",
+  "primary_sources": [
+    "https://github.com/leanprover/lean4/releases/tag/v4.12.0",
+    "https://github.com/leanprover-community/mathlib4/tree/809c3fb3b5c8f5d7dace56e200b426187516535a",
+    "https://github.com/leanprover-community/mathlib4/blob/809c3fb3b5c8f5d7dace56e200b426187516535a/Mathlib/Analysis/SpecialFunctions/Trigonometric/Basic.lean",
+    "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/lean/lean-toolchain",
+    "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/lean/lake-manifest.json",
+    "https://github.com/lamm-mit/FormalGen/blob/84c9d2a565a9c4be022d13d3ca33522b044030e4/docs/verification.md"
+  ]
+}

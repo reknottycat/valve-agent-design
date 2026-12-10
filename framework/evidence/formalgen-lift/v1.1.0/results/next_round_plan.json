@@ -1,0 +1,100 @@
+{
+  "schema": "valve.scoped_research_artifact/v1",
+  "version": "1.1.0",
+  "status": "FORMAL_PROXY_RESEARCH_VERIFIED",
+  "executed_at_utc": "2026-12-10T09:51:38.108057+00:00",
+  "model_sha256": "c99c4a49061eaf9ef83070548f89ff8f2c28f7b62938965128a53c37026f2567",
+  "result": {
+    "task_id": "T37",
+    "scope": "lift_proxy_research",
+    "production_task_status": "NOT_COMPLETED",
+    "execution_status": "PLAN_ONLY",
+    "operator_paused": true,
+    "change_request": {
+      "parent_candidate_id": "lift-proxy-f7d4d5fb5cb705a697d5",
+      "candidate_id": "lift-proxy-d8f93f85a513811f7909",
+      "parameter_patch": [
+        {
+          "quantity": "lift",
+          "from": 57.0,
+          "to": 50.0,
+          "unit": "mm",
+          "basis": "research_assumption"
+        }
+      ],
+      "change_impact": {
+        "changed_quantities": [
+          "lift"
+        ],
+        "invalidate": [
+          "posed_CAD",
+          "fluid_domain",
+          "mesh",
+          "flow_solution",
+          "pressure_observations",
+          "actual_K",
+          "fluid_forces",
+          "contact_and_clearance_results"
+        ],
+        "reusable_under_unchanged_inputs": [
+          "fluid_properties",
+          "nominal_reference_area",
+          "reference_velocity",
+          "reference_Re",
+          "reference_dynamic_pressure"
+        ],
+        "recompute_reference": [
+          "ideal_curtain_area",
+          "ideal_area_ratio"
+        ],
+        "geometry_reuse": false,
+        "qualified_mesh_available": false
+      },
+      "next_round_plan": [
+        {
+          "id": "geometry_semantics",
+          "depends_on": [],
+          "status": "NEEDED",
+          "action": "Establish actual curtain diameter, seat-gap mapping, travel and interference constraints."
+        },
+        {
+          "id": "candidate_CAD",
+          "depends_on": [
+            "geometry_semantics"
+          ],
+          "status": "NOT_STARTED_PAUSED"
+        },
+        {
+          "id": "fluid_domain",
+          "depends_on": [
+            "candidate_CAD"
+          ],
+          "status": "NOT_STARTED_PAUSED"
+        },
+        {
+          "id": "mesh_quality",
+          "depends_on": [
+            "fluid_domain"
+          ],
+          "status": "NOT_STARTED_PAUSED"
+        },
+        {
+          "id": "pressure_and_flow",
+          "depends_on": [
+            "mesh_quality"
+          ],
+          "status": "NOT_STARTED_PAUSED"
+        },
+        {
+          "id": "force_and_structure",
+          "depends_on": [
+            "candidate_CAD",
+            "pressure_and_flow"
+          ],
+          "status": "NOT_STARTED_PAUSED"
+        }
+      ],
+      "quality_gate_policy": "RETAIN_EXISTING_GATES_AND_OPERATOR_PAUSE"
+    }
+  }
+}
