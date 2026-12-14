@@ -99,6 +99,85 @@ class FormalgenLiftIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "FLOW_CONTROL_REFERENCE_MISMATCH"):
             runner.compare_reference(wrong, cards["frozen_reference"])
 
+    def test_generator_cannot_replace_the_reviewers_parent_in_place(self):
+        def changed_parent(base, theory):
+            base["geometry_revision"] = "0" * 64
+            return evaluate_lift_study(base, theory)
+
+        with patch.object(runner, "evaluate_lift_study", side_effect=changed_parent):
+            result = runner.run_study(self.out, review_pose=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("LIFT_REVIEW_MISMATCH:candidate_id", result["errors"][0])
+        self.assertNotIn("study", result)
+
+    def test_wrong_lineage_or_release_cannot_reach_a_decision(self):
+        base, cards, _ = runner.check_inputs(self.root)
+        original = evaluate_lift_study(base, cards["theory_card"])
+        self.assertEqual(original["candidates"][2]["lift_mm"], 50)
+        def stale_reuse(s, c):
+            impact = c["change_impact"]
+            impact.update(reusable_under_unchanged_inputs=["parent_CAD_geometry"], recompute_reference=[])
+            s["T37"]["change_request"]["change_impact"] = deepcopy(impact)
+
+        changes = {
+            "inherited_geometry": lambda s, c: c.update(geometry_revision=base["geometry_revision"]),
+            "wrong_parent": lambda s, c: c.update(parent_candidate_id=c["candidate_id"]),
+            "stale_digest": lambda s, c: c.update(parameter_sha256="0" * 64),
+            "wrong_unit": lambda s, c: c["normalized_parameters"]["lift"].update(unit="mm"),
+            "wrong_role": lambda s, c: c["normalized_parameters"]["Q_target"].update(role="measured_flow"),
+            "wrong_flow": lambda s, c: c.update(flow_m3_h=80),
+            "missing_invalidation": lambda s, c: c["change_impact"]["invalidate"].remove("mesh"),
+            "control_wrong_reuse": lambda s, c: s["controls"][0]["change_impact"].update(geometry_reuse=False),
+            "fake_observation": lambda s, c: c.update(actual_dp_Pa=1000),
+            "wrong_screen": lambda s, c: c["geometric_reference"].update(meets_ideal_area_screen=False),
+            "duplicate": lambda s, c: s["candidates"].append(c),
+            "selection": lambda s, c: s["T36"].update(selected_candidate_id=s["parent"]["candidate_id"]),
+            "false_pass": lambda s, c: s["T36"].update(product_decision="PASS"),
+            "wrong_patch": lambda s, c: s["T37"]["change_request"]["parameter_patch"][0].update(to=55),
+            "unpaused": lambda s, c: s["T37"].update(operator_paused=False),
+            "feedback": lambda s, c: s["feedback"][2].update(actual_pressure_loss_inferred=True),
+            "stale_reuse": stale_reuse,
+            "false_proof": lambda s, c: s["formal_proof"].update(status="FRESH_KERNEL_VERIFIED"),
+            "unknown_theorem": lambda s, c: c.update(theorem_ids_required=["ValveLift.noSuchProof"]),
+            "stale_binding": lambda s, c: c.update(formal_model_binding={"model_sha256": "0" * 64}),
+            "false_physics": lambda s, c: s["T35"]["evidence"][-1].update(status="VALIDATED"),
+            "empty_evidence": lambda s, c: s["T35"].update(evidence=[]),
+            "failed_domain": lambda s, c: c["admissibility"]["checks"].update(within_research_envelope=False),
+            "false_area": lambda s, c: c["geometric_reference"].update(ideal_curtain_area_m2=0),
+            "no_prerequisite": lambda s, c: s["T37"]["change_request"]["next_round_plan"][1].update(depends_on=[]),
+        }
+        for name, mutate in changes.items():
+            with self.subTest(case=name):
+                wrong = deepcopy(original)
+                mutate(wrong, wrong["candidates"][2])
+                with patch.object(runner, "evaluate_lift_study", return_value=wrong):
+                    report = runner.run_study(self.out, root=self.root)
+                self.assertEqual(report["status"], "BLOCKED")
+                self.assertNotIn("study", report)
+                for filename in ("evidence_matrix.json", "decision.json", "next_round_plan.json", "mutation_feedback.json"):
+                    artifact = runner.read_json(self.out / filename)
+                    self.assertEqual(artifact["status"], "BLOCKED")
+                    self.assertNotIn("result", artifact)
+
+    def test_pose_review_requires_the_pinned_archive_and_does_not_replace_the_formula_only_path(self):
+        import data_revalidation as data
+        lock = data.load_lock()
+        for name in [*lock["repository_files"], data.LOCK.relative_to(ROOT), "framework/tools/data_revalidation.py"]:
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+        result = runner.run_study(self.out, root=self.root, review_pose=True)
+        self.assertEqual(result["status"], "CONDITIONAL_ARITHMETIC_READY", result["errors"])
+        self.assertTrue(result["input_validation"]["projection_checks"]["seat_datum_unverified"])
+        path = self.root / "framework/cad/p08-pose/pose_chain.json"
+        path.write_text(path.read_text().replace('"disc_lift_mm": 57', '"disc_lift_mm": 50'))
+        stale = runner.run_study(self.out, root=self.root, review_pose=True)
+        self.assertIn("POSE_RECORD_MISSING_OR_CHANGED", stale["errors"][0])
+        self.assertNotIn("result", runner.read_json(self.out / "decision.json"))
+        path.unlink()
+        self.assertEqual(runner.run_study(self.out, root=self.root, review_pose=True)["status"], "BLOCKED")
+        self.assertEqual(runner.run_study(self.out, root=self.root)["status"], "CONDITIONAL_ARITHMETIC_READY")
+
     def test_old_proof_receipt_rejects_changed_proof_bytes(self):
         receipt = runner.read_json(self.root / runner.FORMAL / "verification.receipt.json")
         log = self.root / runner.FORMAL / "verification.receipt.log"

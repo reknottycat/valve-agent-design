@@ -1,0 +1,19 @@
+522-35.4179 | 2 drawing hashes matched (interpretation reviewed manually)
+disc_AGR1: closed solid 0, z 22.000000..140.000000 -> 79.000000..197.000000 mm, delta 57 mm
+stem_source: closed solid 8, z 50.500000..609.000000 -> 107.500000..666.000000 mm, delta 57 mm
+shoe_source: closed solid 9, z 36.000000..50.500000 -> 93.000000..107.500000 mm, delta 57 mm
+retainer_source: closed solid 10, z 47.000000..49.000000 -> 104.000000..106.000000 mm, delta 57 mm
+AGR1 archived STEP: bore diameter 200 mm; seat levels 21.95/22 mm
+Disc lips r 105.250034/110.749966, groove floor r 105.171336/110.828664 mm
+Conditional axial metal-plane offsets (inner land / groove floor / outer stop), no rubber:
+h=0 mm: 0.050 / 4.550 / 0.000 mm
+h=50 mm: 50.050 / 54.550 / 50.000 mm
+h=57 mm: 57.050 / 61.550 / 57.000 mm
+C2 stem 57 mm -> check_closed lift 0 mm OR open lift 57 mm (archived imposed poses)
+Seat envelope candidate 7, z top 22 mm, 40 faces; AGR1 93700.137 vs C2 94122.116 mm^3, delta -421.979 mm^3
+CRM1 allowance 0.050 mm | rubber/inner/outer 0/0.000/7.200 kN
+CRM1 allowance 0.030 mm | rubber/inner/outer 0/3.037/4.163 kN
+CRM1 allowance 0.030 mm | rubber/inner/outer 3.6/1.549/2.051 kN
+CRM1 allowance 0.010 mm | rubber/inner/outer 0/7.200/0.000 kN
+CRM1 allowance 0.030 mm | rubber/inner/outer 7.2/0.000/0.000 kN
+Seat datum, effective diameter, loaded gap and natural lift UNKNOWN | product HOLD

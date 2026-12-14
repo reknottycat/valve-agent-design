@@ -102,8 +102,8 @@ def capture(root, pins):
                    'counts': dict(Counter(row['status'] for row in rows)), 'files': rows}
 
 
-def load_lock():
-    raw = read_relative(EVIDENCE, LOCK.name)
+def load_lock(evidence=EVIDENCE):
+    raw = read_relative(evidence, LOCK.name)
     if digest(raw) != LOCK_SHA256:
         raise DataError('PRODUCTION_DATA_LOCK_SHA256_MISMATCH')
     locked = parse_json(raw)

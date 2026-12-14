@@ -1,0 +1,7 @@
+57 mm proxy only | 126 outer + 6 inner faces | SHA256 a9aeb45996a388a3d894f69605205c70c25edd154adc6d3c71658329a730e787
+#5297 closed area 24504.42 mm2 | #4143 diameter 200 mm | area ratio 0.780000
+r=100.5 mm 7 deg | #3887 to #9307 | axial 57.05 mm | v22 pair matches
+r=106.5 mm 7 deg | #3887 to #9105 | axial 61.55 mm | v22 pair matches
+r=113.5 mm 7 deg | #2194 to #8903 | axial 57.00 mm | v22 pair matches
+Guide support radii difference 1 mm (trimmed surfaces) | opposed ring planes 3 mm apart
+No closed contact, seal, 50 mm geometry, pressure or conformity inferred.

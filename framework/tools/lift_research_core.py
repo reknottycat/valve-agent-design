@@ -141,6 +141,23 @@ def _impact(changed):
     }
 
 
+def instance_contract(base, changed, lift_mm, flow_m3_h, fingerprint):
+    """Bind a proposal to its arithmetic context without assigning new CAD."""
+    candidate = deepcopy(base)
+    if "lift" in changed:
+        candidate["quantities"]["lift"].update(
+            value=float(lift_mm), unit="mm", basis="research_assumption",
+            reason="Bounded imposed-lift proposal; physical seat gap and CAD are not generated or validated.")
+    if "Q_target" in changed:
+        candidate["quantities"]["Q_target"].update(
+            value=float(flow_m3_h), unit="m3/h", basis="research_assumption",
+            reason="Flow sensitivity control at unchanged archived parent pose; not an observed flow.")
+    candidate["study_id"] = base["study_id"] + "/lift-proxy-" + fingerprint[:20]
+    if "lift" in changed:
+        candidate["geometry_revision"] = "UNBUILT_PROPOSAL:" + fingerprint
+    return candidate
+
+
 def _instance(base, base_audit, proxy, lift_mm, flow_m3_h, envelope_mm, theory_hash):
     normalized_base = base_audit["normalized_quantities"]
     original_lift = normalized_base["lift"]["value"]
@@ -152,15 +169,6 @@ def _instance(base, base_audit, proxy, lift_mm, flow_m3_h, envelope_mm, theory_h
         changed.append("lift")
     if flow_m3_s != original_flow:
         changed.append("Q_target")
-    candidate = deepcopy(base)
-    if "lift" in changed:
-        candidate["quantities"]["lift"].update(
-            value=float(lift_mm), unit="mm", basis="research_assumption",
-            reason="Bounded imposed-lift proposal; physical seat gap and CAD are not generated or validated.")
-    if "Q_target" in changed:
-        candidate["quantities"]["Q_target"].update(
-            value=float(flow_m3_h), unit="m3/h", basis="research_assumption",
-            reason="Flow sensitivity control at unchanged archived parent pose; not an observed flow.")
     parameter_values = {name: {"value": row["value"], "unit": row["unit"], "role": row["role"]}
                         for name, row in normalized_base.items()}
     parameter_values["lift"]["value"] = lift_m
@@ -171,10 +179,7 @@ def _instance(base, base_audit, proxy, lift_mm, flow_m3_h, envelope_mm, theory_h
         "proxy": proxy,
     })
     candidate_id = "lift-proxy-" + fingerprint[:20]
-    candidate["study_id"] = base["study_id"] + "/" + candidate_id
-    # This is an arithmetic context identifier, never the hash of a generated CAD.
-    if "lift" in changed:
-        candidate["geometry_revision"] = "UNBUILT_PROPOSAL:" + fingerprint
+    candidate = instance_contract(base, changed, lift_mm, flow_m3_h, fingerprint)
     audit = contract_audit(candidate)
     if not audit["contract_valid"]:
         raise ValueError("CANDIDATE_ARITHMETIC_REJECTED:" + ",".join(audit["errors"]))

@@ -7,7 +7,9 @@ CFD/FEA → 计算与验证 → 交接包。所有结论都标注来源与状态
 
 ---
 
-**从这里开始：[本阀当前计划](CURRENT_PLAN.md)｜[数据重载 v1.0.0](framework/evidence/data-revalidation/v1.0.0/README.md)｜[框架评估和换方法规则](framework/docs/dn200-baseline-review.md)。数据阶段已执行；标准来源仍缺 20 项，CAD/CFD 继续暂停，本阀压降未评估。** C0 资产只供追溯，不是当前求解入口。
+**2026-12-14 · [当前计划](CURRENT_PLAN.md) ｜ [升程筛选与研究决策](framework/evidence/formalgen-lift/2026-12-14/research-decision.md) ｜ [证据与复算](framework/evidence/formalgen-lift/2026-12-14/README.md)**
+
+本轮优先复核进口过渡段和阀座实际净隙。50 mm 用于几何核查，55 mm 备用，57 mm 保留历史对照。CAD、网格生成与求解暂停，尚无有效整阀压降。C0 仅供追溯。
 
 ## 目标产品
 
