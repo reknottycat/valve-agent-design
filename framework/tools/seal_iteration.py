@@ -45,7 +45,10 @@ class Case:
 
     @property
     def gaps(self):
-        return tuple(g - self.plane for g in self.before_plane)
+        # Equal mm and µm values may differ by a roundoff bit. Never count
+        # unresolved equality as positive clearance, including in the summary.
+        return tuple(0.0 if isclose(g, self.plane, rel_tol=1e-14, abs_tol=1e-15)
+                     else g - self.plane for g in self.before_plane)
 
     def limits(self):
         """Lower and two upper bounds on net fractional volume change."""

@@ -51,3 +51,9 @@ class JointScreen(unittest.TestCase):
             replace(self.base, before_plane=())
         with self.assertRaisesRegex(ValueError, "PDR1_IDENTITY_MISMATCH"):
             load_case(Path(__file__).resolve())
+
+    def test_micrometre_round_trip_cannot_create_clearance(self):
+        # Before the guard, subtracting 1.18 µm from 0.00118 mm gave +2.17e-19.
+        case = replace(self.base, plane=1.18/1000, before_plane=(.00118, .00119))
+        self.assertEqual(sum(g > 0 for g in case.gaps), 1)
+        self.assertEqual(case.propose(self.probe).challenge(self.probe), ["不能排除金属提前接触"])
