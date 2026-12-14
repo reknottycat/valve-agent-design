@@ -57,3 +57,10 @@ class JointScreen(unittest.TestCase):
         case = replace(self.base, plane=1.18/1000, before_plane=(.00118, .00119))
         self.assertEqual(sum(g > 0 for g in case.gaps), 1)
         self.assertEqual(case.propose(self.probe).challenge(self.probe), ["不能排除金属提前接触"])
+
+    def test_dry_point_intersection_is_not_empty_or_a_positive_width(self):
+        case = replace(self.base, fill_limit=.867).with_plane(.05).propose((0, 0))
+        self.assertEqual(case.volume_interval(), (0, 0))
+        self.assertEqual(case.challenge((0, 0)), [])
+        self.assertTrue(case.challenge((0, .000001)))
+        self.assertIsNone(replace(case, fill_limit=.866).volume_interval())

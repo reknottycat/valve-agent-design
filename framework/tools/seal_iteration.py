@@ -59,6 +59,14 @@ class Case:
                 (shallow / ((1-high)*large))**2 - 1,
                 4*self.area_min*self.fill_limit / (pi*large**2) - 1)
 
+    def volume_interval(self):
+        lower, high, fill = self.limits()
+        upper = min(high, fill)
+        if isclose(lower, upper, rel_tol=0, abs_tol=1e-12):
+            point = 0.0 if max(abs(lower), abs(upper)) <= 1e-12 else (lower+upper)/2
+            return point, point
+        return (lower, upper) if lower < upper else None
+
     def propose(self, probe):
         """Intersect the inverse screen with the original dry section range."""
         qlo, qhi = probe
@@ -67,7 +75,9 @@ class Case:
         lower = max(self.section[0], self.height[1]/((1-low)*sqrt(1+qlo)))
         upper = min(self.section[1], self.height[0]/((1-high)*sqrt(1+qhi)),
                     sqrt(4*self.area_min*self.fill_limit/(pi*(1+qhi))))
-        return replace(self, section=(lower, upper)) if lower < upper else None
+        if lower >= upper or isclose(lower, upper, rel_tol=1e-14, abs_tol=1e-15):
+            return None
+        return replace(self, section=(lower, upper))
 
     def challenge(self, probe):
         # Forward substitution, including the two *different* adverse corners.
@@ -134,8 +144,8 @@ def report(path, probe, plane):
         if option is None:
             rows.append(f"| {label} | 无正宽度选区 | — | — | — | — | 暂缓 |")
             continue
-        low, high, fill = option.limits()
-        band = f"{low:+.5%} 至 {min(high, fill):+.5%}" if low <= min(high, fill) else "空"
+        interval = option.volume_interval()
+        band = "空" if interval is None else f"{interval[0]:+.5%} 至 {interval[1]:+.5%}"
         a, b = option.section
         decision = "、".join(option.challenge(probe)) or "仅保留待测"
         rows.append(f"| {label} | {a:.7f}–{b:.7f} | {band} | {option.plane*1000:.3f} | "
