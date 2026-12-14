@@ -7,9 +7,9 @@ CFD/FEA → 计算与验证 → 交接包。所有结论都标注来源与状态
 
 ---
 
-**2026-12-14 · [当前计划](CURRENT_PLAN.md) ｜ [升程筛选与研究决策](framework/evidence/formalgen-lift/2026-12-14/research-decision.md) ｜ [证据与复算](framework/evidence/formalgen-lift/2026-12-14/README.md)**
+**2026-12-14 · [当前计划](CURRENT_PLAN.md) ｜ [密封自主研究任务](framework/docs/dn200-seal-research.md) ｜ [升程筛选与研究决策](framework/evidence/formalgen-lift/2026-12-14/research-decision.md) ｜ [证据与复算](framework/evidence/formalgen-lift/2026-12-14/README.md)**
 
-本轮优先复核进口过渡段和阀座实际净隙。50 mm 用于几何核查，55 mm 备用，57 mm 保留历史对照。CAD、网格生成与求解暂停，尚无有效整阀压降。C0 仅供追溯。
+当前以密封为首例，先识别结构变化对泄漏、流道、操作载荷、寿命与成本的影响。50 mm 用于几何核查，55 mm 备用，57 mm 保留历史对照。CAD、网格生成与求解暂停，尚无有效整阀压降。C0 仅供追溯。
 
 ## 目标产品
 
