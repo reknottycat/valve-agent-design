@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from copy import deepcopy
 from datetime import datetime, timezone
 from decimal import Decimal
 from fractions import Fraction
@@ -351,6 +352,8 @@ def _review_decision(study, reference, base, theory):
     for row in [study, parent, control, *rows.values()]:
         _expect(row, physical_validated=False, manufacturing_authorized=False, solver_started=False,
                 actual_dp_Pa=None, actual_K=None, actual_Q_m3s=None)
+        if sorted(row["theorem_ids_required"]) != sorted(THEOREMS) or "formal_model_binding" in row:
+            raise ValueError("UNVERIFIED_MODEL_BINDING")
 
     baseline = contract_audit(base)["normalized_quantities"]
     area = math.pi * float(reference["diameter_m"]) ** 2 / 4
@@ -494,7 +497,8 @@ def run_study(output, verify_proof=False, root=ROOT, *, review_pose=False):
         if review_pose:
             modules.append("data_revalidation.py")
         report["implementation_sha256"] = {name: sha256(root / "framework/tools" / name) for name in modules}
-        study = evaluate_lift_study(base, cards["theory_card"])
+        # Keep the reviewer's source records independent of generator-side edits.
+        study = evaluate_lift_study(deepcopy(base), deepcopy(cards["theory_card"]))
         if study.get("errors"):
             raise ValueError("CANDIDATE_RESEARCH_BLOCKED:" + ",".join(study["errors"]))
         report["reference_review"] = compare_reference(study, cards["frozen_reference"],

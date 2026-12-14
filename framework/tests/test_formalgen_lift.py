@@ -99,6 +99,17 @@ class FormalgenLiftIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "FLOW_CONTROL_REFERENCE_MISMATCH"):
             runner.compare_reference(wrong, cards["frozen_reference"])
 
+    def test_generator_cannot_replace_the_reviewers_parent_in_place(self):
+        def changed_parent(base, theory):
+            base["geometry_revision"] = "0" * 64
+            return evaluate_lift_study(base, theory)
+
+        with patch.object(runner, "evaluate_lift_study", side_effect=changed_parent):
+            result = runner.run_study(self.out, review_pose=True)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("LIFT_REVIEW_MISMATCH:candidate_id", result["errors"][0])
+        self.assertNotIn("study", result)
+
     def test_wrong_lineage_or_release_cannot_reach_a_decision(self):
         base, cards, _ = runner.check_inputs(self.root)
         original = evaluate_lift_study(base, cards["theory_card"])
@@ -127,6 +138,8 @@ class FormalgenLiftIntegrationTests(unittest.TestCase):
             "feedback": lambda s, c: s["feedback"][2].update(actual_pressure_loss_inferred=True),
             "stale_reuse": stale_reuse,
             "false_proof": lambda s, c: s["formal_proof"].update(status="FRESH_KERNEL_VERIFIED"),
+            "unknown_theorem": lambda s, c: c.update(theorem_ids_required=["ValveLift.noSuchProof"]),
+            "stale_binding": lambda s, c: c.update(formal_model_binding={"model_sha256": "0" * 64}),
             "false_physics": lambda s, c: s["T35"]["evidence"][-1].update(status="VALIDATED"),
             "empty_evidence": lambda s, c: s["T35"].update(evidence=[]),
             "failed_domain": lambda s, c: c["admissibility"]["checks"].update(within_research_envelope=False),
