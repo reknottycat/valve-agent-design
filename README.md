@@ -8,7 +8,7 @@
 
 **2026-12-14 · [当前计划](CURRENT_PLAN.md) ｜ [密封自主研究任务](framework/docs/dn200-seal-research.md) ｜ [升程筛选与研究决策](framework/evidence/formalgen-lift/2026-12-14/research-decision.md) ｜ [证据与复算](framework/evidence/formalgen-lift/2026-12-14/README.md)**
 
-[离线研究入口](framework/tools/research_options.py)按约束筛查三种阀座密封构造，列出反证和复核任务。[首轮盲测](framework/docs/dn200-seal-research.md#6-独立盲测与回归)暴露了座圈移位影响流量的漏报。系统仍需新样本验证。
+[方案筛查](framework/tools/research_options.py)比较三种密封构造。[第一轮联合复核与独立盲测](framework/docs/dn200-seal-research.md#7-第一轮联合复核)追查胶圈、阀盘、阀座和止挡之间的影响。仅胶圈分档不能排除金属提前接触，联合方案仍需同版测量。优先复用现有计算与验证工具，暂停全量手册提取。
 
 升程与进口过渡段保留为流道子课题。50 mm 用于几何核查，55 mm 备用，57 mm 保留历史对照。CAD、网格生成与求解暂停，尚无有效整阀压降。C0 仅供追溯。
 
