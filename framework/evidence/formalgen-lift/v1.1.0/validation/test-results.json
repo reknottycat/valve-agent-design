@@ -1,0 +1,52 @@
+{
+  "schema": "valve.validation_run/v1",
+  "version": "1.1.0",
+  "executed_at_utc": "2026-12-10T09:54:03.510874+00:00",
+  "results": [
+    {
+      "suite": "framework",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "framework/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "test_cases_run": 97,
+      "skipped_records": [
+        "test_changed_original_blocks_even_if_all_other_data_matches (test_data_revalidation.ActualFrozenData.test_changed_original_blocks_even_if_all_other_data_matches) ... skipped 'Exact private originals required for live integration'",
+        "test_live_originals_produce_conditional_arithmetic_only (test_data_revalidation.ActualFrozenData.test_live_originals_produce_conditional_arithmetic_only) ... skipped 'Exact private originals required for live integration'"
+      ],
+      "log": "framework-tests.log",
+      "log_sha256": "21e2d3923cc75a2791c352429c353524347db6d317807879fe2f7510ff42e1a3"
+    },
+    {
+      "suite": "standards",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "framework/standards/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "test_cases_run": 8,
+      "skipped_records": [
+        "setUpClass (test_adapter.CurrentSnapshot) ... skipped 'set STANDARDS_KB_SNAPSHOT for current upstream integration'",
+        "test_legacy_single_record_manifest_is_not_a_current_lock (test_pinned_record.PinnedRecordTests.test_legacy_single_record_manifest_is_not_a_current_lock) ... skipped 'Set STANDARDS_KB_SNAPSHOT to independently retrieved pinned snapshot'",
+        "test_original_record_and_evidence_preserved (test_pinned_record.PinnedRecordTests.test_original_record_and_evidence_preserved) ... skipped 'Set STANDARDS_KB_SNAPSHOT to independently retrieved pinned snapshot'"
+      ],
+      "log": "standards-tests.log",
+      "log_sha256": "4460da04443f461f741d8c69827f158af3f539f844a1b82d1b26e127c3a1ce24"
+    }
+  ],
+  "all_suites_passed": true,
+  "interpretation": "Skipped private integrations are explicitly recorded. Actual Lean proof and negative compilation have separate receipts. Test success is not physical validation."
+}

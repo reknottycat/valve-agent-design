@@ -1,0 +1,18 @@
+{
+  "schema": "valve.lift_reviewed_inputs/v1",
+  "version": "1.1.0",
+  "review_basis": "Source semantics reviewed separately from proof compilation. Definitions and reference frozen before executing candidate trial. Proof bodies may be repaired without changing the model; every run recompiles and binds their actual bytes.",
+  "files": {
+    "framework/evidence/formalgen-lift/v1.1.0/source_card.json": "99ec9a37256f1d09235955d91a0b232c91dd804e25e2a9f95928485da400e49c",
+    "framework/evidence/formalgen-lift/v1.1.0/theory_card.json": "3e92aec30822c937c6b2e09d9f369202241e7a3e1e5359bb549475dffc6244aa",
+    "framework/evidence/formalgen-lift/v1.1.0/frozen_reference.json": "a2f6859566462592e52cc4e6ea7c221671b275117aa74ef56e93c99b7ef629f8",
+    "framework/evidence/formalgen-lift/v1.1.0/semantic_review.json": "e032635e00ec659810d547e873106cfeeb4151146ba1da08122f8568ad8de223",
+    "framework/formal/valve_lift/Specification.lean": "49893de20905051d50d4e6fee2cd4e68288cbca76bc45c6300f54aa5ba4bb7b9",
+    "framework/formal/valve_lift/AxiomAudit.lean": "f77ce1276cc69286f0cc2f1df7f71af18b7fb5a87bc0a9394ce9598f513ed82b",
+    "framework/formal/valve_lift/lean-toolchain": "e6930c662006db4d6dc76c651d60a608e4f6a18bcfd53e6b0167d70a125285d5",
+    "framework/formal/valve_lift/lakefile.lean": "1a78c909d2b1f150cc8af1f83aa41a8d091a9710cf5eea528dcfc972b272dfb5",
+    "framework/formal/valve_lift/lake-manifest.json": "c3f0b9741a21e5dbd9457c0c7f3e565e9514a579530664360e5b4979823eaed7",
+    "framework/formal/valve_lift/verify.py": "05fe9ee4525720d8301d619fc898bd3c7ccf71443bfda584f28fff9e912e41da",
+    "framework/formal/valve_lift/toolchain-provenance.json": "3e271fa45b18f9b8b17e4c7c731692bd39c3e0fb75513078ecf7513c575f36e2"
+  }
+}

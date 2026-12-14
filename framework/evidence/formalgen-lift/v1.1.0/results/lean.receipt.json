@@ -1,0 +1,355 @@
+{
+  "schema": "valve-lift-lean-verification/v1",
+  "status": "VERIFIED",
+  "scope": "conditional_mathematics_only",
+  "physical_validation_status": "NOT_RUN",
+  "verified_at_utc": "2026-12-10T09:51:38.173376+00:00",
+  "source_sha256": {
+    "Specification.lean": "49893de20905051d50d4e6fee2cd4e68288cbca76bc45c6300f54aa5ba4bb7b9",
+    "AxiomAudit.lean": "f77ce1276cc69286f0cc2f1df7f71af18b7fb5a87bc0a9394ce9598f513ed82b",
+    "lean-toolchain": "e6930c662006db4d6dc76c651d60a608e4f6a18bcfd53e6b0167d70a125285d5",
+    "lakefile.lean": "1a78c909d2b1f150cc8af1f83aa41a8d091a9710cf5eea528dcfc972b272dfb5",
+    "lake-manifest.json": "c3f0b9741a21e5dbd9457c0c7f3e565e9514a579530664360e5b4979823eaed7",
+    "Proofs.lean": "aba014f979a6f2afcb21435d3fa07ef0e11b9b188a0165dd08ebd1e7e044d7d9",
+    "verify.py": "05fe9ee4525720d8301d619fc898bd3c7ccf71443bfda584f28fff9e912e41da",
+    "toolchain-provenance.json": "3e271fa45b18f9b8b17e4c7c731692bd39c3e0fb75513078ecf7513c575f36e2"
+  },
+  "frozen_specification_sha256": "49893de20905051d50d4e6fee2cd4e68288cbca76bc45c6300f54aa5ba4bb7b9",
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "lean",
+        "--version"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "lake",
+        "--version"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/batteries",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/batteries",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/Qq",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/Qq",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/aesop",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/aesop",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/proofwidgets",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/proofwidgets",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/Cli",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/Cli",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/importGraph",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/importGraph",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/LeanSearchClient",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/LeanSearchClient",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/mathlib",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/mathlib",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "lake",
+        "build",
+        "Specification",
+        "Proofs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "AxiomAudit.lean"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "batteries",
+      "url": "https://github.com/leanprover-community/batteries",
+      "commit": "4756e0fc48acce0cc808df0ad149de5973240df6",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "Qq",
+      "url": "https://github.com/leanprover-community/quote4",
+      "commit": "2c8ae451ce9ffc83554322b14437159c1a9703f9",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "aesop",
+      "url": "https://github.com/leanprover-community/aesop",
+      "commit": "28fa80508edc97d96ed6342c9a771a67189e0baa",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "proofwidgets",
+      "url": "https://github.com/leanprover-community/ProofWidgets4",
+      "commit": "eb08eee94098fe530ccd6d8751a86fe405473d4c",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "Cli",
+      "url": "https://github.com/leanprover/lean4-cli",
+      "commit": "2cf1030dc2ae6b3632c84a09350b675ef3e347d0",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "importGraph",
+      "url": "https://github.com/leanprover-community/import-graph",
+      "commit": "e285a7ade149c551c17a4b24f127e1ef782e4bb1",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "LeanSearchClient",
+      "url": "https://github.com/leanprover-community/LeanSearchClient",
+      "commit": "2ba60fa2c384a94735454db11a2d523612eaabff",
+      "tracked_sources_clean": true
+    },
+    {
+      "name": "mathlib",
+      "url": "https://github.com/leanprover-community/mathlib4.git",
+      "commit": "809c3fb3b5c8f5d7dace56e200b426187516535a",
+      "tracked_sources_clean": true
+    }
+  ],
+  "theorems": [
+    {
+      "name": "ValveLift.boreArea_positive",
+      "obligation": "ValveLift.BoreAreaPositive",
+      "kernel_checked": true,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "ValveLift.curtainArea_nonnegative",
+      "obligation": "ValveLift.CurtainAreaNonnegative",
+      "kernel_checked": true,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "ValveLift.areaRatio_identity",
+      "obligation": "ValveLift.AreaRatioIdentity",
+      "kernel_checked": true,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "ValveLift.equalArea_threshold",
+      "obligation": "ValveLift.EqualAreaThreshold",
+      "kernel_checked": true,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "ValveLift.curtainArea_monotone",
+      "obligation": "ValveLift.CurtainAreaMonotone",
+      "kernel_checked": true,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "name": "ValveLift.equalArea_ratio_one",
+      "obligation": "ValveLift.EqualAreaRatioOne",
+      "kernel_checked": true,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  ],
+  "errors": [],
+  "compiler": {
+    "lean_version": "Lean (version 4.12.0, x86_64-unknown-linux-gnu, commit dc2533473114, Release)",
+    "lake_version": "Lake version 5.0.0-dc25334 (Lean version 4.12.0)",
+    "toolchain": "leanprover/lean4:v4.12.0",
+    "path_executable_sha256": {
+      "lean": "b52e0a7b6a36c30281085d9b9db64c289e4368a2694b4185668e7d63822f43ac",
+      "lake": "62a7536923823aa66d28a782afd99f3ae95a352984448cd91ea7f5a8b44bf805"
+    }
+  },
+  "compiled_artifacts_sha256": {
+    "Specification.olean": "774aeed6f7085b698afd04db26638f1e470c943a3752b3f73a9eae4216a606e5",
+    "Proofs.olean": "443d54e2adf51134acda9e7288ea9a3ef22a6d28e2afaf6ab54c36ea4ca24bb9"
+  },
+  "log": {
+    "file": "lean.receipt.log",
+    "sha256": "533c2a5583399982f13c44b7b374246a5150ced5ac55a5996e21da2b312eebe9"
+  }
+}

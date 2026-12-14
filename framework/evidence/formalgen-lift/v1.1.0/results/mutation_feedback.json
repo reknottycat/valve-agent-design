@@ -1,0 +1,49 @@
+{
+  "schema": "valve.scoped_research_artifact/v1",
+  "version": "1.1.0",
+  "status": "FORMAL_PROXY_RESEARCH_VERIFIED",
+  "executed_at_utc": "2026-12-10T09:51:38.108057+00:00",
+  "model_sha256": "c99c4a49061eaf9ef83070548f89ff8f2c28f7b62938965128a53c37026f2567",
+  "result": [
+    {
+      "type": "GEOMETRIC_SCREEN",
+      "candidate_id": "lift-proxy-5acb6812fee6e9c2d1af",
+      "lift_mm": 40.0,
+      "result": "BELOW_IDEAL_SCREEN",
+      "next_layer": "geometry_semantics",
+      "actual_pressure_loss_inferred": false
+    },
+    {
+      "type": "GEOMETRIC_SCREEN",
+      "candidate_id": "lift-proxy-4cca5c51a8a6641718ed",
+      "lift_mm": 45.0,
+      "result": "BELOW_IDEAL_SCREEN",
+      "next_layer": "geometry_semantics",
+      "actual_pressure_loss_inferred": false
+    },
+    {
+      "type": "GEOMETRIC_SCREEN",
+      "candidate_id": "lift-proxy-d8f93f85a513811f7909",
+      "lift_mm": 50.0,
+      "result": "MEETS_IDEAL_SCREEN",
+      "next_layer": "geometry_semantics",
+      "actual_pressure_loss_inferred": false
+    },
+    {
+      "type": "GEOMETRIC_SCREEN",
+      "candidate_id": "lift-proxy-5ef0c9b3f8eb41b248a0",
+      "lift_mm": 55.0,
+      "result": "MEETS_IDEAL_SCREEN",
+      "next_layer": "geometry_semantics",
+      "actual_pressure_loss_inferred": false
+    },
+    {
+      "type": "GEOMETRIC_SCREEN",
+      "candidate_id": "lift-proxy-f7d4d5fb5cb705a697d5",
+      "lift_mm": 57.0,
+      "result": "MEETS_IDEAL_SCREEN",
+      "next_layer": "geometry_semantics",
+      "actual_pressure_loss_inferred": false
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "valve.implementation_review/v1",
+  "version": "1.1.0",
+  "reviewers": [
+    "formalgen_method (source semantics and candidate review)",
+    "lean_proof (kernel evidence integration review)",
+    "root (integration, fixes and regression execution)"
+  ],
+  "independence": "Separate agents reviewed specific layers; this is project review, not external product certification.",
+  "reviewed_files_sha256": {
+    "framework/tools/formalgen_lift.py": "0cda38c448799e5754a9d49dabe2966c3bb69f4a2954c1f31f1052d2d70a0bb0",
+    "framework/tools/lift_research_core.py": "94cde48f1810d9a8a94c2719aab0352fe7773448db1c98a1dd34bbf6e32c9271",
+    "framework/tests/test_formalgen_lift.py": "d9938d7ccb70972cd55aab5aa1501830d75393c147aeddd146899ee37f089f61",
+    "framework/tests/test_lift_research_core.py": "131b583f45d7c35efbaa9d0d1b220a628c9ddbcf8d65622ae1d6a0cc3e510132"
+  },
+  "findings": [
+    {
+      "id": "R1",
+      "finding": "A parent-only eligible set could create a self-edge in T37",
+      "resolution": "If only the retained parent meets the screen, research HOLD and no change request.",
+      "test": "test_only_parent_meeting_screen_cannot_create_a_self_edge",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "R2",
+      "finding": "Receipt parser previously accepted omitted axiom fields or relabelled obligation metadata, though fresh locked verifier invocation blocked that path end to end.",
+      "resolution": "Require axiom list, exact obligation/specification/dependency/toolchain bindings and successful kernel commands.",
+      "test": "test_incomplete_or_relabelled_proof_receipt_is_not_accepted",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "R3",
+      "finding": "An unsuccessful rerun could leave prior successful decision files in the output directory.",
+      "resolution": "Invalidate prior derived artifacts at invocation start; blocked runs write blocked decision evidence.",
+      "test": "test_failed_rerun_invalidates_prior_decision_artifacts",
+      "status": "RESOLVED"
+    }
+  ],
+  "remaining_limits": [
+    "Model uses unmeasured same-diameter and axial-gap proxy assumptions",
+    "Deterministic bounded search only; no full autonomous source/LLM discovery",
+    "No candidate CAD, qualified mesh, CFD or physical test",
+    "Private standards/raw-source archive completeness is tracked in the separate data phase"
+  ]
+}

@@ -1,0 +1,165 @@
+=== Validation parameters ===
+Flow rate: 100.0 m³/h = 0.027778 m³/s
+Inlet velocity: 0.884194 m/s
+Inlet area: 3.141593e-02 m²
+Reynolds number: 168344
+Target ΔP (Кз=6.0): 2403.82 Pa
+
+=== Installing OpenFOAM 11 ===
+
+=== Stage 2: CFD simulation ===
+
+ERROR: 禁止启动求解：native_quality；cell_count；MESH_QUALITY_NOT_PASSED
+
+===RESULT_JSON_START===
+{
+  "model": "valve_3d_57mm_opening",
+  "flow_rate_m3h": 100.0,
+  "inlet_velocity_ms": 0.8841941282883073,
+  "reynolds": 168344.0241348711,
+  "limits": {
+    "imbalance": 0.001,
+    "flux_error": 0.001,
+    "dp_span": 0.005,
+    "target_kz": 6.0
+  },
+  "target_dp_Pa": 2403.8238159496696,
+  "pressure_basis": "area-mean static pressure between pipe end planes, including straight extensions",
+  "study_assessment": "not_evaluated",
+  "solver_started": false,
+  "seawater_study": {
+    "temperature_C": 20.0,
+    "salinity_g_kg": 35.0,
+    "pressure_MPa_absolute": 0.101325,
+    "density_kg_m3": 1024.9109328963,
+    "dynamic_viscosity_Pa_s": 0.0010766289252529323,
+    "kinematic_viscosity_m2_s": 1.0504609627009073e-06,
+    "actual_duty_or_measurement": false,
+    "pressure_correction_implemented": false,
+    "minus_2C_phase_and_property_gate": "UNRESOLVED"
+  },
+  "geometry": {},
+  "cells": 498572,
+  "mesh_checks": {
+    "foundation11_full_check": true,
+    "native_quality": false,
+    "extent_in_metres": true,
+    "cell_count": false,
+    "connected_fluid_points": true
+  },
+  "success": false,
+  "pass": false,
+  "error": "\u7981\u6b62\u542f\u52a8\u6c42\u89e3\uff1anative_quality\uff1bcell_count\uff1bMESH_QUALITY_NOT_PASSED"
+}
+===RESULT_JSON_END===
+
+Results written to: /tmp/tmps1oss3tn/out/result.json
+=== Validation parameters ===
+Flow rate: 100.0 m³/h = 0.027778 m³/s
+Inlet velocity: 0.884194 m/s
+Inlet area: 3.141593e-02 m²
+Reynolds number: 168344
+Target ΔP (Кз=6.0): 2403.82 Pa
+
+test_changed_original_blocks_even_if_all_other_data_matches (test_data_revalidation.ActualFrozenData.test_changed_original_blocks_even_if_all_other_data_matches) ... skipped 'Exact private originals required for live integration'
+test_live_originals_produce_conditional_arithmetic_only (test_data_revalidation.ActualFrozenData.test_live_originals_produce_conditional_arithmetic_only) ... skipped 'Exact private originals required for live integration'
+test_corrupt_file_never_reaches_authenticated_bytes (test_data_revalidation.DataReloadGuards.test_corrupt_file_never_reaches_authenticated_bytes) ... ok
+test_minus_two_and_psu_scale_are_not_accepted_properties (test_data_revalidation.DataReloadGuards.test_minus_two_and_psu_scale_are_not_accepted_properties) ... ok
+test_missing_sources_block_reload_without_external_actions (test_data_revalidation.DataReloadGuards.test_missing_sources_block_reload_without_external_actions) ... ok
+test_overlay_cannot_replace_wrong_snapshot_bytes (test_data_revalidation.DataReloadGuards.test_overlay_cannot_replace_wrong_snapshot_bytes) ... ok
+test_production_lock_and_in_repo_inputs_match (test_data_revalidation.DataReloadGuards.test_production_lock_and_in_repo_inputs_match) ... ok
+test_reader_rejects_escape_symlinks_and_special_files (test_data_revalidation.DataReloadGuards.test_reader_rejects_escape_symlinks_and_special_files) ... ok
+test_rehashing_a_different_manifest_cannot_bless_it (test_data_revalidation.DataReloadGuards.test_rehashing_a_different_manifest_cannot_bless_it) ... ok
+test_strict_json_and_literal_only_driver_read (test_data_revalidation.DataReloadGuards.test_strict_json_and_literal_only_driver_read) ... ok
+test_distinguish_coverage_connectivity_and_quality (test_foam11_gates.HistoricalRegressions.test_distinguish_coverage_connectivity_and_quality) ... ok
+test_fluid_units_and_pressure_basis (test_foam11_gates.HistoricalRegressions.test_fluid_units_and_pressure_basis) ... ok
+test_good_case_then_break_version_and_patch_names (test_foam11_gates.HistoricalRegressions.test_good_case_then_break_version_and_patch_names) ... ok
+test_old_runs_do_not_decide_compliance (test_foam11_gates.HistoricalRegressions.test_old_runs_do_not_decide_compliance) ... ok
+test_runner_holds_actual_v21_evidence_before_foamRun (test_foam11_gates.HistoricalRegressions.test_runner_holds_actual_v21_evidence_before_foamRun) ... ok
+test_truncated_mesh_never_clears_extent (test_foam11_gates.HistoricalRegressions.test_truncated_mesh_never_clears_extent) ... ok
+test_changed_frozen_statement_rejected_before_compilation (test_formalgen_lift.FormalgenLiftIntegrationTests.test_changed_frozen_statement_rejected_before_compilation) ... ok
+test_claimed_pass_with_unapproved_axiom_or_missing_kernel_run_is_rejected (test_formalgen_lift.FormalgenLiftIntegrationTests.test_claimed_pass_with_unapproved_axiom_or_missing_kernel_run_is_rejected) ... ok
+test_dimension_check_is_executable_and_separate_from_lean (test_formalgen_lift.FormalgenLiftIntegrationTests.test_dimension_check_is_executable_and_separate_from_lean) ... ok
+test_dimension_checker_cannot_execute_input_expressions (test_formalgen_lift.FormalgenLiftIntegrationTests.test_dimension_checker_cannot_execute_input_expressions) ... ok
+test_failed_rerun_invalidates_prior_decision_artifacts (test_formalgen_lift.FormalgenLiftIntegrationTests.test_failed_rerun_invalidates_prior_decision_artifacts) ... ok
+test_incomplete_or_relabelled_proof_receipt_is_not_accepted (test_formalgen_lift.FormalgenLiftIntegrationTests.test_incomplete_or_relabelled_proof_receipt_is_not_accepted) ... ok
+test_lean_unavailable_cannot_be_promoted_by_archived_success (test_formalgen_lift.FormalgenLiftIntegrationTests.test_lean_unavailable_cannot_be_promoted_by_archived_success) ... ok
+test_mathematical_task_has_its_own_dependencies_and_does_not_run_tools (test_formalgen_lift.FormalgenLiftIntegrationTests.test_mathematical_task_has_its_own_dependencies_and_does_not_run_tools) ... ok
+test_mutated_source_is_blocked_before_arithmetic (test_formalgen_lift.FormalgenLiftIntegrationTests.test_mutated_source_is_blocked_before_arithmetic) ... ok
+test_old_proof_receipt_rejects_changed_proof_bytes (test_formalgen_lift.FormalgenLiftIntegrationTests.test_old_proof_receipt_rejects_changed_proof_bytes) ... ok
+test_reference_feedback_rejects_wrong_area_and_wrong_flow_response (test_formalgen_lift.FormalgenLiftIntegrationTests.test_reference_feedback_rejects_wrong_area_and_wrong_flow_response) ... ok
+test_rehashing_a_changed_theory_and_lock_cannot_self_approve (test_formalgen_lift.FormalgenLiftIntegrationTests.test_rehashing_a_changed_theory_and_lock_cannot_self_approve) ... ok
+test_actual_native_pair_aggregation (test_frozen_poly_repair.FrozenMesh.test_actual_native_pair_aggregation) ... ok
+test_preserve_patch_orientation_and_points (test_frozen_poly_repair.FrozenMesh.test_preserve_patch_orientation_and_points) ... ok
+test_reject_actual_ring_candidate_side_effect (test_frozen_poly_repair.FrozenMesh.test_reject_actual_ring_candidate_side_effect) ... ok
+test_reject_claimed_merges_with_no_reduction (test_frozen_poly_repair.FrozenMesh.test_reject_claimed_merges_with_no_reduction) ... ok
+test_bad_candidates_and_removed_parent_are_rejected (test_lift_research_core.LiftResearchCoreTests.test_bad_candidates_and_removed_parent_are_rejected) ... ok
+test_declared_proxy_has_threshold_but_never_physical_success (test_lift_research_core.LiftResearchCoreTests.test_declared_proxy_has_threshold_but_never_physical_success) ... ok
+test_equivalent_distance_units_preserve_mathematics (test_lift_research_core.LiftResearchCoreTests.test_equivalent_distance_units_preserve_mathematics) ... ok
+test_even_a_small_declared_lift_change_invalidates_parent_geometry (test_lift_research_core.LiftResearchCoreTests.test_even_a_small_declared_lift_change_invalidates_parent_geometry) ... ok
+test_flow_control_reuses_pose_but_invalidates_solution (test_lift_research_core.LiftResearchCoreTests.test_flow_control_reuses_pose_but_invalidates_solution) ... ok
+test_invalid_actual_parameters_cannot_borrow_an_existential_witness (test_lift_research_core.LiftResearchCoreTests.test_invalid_actual_parameters_cannot_borrow_an_existential_witness) ... ok
+test_lift_change_invalidates_geometry_results_not_fixed_flow_references (test_lift_research_core.LiftResearchCoreTests.test_lift_change_invalidates_geometry_results_not_fixed_flow_references) ... ok
+test_malformed_source_pin_record_cannot_crash_or_claim_a_verified_source (test_lift_research_core.LiftResearchCoreTests.test_malformed_source_pin_record_cannot_crash_or_claim_a_verified_source) ... ok
+test_mathematical_domain_change_is_not_silently_accepted (test_lift_research_core.LiftResearchCoreTests.test_mathematical_domain_change_is_not_silently_accepted) ... ok
+test_missing_proxy_or_reason_is_rejected (test_lift_research_core.LiftResearchCoreTests.test_missing_proxy_or_reason_is_rejected) ... ok
+test_mm_value_mislabeled_as_metres_is_not_silently_reinterpreted (test_lift_research_core.LiftResearchCoreTests.test_mm_value_mislabeled_as_metres_is_not_silently_reinterpreted) ... ok
+test_old_observation_cannot_be_reused_by_any_mutation (test_lift_research_core.LiftResearchCoreTests.test_old_observation_cannot_be_reused_by_any_mutation) ... ok
+test_only_parent_meeting_screen_cannot_create_a_self_edge (test_lift_research_core.LiftResearchCoreTests.test_only_parent_meeting_screen_cannot_create_a_self_edge) ... ok
+test_parent_is_preserved_and_no_input_is_mutated (test_lift_research_core.LiftResearchCoreTests.test_parent_is_preserved_and_no_input_is_mutated) ... ok
+test_roles_and_same_diameter_assumption_cannot_be_substituted (test_lift_research_core.LiftResearchCoreTests.test_roles_and_same_diameter_assumption_cannot_be_substituted) ... ok
+test_self_asserted_proof_and_source_receipts_cannot_grant_acceptance (test_lift_research_core.LiftResearchCoreTests.test_self_asserted_proof_and_source_receipts_cannot_grant_acceptance) ... ok
+test_theory_and_instance_versions_have_distinct_responsibilities (test_lift_research_core.LiftResearchCoreTests.test_theory_and_instance_versions_have_distinct_responsibilities) ... ok
+test_both_geometries_reach_end_and_balance (test_official_ball_valve.OfficialBallValve.test_both_geometries_reach_end_and_balance) ... ok
+test_a_final_step_and_wrong_source_are_not_an_assembly (test_product_pose_inputs.ProductPoseInputs.test_a_final_step_and_wrong_source_are_not_an_assembly) ... ok
+test_reference_measurements_match_independent_geometry_report (test_product_pose_inputs.ProductPoseInputs.test_reference_measurements_match_independent_geometry_report) ... ok
+test_assumptions_with_matching_baseline_values_do_not_claim_source_fields (test_research_formula_contract.ResearchFormulaContractTests.test_assumptions_with_matching_baseline_values_do_not_claim_source_fields) ... ok
+test_baseline_is_limit_conversion_not_a_pressure_solution (test_research_formula_contract.ResearchFormulaContractTests.test_baseline_is_limit_conversion_not_a_pressure_solution) ... ok
+test_byte_identity_does_not_establish_semantic_review (test_research_formula_contract.ResearchFormulaContractTests.test_byte_identity_does_not_establish_semantic_review) ... ok
+test_changed_temperature_cannot_reuse_sourced_density_from_old_state (test_research_formula_contract.ResearchFormulaContractTests.test_changed_temperature_cannot_reuse_sourced_density_from_old_state) ... ok
+test_equivalent_units_preserve_reference_values (test_research_formula_contract.ResearchFormulaContractTests.test_equivalent_units_preserve_reference_values) ... ok
+test_missing_identity_does_not_promote_conditional_arithmetic (test_research_formula_contract.ResearchFormulaContractTests.test_missing_identity_does_not_promote_conditional_arithmetic) ... ok
+test_negative_kinematic_pressures_and_actual_flow_denominator (test_research_formula_contract.ResearchFormulaContractTests.test_negative_kinematic_pressures_and_actual_flow_denominator) ... ok
+test_nonfinite_boolean_zero_and_domain_errors (test_research_formula_contract.ResearchFormulaContractTests.test_nonfinite_boolean_zero_and_domain_errors) ... ok
+test_observation_needs_same_input_revision_and_common_window (test_research_formula_contract.ResearchFormulaContractTests.test_observation_needs_same_input_revision_and_common_window) ... ok
+test_parameter_change_requires_an_explicit_assumption (test_research_formula_contract.ResearchFormulaContractTests.test_parameter_change_requires_an_explicit_assumption) ... ok
+test_pressure_units_and_role_reject_pa_or_hydrostatic_field (test_research_formula_contract.ResearchFormulaContractTests.test_pressure_units_and_role_reject_pa_or_hydrostatic_field) ... ok
+test_roles_cannot_be_repaired_by_equal_dimensions (test_research_formula_contract.ResearchFormulaContractTests.test_roles_cannot_be_repaired_by_equal_dimensions) ... ok
+test_source_hash_context_and_values_must_agree (test_research_formula_contract.ResearchFormulaContractTests.test_source_hash_context_and_values_must_agree) ... ok
+test_sourced_properties_require_reviewed_state_and_not_just_hash (test_research_formula_contract.ResearchFormulaContractTests.test_sourced_properties_require_reviewed_state_and_not_just_hash) ... ok
+test_supplied_proof_and_physical_flags_cannot_upgrade_status (test_research_formula_contract.ResearchFormulaContractTests.test_supplied_proof_and_physical_flags_cannot_upgrade_status) ... ok
+test_unaccepted_or_unloaded_observations_are_not_actual_results (test_research_formula_contract.ResearchFormulaContractTests.test_unaccepted_or_unloaded_observations_are_not_actual_results) ... ok
+test_wrong_flux_sign_is_not_silently_abs_corrected (test_research_formula_contract.ResearchFormulaContractTests.test_wrong_flux_sign_is_not_silently_abs_corrected) ... ok
+test_history_is_byte_preserved_and_not_an_alternate_launcher (test_retired_product_builds.ArchivedBuilds.test_history_is_byte_preserved_and_not_an_alternate_launcher) ... ok
+test_locations_from_both_methods_and_local_trial (test_ring_localization.RingLocalization.test_locations_from_both_methods_and_local_trial) ... ok
+test_native_candidate_is_not_cleared_by_local_improvement (test_ring_localization.RingLocalization.test_native_candidate_is_not_cleared_by_local_improvement) ... ok
+test_release_of_pause_alone_does_not_restart_exhausted_route (test_study_retry.StudyRetry.test_release_of_pause_alone_does_not_restart_exhausted_route) ... ok
+test_stop_overrides_everything_before_any_external_action (test_study_retry.StudyRetry.test_stop_overrides_everything_before_any_external_action) ... ok
+test_two_failures_review_three_switch (test_study_retry.StudyRetry.test_two_failures_review_three_switch) ... ok
+test_bad_background (test_valve_candidate.TestCandidate.test_bad_background) ... ok
+test_bad_target (test_valve_candidate.TestCandidate.test_bad_target) ... ok
+test_blank_rationale (test_valve_candidate.TestCandidate.test_blank_rationale) ... ok
+test_exact_noop_preserves (test_valve_candidate.TestCandidate.test_exact_noop_preserves) ... ok
+test_extreme_ratio (test_valve_candidate.TestCandidate.test_extreme_ratio) ... ok
+test_minmax_only (test_valve_candidate.TestCandidate.test_minmax_only) ... ok
+test_missing_source_level (test_valve_candidate.TestCandidate.test_missing_source_level) ... ok
+test_no_blind_coarsening (test_valve_candidate.TestCandidate.test_no_blind_coarsening) ... ok
+test_size_not_level_copied (test_valve_candidate.TestCandidate.test_size_not_level_copied) ... ok
+test_unknown_name (test_valve_candidate.TestCandidate.test_unknown_name) ... ok
+test_budget_scope (test_valve_readiness.TestReadiness.test_budget_scope) ... ok
+test_completed_not_repeated (test_valve_readiness.TestReadiness.test_completed_not_repeated) ... ok
+test_domain_required (test_valve_readiness.TestReadiness.test_domain_required) ... ok
+test_empty_case (test_valve_readiness.TestReadiness.test_empty_case) ... ok
+test_inspect_not_solver_gate (test_valve_readiness.TestReadiness.test_inspect_not_solver_gate) ... ok
+test_large_cap_not_required (test_valve_readiness.TestReadiness.test_large_cap_not_required) ... ok
+test_new_objective_not_forbidden (test_valve_readiness.TestReadiness.test_new_objective_not_forbidden) ... ok
+test_presence_positive_is_not_physics (test_valve_readiness.TestReadiness.test_presence_positive_is_not_physics) ... ok
+test_pressure_not_guessed (test_valve_readiness.TestReadiness.test_pressure_not_guessed) ... ok
+test_quality_not_waived (test_valve_readiness.TestReadiness.test_quality_not_waived) ... ok
+test_string_false_not_verification (test_valve_readiness.TestReadiness.test_string_false_not_verification) ... ok
+test_unknown_action (test_valve_readiness.TestReadiness.test_unknown_action) ... ok
+
+----------------------------------------------------------------------
+Ran 97 tests in 0.643s
+
+OK (skipped=2)

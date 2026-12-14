@@ -1,0 +1,19 @@
+{
+  "schema": "valve-lift-lean-negative-check/v1",
+  "status": "EXPECTED_REJECTION",
+  "fault": "Changed the fixed threshold from diameter / 4 to diameter / 3 while reusing the certified proof",
+  "command": [
+    "lake",
+    "env",
+    "lean",
+    "negative/IncorrectThreshold.lean"
+  ],
+  "exit_code": 1,
+  "source": "negative/IncorrectThreshold.lean",
+  "source_sha256": "23f4804dc4f92f0bdb48a0e607c6f904d604fbe81b975f5a953c814e4a5b92a8",
+  "proof_receipt_sha256": "7d4b8d8ac0e647e703dc0488d140fdca31ad7e424afe447534a9d71f01bd4a10",
+  "log": {
+    "file": "negative-check.log",
+    "sha256": "27771384e0649fb8f1351a71429dda8c69284aeb5658a7ce5d339e028cfe56e5"
+  }
+}
