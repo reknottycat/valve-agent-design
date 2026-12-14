@@ -21,7 +21,7 @@ class Option:
 
 # A retention feature describes the proposed geometry, not proven retention.
 OPTIONS = (
-    Option("轴向矩形槽与弹性 O 形圈", "GB/T 3452.3-2005 §4.2、§5.2 及 Parker PTD 5705 EN p.20",
+    Option("轴向矩形槽与弹性 O 形圈", "GB/T 3452.3-2005 §4.2、§5.2、§6.2.2 及 Parker PTD 5705 EN p.20",
            "开态失去对偶面时，圈能否留在槽内？",
            "核对自由状态和压力换向后的环位。若脱槽，停止无约束方案。",
            ("槽形", "胶料"), capture=False, adds_parts=False, rectangular=True),
@@ -39,8 +39,8 @@ OPTIONS = (
 # gland dimension table is imported into a dovetail or clamped profile.
 PRESSURE = {
     "unknown": "压差方向待核，保留内外压两支，禁止选表取值。",
-    "internal": "仅内压假设，核图 4 的 d₇ 与表 2，反向工况另核。",
-    "external": "仅外压假设，核图 5 的 d₈ 与表 2，反向工况另核。",
+    "internal": "仅内压假设，核图 4 的 d₇ 与表 2、3、12，反向工况另核。",
+    "external": "仅外压假设，核图 5 的 d₈ 与表 2、3、13，反向工况另核。",
 }
 PROBES = {
     "导向对中": "若接触缺口随倾斜换边，先比较对中前后的低力漏量。无可分辨差异时暂缓收紧公差。",
@@ -58,7 +58,7 @@ def screen(option, *, require_capture=False, no_added_parts=False):
 
 
 def report(*, pressure_side="unknown", require_capture=False, no_added_parts=False,
-           standards_root=None, geometry_root=None):
+           interference_seat=False, standards_root=None, geometry_root=None):
     baseline = seal.report(standards_root=standards_root, geometry_root=geometry_root)
     domain = seal.data.load_lock()["domain"]
     if domain["medium"] != "seawater" or domain["pose_mode"] != "fixed_held_open":
@@ -82,6 +82,16 @@ def report(*, pressure_side="unknown", require_capture=False, no_added_parts=Fal
             lines.append("另核实际轮廓、公差和支承，禁止套用矩形槽表。")
         lines += [option.question + option.challenge, ""]
         lines.extend(seal.tasks(option.triggers))
+        # Nominal clearance and displacement in service can reach the same endpoint.
+        lines.extend("- 另查 " + " → ".join(path)
+                     for path in seal.paths(option.triggers, via="侵入流道"))
+    lines += ["", "## 座圈与阀体接口", ""]
+    if interference_seat:
+        lines.append("情景假设为过盈配合。查异步冷热历程、材料热膨胀、公差极限及独立止退。"
+                     "若仍有足够固持或移动包络碰不到通道，应记录反证，不能认定发生堵塞。")
+        lines.extend(seal.tasks(["过盈座圈"]))
+    else:
+        lines.append("座圈固持方式未指定。先查同版装配、连接和止退，不能把过盈配合当作本阀事实。")
     lines += ["", "## 同件复查与条件分支", "",
               "先区分座面、环背及外漏。在同一件上对照自由回座、强关保载、撤杆再开和再次回座。"
               "各分支均为待验证预测，尚无试验观测。"]
@@ -99,6 +109,7 @@ if __name__ == "__main__":
     parser.add_argument("--pressure-side", choices=PRESSURE, default="unknown")
     parser.add_argument("--require-capture", action="store_true")
     parser.add_argument("--no-added-parts", action="store_true")
+    parser.add_argument("--interference-seat", action="store_true")
     parser.add_argument("--standards-root", type=Path)
     parser.add_argument("--geometry-root", type=Path)
     try:

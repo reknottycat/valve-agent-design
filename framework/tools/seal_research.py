@@ -23,7 +23,13 @@ SITES = (
 # Each edge is a reason to review a dependency, never a predicted failure.
 EDGES = {
     "独立压环": ("紧固与松脱", "开态包络", "采购与更换", "低压侧支承"),
-    "紧固与松脱": ("局部壁厚", "防脱与挤出", "加工检验"),
+    "紧固与松脱": ("局部壁厚", "防脱与挤出", "加工检验", "保持件移位"),
+    "过盈座圈": ("温差与剩余过盈",),
+    "温差与剩余过盈": ("固持不足",),
+    "固持不足": ("座圈移位",),
+    "座圈移位": ("侵入流道",),
+    "保持件移位": ("侵入流道",),
+    "侵入流道": ("流道连通",),
     "导向对中": ("胶圈接触", "操作扭矩与回座", "加工检验"),
     "接触带宽度": ("胶圈接触", "加工检验"),
     "压缩限位": ("受载位移", "限位分载", "加工检验"),
@@ -77,21 +83,23 @@ def changes(old, new):
     return changed
 
 
-def paths(triggers):
-    """Find one shortest explanation per root and downstream observation."""
+def paths(triggers, *, via=None):
+    """Find a shortest path to each observation, optionally through a mechanism."""
     result = []
     for root in sorted(triggers):
         if root not in EDGES:
             raise ValueError("UNMAPPED_CHANGE:" + root)
-        seen = {root}
+        seen = {(root, via is None or root == via)}
         queue = [(root,)]
         for chain in queue:
-            if chain[-1] not in EDGES:
+            passed = via is None or via in chain
+            if chain[-1] not in EDGES and passed:
                 result.append(chain)
             for child in EDGES.get(chain[-1], ()):
-                if child not in seen:
+                state = (child, passed or child == via)
+                if state not in seen:
                     queue.append(chain + (child,))
-                    seen.add(child)
+                    seen.add(state)
     return result
 
 

@@ -58,5 +58,32 @@ python3 -B -m unittest discover -s framework/tests -p test_seal_research.py -v
 
 - **已运行**　[输入锁](../evidence/data-revalidation/v1.0.0/baseline.lock.json)及姿态检查识别三处密封线索。[历史资料](../evidence/formalgen-lift/2026-12-14/geometry-review.md)与 PDR1 包单独处理。A05 退让量公差缺失，C1 只有中间参数。C1 和 C2 的名义干压缩率相同，初始单侧防脱余量不同。程序据槽形、座面、位移假设的差异重新列出接触、流阻、载荷、强度、寿命及成本检查。已比较 A05→C2 与 C1→C2，未将 PDR1 直接套入 FDG1。
 - **必须拒绝**　用已核裸金属几何代替有胶净隙，用闭态压缩量代替开态突出量，用试验名称代替结果，用旧项目额定值代替本阀要求。相同压缩率不能自动复用防脱判断。仅泄压通道变化不能直接宣称阀杆必须改型。
-- **尚未实现**　从新图纸自由识别接口、跨手册自动检索和审定条款、自动生成不同机理的新结构、未知失效机制发现、合格的整阀性能排序及自动仿真试验。当前程序按显式规则提示影响范围。
-- **下一项验收**　给系统一组未标注关联的密封设计变更。核对能否仅依据输入差异定位受影响的接口与证据，保留无关结果，遇到未知联系主动提问。用第二组未参与规则编写的设计做盲测，记录漏报和误报，再决定是否推广。
+## 5. 知识复用与候选筛查
+
+自动研发项目的第一项实际任务沿用上方输入锁和验收条件。优先查 [standards-kb 适配器](../standards/README.md)中的 95 条记录。当前两条密封公式仍待核条，名义接触压强不能判断泄漏。标准状态、原件完整性、条文适用性和项目批准分别检查。
+
+| 已有来源 | 复用范围 | 需要防止的误用 |
+|---|---|---|
+| [机械设计手册中文知识库](https://github.com/nasplycc/mechanical-design-handbook/tree/46ab8366fc489ce01c73b74a0a67f61bb26ab674)与[本地索引工具](https://github.com/teemochan/mechanical-design-handbook-6th-skill/tree/154609adbfb956ef3f0c921ead8bc4535d4ddaf1) | 用主题、标准号和章节定位候选知识。有授权原书时再核原页 | 二手标题与来源注释可能不一致。检索分数不作为来源等级 |
+| [GB/T 3452.3-2005](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=AB01FDDCE1FE3DD3586A7CE9DC933012) §4.2、§5.2、§6.2.2 | 一般液压气动 O 形圈先分轴向与径向。轴向再按受压方向查图表，压差反向须两边复核 | 端面矩形槽不能替代燕尾槽或异形圈。阀座反复开合与静态槽的等效性待证 |
+| [GB/T 13927-2022](https://std.samr.gov.cn/gb/search/gbDetailed?id=nkQnd4NmRUw%3D&mode=p) | 记录其与 2008 版的全部代替关系 | 正式依据仍要核合同、适用产品、试验方案和批准版本 |
+| [开源选圈与槽计算](https://github.com/ehcrea/o-ring-groove-designer/blob/95907ef3f5a3457b4f76ec1bd50b5e2dc2af6af9/js/calc.js#L573-L611) | 离线合成算例证明可枚举候选 | 推荐函数会重设槽尺寸。固定槽须保持几何、剔除报错、独立复算公差。上游通过仍有漏报反例 |
+
+一次独立提案仅提供产品目标和限定资料，没有提示零件间的因果关系。提案要求在同一件上比较自由回座、强制关紧、撤杆再开、再次回座，并分别用导向对中、接触带宽度、压缩限位检验假设。该提案尚未通过试验。
+
+[研究入口](../tools/research_options.py)使用已登记的构造和上述假设。它复用前置检查，保留原装配作对照。矩形槽、燕尾槽、独立压环固定的异形圈分别查防脱、装配和侵入流道的风险。默认三案均待核。第二条命令仅演示两个假设约束同时存在时的排除逻辑。第三条演示指定压差方向和座圈固持形式时如何追查关联项。命令行假设不会修改项目要求。
+
+```sh
+python3 -B framework/tools/research_options.py
+python3 -B framework/tools/research_options.py --require-capture --no-added-parts
+python3 -B framework/tools/research_options.py --pressure-side internal --interference-seat
+python3 -B -m unittest discover -s framework/tests -p test_research_options.py -v
+```
+
+## 6. 独立盲测与回归
+
+首轮由独立出题 Agent 整理五起公开事件和两条无工程变更的合成对照。预测 Agent 仅见去除结果的题面和六类影响名称。先锁定预测再对照公开报告。标签按实际记录计，评价对象为本次 Agent 推理，不能据此评定程序、企业案例或实际产品。
+
+- 五起事件中四起覆盖全部已知影响，两起与记录完全一致。六个已知标签命中五个，另有四个预测未获记录证实。两条无变化对照均未触发。没有覆盖全部类别，也未排除模型预训练见过资料的可能。
+- 漏报来自 [NRC 1997-332](https://www.nrc.gov/regulations-legislation/reports-associated-with-events/part-21-reports/1997/1997332)。预测想到过盈减弱，未追查座圈移动可能阻塞通道。已将固持失效后的位移、流道连通和流量复核加入规则，并对压环松脱做同类检查。修复后的同题只作回归，原成绩不变。
+- 后续用未参与开发的案例检验迁移。未确认的过盈连接、温差历程和固持能力需单独查证。尚未实现从任意图纸提取接口、自动审定条款、连续自主调度、整阀性能排序或试验验收。

@@ -12,9 +12,10 @@ class ResearchOptions(unittest.TestCase):
         default = research.report()
         self.assertIn("压差方向待核", default)
         self.assertNotIn("d₇", default)
-        for side, symbol, other in (("internal", "d₇", "d₈"), ("external", "d₈", "d₇")):
+        for side, symbol, other, table in (("internal", "d₇", "d₈", "12"), ("external", "d₈", "d₇", "13")):
             result = research.report(pressure_side=side)
             self.assertEqual(result.count(symbol), 1)
+            self.assertIn("表 2、3、" + table, result)
             self.assertNotIn(symbol, result.split("### 燕尾槽")[1])
             self.assertNotIn(other, result)
 
@@ -32,3 +33,13 @@ class ResearchOptions(unittest.TestCase):
         self.assertIn("阀盘与阀座强度", affected("压缩限位"))
         self.assertIn("流通面积与压降", affected("独立压环"))
         self.assertNotIn("流通面积与压降", affected("接触带宽度"))
+
+    def test_retention_loss_can_restrict_flow_without_an_assumed_leak(self):
+        # Historical miss. Inspect the path, not a keyword already in the baseline.
+        chain = ("过盈座圈", "温差与剩余过盈", "固持不足", "座圈移位",
+                 "侵入流道", "流道连通", "流通面积与压降")
+        self.assertIn(chain, research.seal.paths(["过盈座圈"]))
+        self.assertNotIn(" → ".join(chain), research.report())
+        self.assertIn(" → ".join(chain), research.report(interference_seat=True))
+        self.assertIn("保持件移位 → 侵入流道", research.report())
+        self.assertNotIn("保持件移位 → 侵入流道", research.report(no_added_parts=True))
