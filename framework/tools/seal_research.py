@@ -22,6 +22,9 @@ SITES = (
 
 # Each edge is a reason to review a dependency, never a predicted failure.
 EDGES = {
+    "胶圈分档": ("胶圈接触", "防脱与挤出", "采购与更换", "加工检验"),
+    "相对平面误差": ("止挡分载", "受载位移", "加工检验"),
+    "止挡分载": ("胶圈接触", "阀杆与压鞋载荷", "局部壁厚"),
     "独立压环": ("紧固与松脱", "开态包络", "采购与更换", "低压侧支承"),
     "紧固与松脱": ("局部壁厚", "防脱与挤出", "加工检验", "保持件移位"),
     "过盈座圈": ("温差与剩余过盈",),
@@ -117,7 +120,7 @@ def tasks(triggers):
         yield "- " + " → ".join(example) + suffix
 
 
-def compare_archive(path):
+def read_archive(path):
     raw = data.read_relative(path.parent, path.name)
     if data.digest(raw) != PDR1:
         raise ValueError("PDR1_IDENTITY_MISMATCH")
@@ -125,9 +128,15 @@ def compare_archive(path):
         inputs, result, review = [data.parse_json(archive.read("PDR1/" + name + ".json"))
                                   for name in ("source/SGR1/INPUTS", "source/SGR1/RESULTS",
                                                "review/INDEPENDENT_STEP_SEAL")]
+        joint = data.parse_json(archive.read("PDR1/JOINT_DISC_SEAL_RESULTS.json"))
     if (inputs["study_only"] is not True or inputs["manufacturing_release"] is not False
             or review["C1_full_disc_STEP_exists"] is not False):
         raise ValueError("PDR1_SCOPE_CHANGED")
+    return inputs, result, joint
+
+
+def compare_archive(path):
+    inputs, result, _ = read_archive(path)
     slot = {"A05": inputs["A05"], "C1": inputs["C1_proposed_unloaded_geometry_only"],
             "C2": inputs["C2_P01_G14_synchronized_candidate"]}
     ring = inputs["ring"]
