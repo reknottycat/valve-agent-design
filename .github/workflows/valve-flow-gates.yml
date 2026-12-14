@@ -1,9 +1,9 @@
 name: Valve flow evidence gates
 on:
   push:
-    paths: ['framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml']
+    paths: ['framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/standards/**', 'framework/evidence/data-revalidation/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml']
   pull_request:
-    paths: ['framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml']
+    paths: ['framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/standards/**', 'framework/evidence/data-revalidation/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml']
 permissions:
   contents: read
 jobs:
@@ -16,4 +16,6 @@ jobs:
             framework
             verification/valve-3d-cfd-57mm
       - name: Replay framework regression tests, including archived CFD failures
-        run: python3 -m unittest discover -s framework/tests -v
+        run: python3 -B -m unittest discover -s framework/tests -v
+      - name: Check standards adapter rejection paths without private source data
+        run: python3 -B -m unittest discover -s framework/standards/tests -v

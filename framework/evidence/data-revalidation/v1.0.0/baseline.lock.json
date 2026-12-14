@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-10",
+  "domain": {
+    "flow_model": "constant_density_incompressible",
+    "medium": "seawater",
+    "pose_mode": "fixed_held_open",
+    "pressure_definition": "area_mean_static_port_to_port_including_extensions",
+    "reference_area": "nominal_circle"
+  },
+  "geometry_revision": "a9aeb45996a388a3d894f69605205c70c25edd154adc6d3c71658329a730e787",
+  "geometry_sources": {
+    "INPUTS.json": "cc1f9f4ccfcfcbac99241fb6f806a1703eb9edc2e8c33718ec3c2f5ac1bf97af",
+    "build_fluid_domain.py": "5006bbb7bd5f89a28fe09bb0e8531586cfcc65f733fa618db6b1b13b4a3f8c1a",
+    "output/AGR1_open_seal_omitted_proxy_main_mm.step": "a9aeb45996a388a3d894f69605205c70c25edd154adc6d3c71658329a730e787",
+    "source/C2_build_lift_model.py": "be096d9284884c09d75a0fd19c4fc5cf7bbbff121287839b4d161e36483e640a",
+    "source/C2_parameters.json": "c35a4064403f98e3462bfea3650eebe2695ced39a15fb928f817e465169576ba",
+    "source/GA1_A05_PARAMETERS.json": "12cb5a25ec13d17ea7c7e924a27963cc5cb68182033ff13e2d8d1405c3fc46ea",
+    "source/SOURCE_MANIFEST.json": "4ed5c12daeafc1fb3254ce0437a55e4d85aab2aa9764d9c843895e16a67a70fa",
+    "source/body_source.step": "337d2a5f3928ecf5d0c8ab0775289d5631f024169dc37bf1a6fe8eb1dea8d9c6",
+    "source/cage_AGR1.step": "25b05b489f2c82464f5e670fb65b909003c927dc9960f849eb8694d977724c66",
+    "source/cover_AGR1.step": "8d1b54cc7084c45843ae4d1c098ac6f4bdbd1457a4004dbd9e18e3dad7c7bdf6",
+    "source/disc_AGR1.step": "a3ff0967d9c321e27e6a178238a26172c77ea63bdac1f454a51d642863485279",
+    "source/gasket_2mm_uncompressed_envelope.step": "19e188ab0f48b74e3e11daff2a4335b097d1b7ebb509712c4df069f543f70728",
+    "source/mount_fastener_envelopes.step": "ace83ff376de442950e7013634ed315508946e2f5cd7785479910052e37b9cdb",
+    "source/retainer_source.step": "34f45c42896824dc0559266526edd5fd204b88bcb79ae829620f4a137c5b9a3c",
+    "source/seat_source.step": "a061903b7f9ca9df04837ba467db638717842429878230847205e4f68fd2bb9d",
+    "source/shoe_source.step": "b627f4be539fabded1298f8d4e7825d0b35306963fb14deb4821cbdacbaa9986",
+    "source/stem_source.step": "82d4f5d49afb95b4ffcb7af11f525cf29336886df9ba5eb2ee86c2ffe3fea489"
+  },
+  "model_id": "522-35.4179",
+  "paths": {
+    "flow_plan": "framework/evidence/physical-input-recovery/flow_study_plan_R1_original.json",
+    "legacy_driver": "verification/valve-3d-cfd-57mm/valve_3d_cfd.py",
+    "parameters": "source/C2/T11/parameters.json",
+    "pause_policy": "framework/tools/study_retry.py",
+    "property_code": "source/C4/T06/seawater_study.py",
+    "property_data": "source/C4/T06/seawater_study_cases.json",
+    "research_basis": "source/C4/T06/research_basis.json",
+    "study_contract": "framework/evidence/data-revalidation/v1.0.0/study.contract.json"
+  },
+  "r1_source_commit": "aa80b87b6ee9617754101a238f70bec99393ad9a",
+  "r1_sources": {
+    "source/C2/T11/parameters.json": "c35a4064403f98e3462bfea3650eebe2695ced39a15fb928f817e465169576ba",
+    "source/C4/T06/research_basis.json": "a30b4aceb654b2589d4d41c1cac6eeb9a7a9950322fcb8ca83397e0c91524558",
+    "source/C4/T06/seawater_study.py": "2767f043bd35ce52305192495003f9f639d0913e4bdf299f55c2a285b6bc214c",
+    "source/C4/T06/seawater_study_cases.json": "dd39b778058673c846109a4e5bc409147a8820a06efd4891e83b9b1938b5a0fa"
+  },
+  "repository": "reknottycat/valve-agent-design",
+  "repository_commit": "e3ff18abdfeb03dab92a0adb6f2398ba2889d3d4",
+  "repository_files": {
+    "framework/cad/p08-pose/FDG1_验证摘要.json": "212215d619b254e0b785ebbf76b493fb19b3743a1f3633e4664403ae06dbbc33",
+    "framework/cad/p08-pose/pose_chain.json": "5cf98cd61ce5b939a51ecb328e449c60524b2bfc475792e3b71c7c3f5cd171e7",
+    "framework/cad/p08-pose/qualify_inputs.py": "be30bcb2277211d981e4b0f0e45c4f9e6d80adeb27313c147ab6e813813681fa",
+    "framework/evidence/data-revalidation/v1.0.0/study.contract.json": "8319463062458ab190fcedb7a4acb6423c28ef3f4a5aaa7b5669964961f1671a",
+    "framework/evidence/physical-input-recovery/flow_study_plan_R1_original.json": "f0659ec9bc0a0d560e36ea5df1e1e3354555477ba85996514deeb5ab83d00304",
+    "framework/tools/study_retry.py": "4aff58e3a96a5d80680c6b8896b087fa171c23697bb26ae4748419ca2bbe5b30",
+    "verification/valve-3d-cfd-57mm/valve_3d_cfd.py": "7380642c4acb933c7ccd12629a22be1542cd120a08c2f68a47d6ff8e3b82ec79"
+  },
+  "schema": "valve.data_baseline_lock/v1",
+  "scope": "Exact archived data plus explicit research assumptions; no approval of geometry, mesh, physical model, standard applicability, manufacture or solver execution.",
+  "standards_fetch_manifest": {
+    "commit": "19d586bb53cb452325d815313a895a1dfafa868b",
+    "path": "runs/fetch_manifest.json",
+    "repository": "reknottycat/standards-kb",
+    "sha256": "5a786b6c3c839957cd62385bc0727cb18b8747ba9386d6203d5719448b05f674"
+  },
+  "study_id": "dn200-held-open57-q100",
+  "version": "1.0.0"
+}

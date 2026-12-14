@@ -1,0 +1,98 @@
+{
+  "schema": "valve.research_formula/v1",
+  "model_id": "522-35.4179",
+  "geometry_revision": "a9aeb45996a388a3d894f69605205c70c25edd154adc6d3c71658329a730e787",
+  "study_id": "dn200-held-open57-q100",
+  "domain": {
+    "medium": "seawater",
+    "flow_model": "constant_density_incompressible",
+    "pose_mode": "fixed_held_open",
+    "reference_area": "nominal_circle",
+    "pressure_definition": "area_mean_static_port_to_port_including_extensions"
+  },
+  "source_refs": {
+    "flow_plan": "f0659ec9bc0a0d560e36ea5df1e1e3354555477ba85996514deeb5ab83d00304",
+    "legacy_driver": "7380642c4acb933c7ccd12629a22be1542cd120a08c2f68a47d6ff8e3b82ec79",
+    "property_data": "dd39b778058673c846109a4e5bc409147a8820a06efd4891e83b9b1938b5a0fa"
+  },
+  "quantities": {
+    "D": {
+      "value": 0.2,
+      "unit": "m",
+      "role": "nominal_diameter",
+      "basis": "source",
+      "source_id": "flow_plan"
+    },
+    "lift": {
+      "value": 57.0,
+      "unit": "mm",
+      "role": "imposed_axial_lift",
+      "basis": "research_assumption",
+      "source_id": "flow_plan",
+      "reason": "Fixed held-open nominal axial pose; not a load-dependent free lift."
+    },
+    "Q_target": {
+      "value": 100.0,
+      "unit": "m3/h",
+      "role": "target_volumetric_flow",
+      "basis": "research_assumption",
+      "source_id": "legacy_driver",
+      "reason": "Frozen research flow target; not a rated or measured product flow."
+    },
+    "K_limit": {
+      "value": 6.0,
+      "unit": "1",
+      "role": "research_loss_coefficient_limit",
+      "basis": "research_assumption",
+      "source_id": "legacy_driver",
+      "reason": "Research comparison only; drawing test/tap conditions and isolated-valve applicability remain unassessed."
+    },
+    "rho": {
+      "value": 1024.9109328963,
+      "unit": "kg/m3",
+      "role": "density",
+      "basis": "source",
+      "source_id": "property_data"
+    },
+    "nu": {
+      "value": 1.0504609627009073e-06,
+      "unit": "m2/s",
+      "role": "kinematic_viscosity",
+      "basis": "source",
+      "source_id": "property_data"
+    },
+    "mu": {
+      "value": 0.0010766289252529323,
+      "unit": "Pa*s",
+      "role": "dynamic_viscosity",
+      "basis": "source",
+      "source_id": "property_data"
+    },
+    "T": {
+      "value": 20.0,
+      "unit": "degC",
+      "role": "fluid_temperature",
+      "basis": "research_assumption",
+      "source_id": "property_data",
+      "reason": "Selected isothermal research point; not a measured operating temperature."
+    },
+    "S": {
+      "value": 35.0,
+      "unit": "g/kg",
+      "role": "mass_salinity",
+      "basis": "research_assumption",
+      "source_id": "property_data",
+      "reason": "Representative composition; no project seawater measurement."
+    },
+    "p_abs": {
+      "value": 0.101325,
+      "unit": "MPa",
+      "role": "property_reference_absolute_pressure",
+      "basis": "research_assumption",
+      "source_id": "property_data",
+      "reason": "Atmospheric property reference, independent of 0.63 MPa(g) structural research load."
+    }
+  },
+  "observations": null,
+  "source_scope": "Sourced properties are archived calculated research values, not measured seawater; source means literal provenance only."
+}

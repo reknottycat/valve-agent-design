@@ -1,0 +1,323 @@
+{
+  "schema": "valve.data_revalidation/v1",
+  "version": "1.0.0",
+  "requested_action": "reload_data",
+  "status": "DATA_RELOADED_WITH_SOURCE_HOLDS",
+  "preflight_pass": false,
+  "data_integrity_pass": false,
+  "core_inputs_verified": true,
+  "source_assets_complete": false,
+  "exit_status": 1,
+  "engineering_release": false,
+  "manufacturing_authorized": false,
+  "formal_proof": {
+    "status": "NOT_RUN"
+  },
+  "physical_validated": false,
+  "solver_started": false,
+  "geometry_rebuilt": false,
+  "mutated_case": false,
+  "source_files_modified": false,
+  "actual_dp_Pa": null,
+  "actual_K": null,
+  "errors": [],
+  "holds": [
+    "CAD_AND_CFD_PAUSED",
+    "ENGINEERING_ACCEPTANCE_HOLD",
+    "LEAN_PROOF_NOT_RUN",
+    "MINUS_2C_PHASE_UNRESOLVED",
+    "PROPERTY_PRESSURE_CORRECTION_NOT_IMPLEMENTED",
+    "PROPERTY_PRIMARY_TABLE_REVIEW_NOT_REPEATED",
+    "STANDARD_CLAUSE_REVIEW_NOT_REPEATED",
+    "STANDARD_SOURCE_ASSETS_INCOMPLETE"
+  ],
+  "baseline_commit": "e3ff18abdfeb03dab92a0adb6f2398ba2889d3d4",
+  "data_lock_sha256": "88b143e2e982ee65acba5556cd2f4f22cb87ce2521949469858fd88dc34f93f0",
+  "model_id": "522-35.4179",
+  "study_id": "dn200-held-open57-q100",
+  "repository_inputs": {
+    "expected": 7,
+    "verified": 7,
+    "counts": {
+      "VERIFIED": 7
+    }
+  },
+  "geometry_inputs": {
+    "expected": 17,
+    "verified": 17,
+    "counts": {
+      "VERIFIED": 17
+    }
+  },
+  "r1_inputs": {
+    "expected": 4,
+    "verified": 4,
+    "counts": {
+      "VERIFIED": 4
+    }
+  },
+  "operator_paused": true,
+  "property_replay": {
+    "status": "ARCHIVED_CORRELATION_ARITHMETIC_REPLAYED",
+    "rows_verified": 9,
+    "values_verified": 27,
+    "maximum_relative_difference": {
+      "density_kg_m3": "9.8985531809891525556164794569070704086411919298935E-17",
+      "dynamic_viscosity_Pa_s": "4.6236005851307031457199369986764818555734308269716E-16",
+      "kinematic_viscosity_m2_s": "5.5132661940376572163591938878641253605163855822369E-16"
+    },
+    "primary_paper_or_table_rechecked": false,
+    "actual_measurement": false,
+    "original_generator_executed": false,
+    "pressure_correction_applied": false,
+    "minus_2C_status": "PHASE_AND_CORRELATION_DOMAIN_UNRESOLVED"
+  },
+  "formula_contract": {
+    "schema": "valve.research_formula_audit/v1",
+    "status": "SOURCE_CONTEXT_BOUND_CONDITIONAL_ARITHMETIC",
+    "contract_valid": true,
+    "source_identity_status": "BYTES_VERIFIED_BY_CALLER",
+    "semantic_status": "SOURCE_CONTEXT_REVIEWED_ASSUMPTIONS_EXPLICIT",
+    "reference": {
+      "target_Q_m3_s": 0.027777777777777776,
+      "reference_area_m2": 0.031415926535897934,
+      "reference_velocity_m_s": 0.8841941282883073,
+      "reference_dynamic_pressure_Pa": 400.63730265827826,
+      "reference_Re": 168344.0241348711,
+      "limit_equivalent_dp_Pa": 2403.8238159496696
+    },
+    "actual_dp_Pa": null,
+    "actual_K": null,
+    "actual_Q_m3s": null,
+    "observation_status": "NOT_AVAILABLE",
+    "formal_proof": {
+      "status": "NOT_RUN",
+      "engine": null
+    },
+    "physical_validated": false,
+    "manufacturing_authorized": false,
+    "solver_started": false,
+    "input_contract_sha256": "aa1d6800150aef2f68512a4ac09f285bacd803a8144e403612caa6b8cbb6347f",
+    "errors": [],
+    "holds": [],
+    "research_assumptions": [
+      "K_limit",
+      "Q_target",
+      "S",
+      "T",
+      "lift",
+      "p_abs"
+    ],
+    "declared_research_assumptions": [
+      "K_limit",
+      "Q_target",
+      "S",
+      "T",
+      "lift",
+      "p_abs"
+    ],
+    "formulas": {
+      "reference_area_m2": "pi * D_m**2 / 4 (nominal circle; not measured mesh area)",
+      "reference_velocity_m_s": "Q_target_m3_s / reference_area_m2",
+      "reference_dynamic_pressure_Pa": "rho_kg_m3 * reference_velocity_m_s**2 / 2",
+      "reference_Re": "reference_velocity_m_s * D_m / nu_m2_s",
+      "limit_equivalent_dp_Pa": "K_limit * reference_dynamic_pressure_Pa (not an observation)",
+      "actual_dp_Pa": "rho_kg_m3 * (p_in_kinematic - p_out_kinematic)",
+      "actual_K": "actual_dp_Pa / (rho_kg_m3 * (Q_out_m3_s / reference_area_m2)**2 / 2)"
+    },
+    "mathematical_domain": {
+      "positive_finite": [
+        "D",
+        "Q_target",
+        "lift",
+        "rho",
+        "nu",
+        "mu",
+        "p_abs",
+        "K_limit"
+      ],
+      "temperature": "T_degC > -273.15; this does not establish the liquid phase",
+      "salinity": "0 <= S_g_kg < 1000; correlation applicability is not established",
+      "viscosity_relation": "mu = rho * nu checked at relative tolerance 1e-6",
+      "observations": "Q_in < 0 < Q_out; common pressure datum and window; positive finite derived pressure drop"
+    },
+    "limitations": [
+      "Source evidence records rely on the caller's independent byte hashing and source review; records do not authenticate themselves.",
+      "Equal dimensions do not establish equal physical meaning; only the declared quantity roles are accepted.",
+      "Liquid phase, property correlation validity, geometry, mesh, convergence, and experiments are not validated by this arithmetic.",
+      "The pressure-loss convention includes straight extensions and does not establish drawing-note compliance or Kv.",
+      "Parameter changes do not rebuild geometry or establish natural valve opening."
+    ],
+    "context": {
+      "model_id": "522-35.4179",
+      "geometry_revision": "a9aeb45996a388a3d894f69605205c70c25edd154adc6d3c71658329a730e787",
+      "study_id": "dn200-held-open57-q100"
+    },
+    "domain": {
+      "medium": "seawater",
+      "flow_model": "constant_density_incompressible",
+      "pose_mode": "fixed_held_open",
+      "reference_area": "nominal_circle",
+      "pressure_definition": "area_mean_static_port_to_port_including_extensions"
+    },
+    "normalized_quantities": {
+      "D": {
+        "value": 0.2,
+        "unit": "m",
+        "role": "nominal_diameter",
+        "basis": "source",
+        "source_id": "flow_plan"
+      },
+      "Q_target": {
+        "value": 0.027777777777777776,
+        "unit": "m3/s",
+        "role": "target_volumetric_flow",
+        "basis": "research_assumption",
+        "source_id": "legacy_driver",
+        "reason": "Frozen research flow target; not a rated or measured product flow."
+      },
+      "lift": {
+        "value": 0.057,
+        "unit": "m",
+        "role": "imposed_axial_lift",
+        "basis": "research_assumption",
+        "source_id": "flow_plan",
+        "reason": "Fixed held-open nominal axial pose; not a load-dependent free lift."
+      },
+      "rho": {
+        "value": 1024.9109328963,
+        "unit": "kg/m3",
+        "role": "density",
+        "basis": "source",
+        "source_id": "property_data"
+      },
+      "nu": {
+        "value": 1.0504609627009073e-06,
+        "unit": "m2/s",
+        "role": "kinematic_viscosity",
+        "basis": "source",
+        "source_id": "property_data"
+      },
+      "mu": {
+        "value": 0.0010766289252529323,
+        "unit": "Pa*s",
+        "role": "dynamic_viscosity",
+        "basis": "source",
+        "source_id": "property_data"
+      },
+      "T": {
+        "value": 20.0,
+        "unit": "degC",
+        "role": "fluid_temperature",
+        "basis": "research_assumption",
+        "source_id": "property_data",
+        "reason": "Selected isothermal research point; not a measured operating temperature."
+      },
+      "S": {
+        "value": 35.0,
+        "unit": "g/kg",
+        "role": "mass_salinity",
+        "basis": "research_assumption",
+        "source_id": "property_data",
+        "reason": "Representative composition; no project seawater measurement."
+      },
+      "p_abs": {
+        "value": 101325.0,
+        "unit": "Pa",
+        "role": "property_reference_absolute_pressure",
+        "basis": "research_assumption",
+        "source_id": "property_data",
+        "reason": "Atmospheric property reference, independent of 0.63 MPa(g) structural research load."
+      },
+      "K_limit": {
+        "value": 6.0,
+        "unit": "1",
+        "role": "research_loss_coefficient_limit",
+        "basis": "research_assumption",
+        "source_id": "legacy_driver",
+        "reason": "Research comparison only; drawing test/tap conditions and isolated-valve applicability remain unassessed."
+      }
+    },
+    "changed_from_baseline": [],
+    "parameter_status": "baseline_research_assumptions"
+  },
+  "standards": {
+    "status": "PINNED_RECORDS_LOADED",
+    "repository": "reknottycat/standards-kb",
+    "commit": "19d586bb53cb452325d815313a895a1dfafa868b",
+    "lock_sha256": "ca5e450dcc1fa21b00f1eb75ed513ed29e201190ead439818d69833e8d0c1780",
+    "record_count": 95,
+    "layers": {
+      "data": 13,
+      "derived": 2,
+      "formulas": 23,
+      "parameters": 57
+    },
+    "recorded_evidence_statuses": {
+      "VERIFIED_CLAUSE": 50,
+      "UNVERIFIED_CLAUSE": 17,
+      "PENDING_VERIFICATION": 18,
+      "CONFLICT": 10
+    },
+    "recorded_evidence_grades": {
+      "E1": 95
+    },
+    "formula_input_metadata_status": "PASS",
+    "recorded_statuses_are_new_clause_certification": false,
+    "upstream_calc_eligible_count": 44,
+    "project_applicability": "UNCONFIRMED",
+    "engineering_release": false,
+    "acceptance_status": "HOLD",
+    "acceptance_findings": {
+      "HOLD": 9
+    },
+    "pending_numeric_limits_count": 27
+  },
+  "standard_assets": {
+    "status": "SOURCE_ASSET_HOLD",
+    "manifest_sha256": "5a786b6c3c839957cd62385bc0727cb18b8747ba9386d6203d5719448b05f674",
+    "registered": 48,
+    "counts": {
+      "VERIFIED": 28,
+      "MISSING": 20
+    },
+    "verified_body_or_transcript_files": 16,
+    "body_or_transcript_source_count": 9,
+    "old_has_body_labels_reused_as_current_proof": false,
+    "clause_review_repeated": false,
+    "missing_by_source": {
+      "GB-GB_T_15530.1-2008": 20
+    },
+    "missing_by_kind": {
+      "png": 15,
+      "html": 1,
+      "webp": 4
+    }
+  },
+  "recorded_date": "2026-12-10",
+  "timezone": "Asia/Vladivostok",
+  "report_scope": "Public aggregate of an actual private-source run; raw source records and assets are delivered separately.",
+  "actual_cli_exit_status": 1,
+  "runtime": {
+    "python": "3.12.16",
+    "PyYAML": "6.0.3"
+  },
+  "validation": {
+    "framework_tests": {
+      "discovered": 68,
+      "passed": 68,
+      "skipped": 0
+    },
+    "standards_adapter_tests": {
+      "discovered": 24,
+      "passed": 23,
+      "skipped": 1,
+      "skipped_reason": "No old 7eda528 snapshot supplied for the optional actual-old-snapshot rejection test; old-manifest rejection was executed."
+    },
+    "independent_review": "Overlay path and partial-completeness semantics corrected and independently verified.",
+    "local_log_sha256": {
+      "framework-tests-v1.0.0.log": "469450352cc261647148ba00871652cbb051e8a7e1e62174e213b1dcb077f902",
+      "standards-adapter-tests-v1.0.0.log": "0cc0d07d9686c5e5fb3520ad0faa613682502bff123e74694a3ff89b42f9ee48"
+    }
+  }
+}

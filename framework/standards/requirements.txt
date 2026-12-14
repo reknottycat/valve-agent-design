@@ -1,0 +1,2 @@
+# Reviewed runtime dependency for trusted_upstream; no package is installed by the adapter.
+PyYAML==6.0.3
