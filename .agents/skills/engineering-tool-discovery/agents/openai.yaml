@@ -1,0 +1,4 @@
+interface:
+  display_name: "工程工具发现与比选"
+  short_description: "从新工程任务发现计算缺口，优先检索 GPU 方案并核对精度与成本"
+  default_prompt: "用 $engineering-tool-discovery 为这项工程计算查找可复用的工具，给出基准、依据和下一步。"
