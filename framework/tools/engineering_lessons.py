@@ -334,7 +334,8 @@ def harvest_from_records(records,workspace=None):
     for code,issue in issues.items():
         try:
             log,step=rc.review_step(issue,[e for e in events.values() if e["issue"]==code],
-                                    people,tasks,sources,valid,candidates,hard,now)
+                                    people,tasks,sources,valid,candidates,hard,now,
+                                    records=records,workspace=workspace)
             if step["state"]=="BLOCKED":
                 problems.append(code+": "+step["flags"]+" "+step["resume_if"])
                 continue

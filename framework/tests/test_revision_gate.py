@@ -154,7 +154,9 @@ class GateTests(unittest.TestCase):
                   + event("E6", "2026-01-06T10:00:00+08:00", "CLOSE", "app", "r2", "s6", "批准"))
         self.write(events=events)
         step = self.states()["I1"]
-        self.assertEqual(step["state"], "CLOSED")
+        # A valid log alone no longer authenticates the local signers.
+        self.assertEqual(step["state"], "BLOCKED")
+        self.assertIn("UNVERIFIED_ORIGIN", step["flags"])
         self.assertEqual(step["dispatch"], "NO")
         self.assertIn("NO_TRANSFER", step["flags"])
         view = rg.engineering_view(step["state"])

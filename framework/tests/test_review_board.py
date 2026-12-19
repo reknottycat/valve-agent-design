@@ -269,10 +269,11 @@ class TaskPassTests(BoardFixture):
         (self.records/"tasks.tsv").write_text(tsv(rc.TASKS, [
             tuple(task[k] for k in rc.TASKS.split())]), encoding="utf-8")
 
-    def test_pass_requires_a_complete_task_bound_proof(self):
+    def test_complete_but_self_authored_proof_is_pending(self):
         self.prepare_task_pass()
         task, = self.report()["tasks"]
-        self.assertEqual(task["status"], "通过")
+        self.assertEqual(task["status"], "待审")
+        self.assertIn("来源", task["evidenceStatus"])
 
     def test_declared_pass_without_proof_is_only_pending_review(self):
         rows = list(rc.table(self.records/"tasks.tsv", rc.TASKS).values())

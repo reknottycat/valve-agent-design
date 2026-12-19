@@ -1057,6 +1057,29 @@ def collect_outcome(folder, records=None, workspace=None, now=None, *, receipts=
         events = _read_tsv(records/"events.tsv")
         for node, item in states.items():
             item["basis"] = na.review_basis(ledger[node], events, sources)
+        # A task without an ER can also make a false completion claim. Keep it
+        # visible on join/next as a non-dispatchable review, using the same gate.
+        claims = rc.table(Path(records)/"tasks.tsv", rc.TASKS)
+        if any(task["status"] == "通过" for task in claims.values()):
+            import review_board as board
+            checked = {}
+            if workspace is not None and (Path(records)/"overview.tsv").is_file():
+                report = board.assemble(Path(workspace), Path(records), Path(workspace)/"preview.html",
+                                        now or datetime.now(timezone.utc))
+                checked = {t["id"]: t for t in report["tasks"]}
+            for code, task in claims.items():
+                view = checked.get(code, {})
+                if task["status"] != "通过" or view.get("status") == "通过":
+                    continue
+                key = "TASK-ORIGIN-" + code
+                rc.require(key not in ledger, "ambiguous evidence review id")
+                reason = view.get("blocker", "缺完整原卷，无法核实任务通过来源")
+                ledger[key] = dict(id=key, level="P0", title=task["title"], owner=task["recipient"],
+                                   accept=task["accept"], impact=code, cause=key,
+                                   next="按原任务核验独立执行、复核和前置项", blocker=reason)
+                states[key] = dict(state="BLOCKED", dispatch="NO", flags="UNVERIFIED_COMPLETION",
+                                   resume_if=reason, node=code, event="-", owner=task["recipient"],
+                                   action=ledger[key]["next"], basis=na.digest(repr(task)))
     for node in unresolved:
         if node in ledger:
             # Never let a text collision erase an unadjudicated workflow observation.
@@ -1318,6 +1341,9 @@ def archive_plan(records, workspace, archive, work):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
+    if Path(__file__).with_name("execution_evidence.py").is_file():
+        import execution_evidence
+        execution_evidence.arguments(sub)
     review = sub.add_parser("review", help="Read linked evidence and replay dispositions after the WF join")
     review.add_argument("records", type=Path)
     review.add_argument("--workspace", type=Path, required=True)
@@ -1406,6 +1432,8 @@ def main():
             import next_action
             a.out = next_action.workdir(a.out, getattr(a,"folder",None), getattr(a,"records",None),
                                         getattr(a,"archive",None))
+        if a.command == "evidence":
+            return execution_evidence.command(a)
         if a.command == "review":
             try:
                 import review_board

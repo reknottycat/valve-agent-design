@@ -423,7 +423,8 @@ def assemble(workspace, folder, entry, now, work=None):
         rc.require(r["task"] in tasks and r["returnTo"] in tasks, "unknown return route " + k)
         rc.require(r["level"] in {"P0","P1","P2"}, "priority " + k)
         log, step = rc.review_step(r, (e for e in events.values() if e["issue"] == k),
-                                   people, tasks, sources, valid, candidates, hard, now)
+                                   people, tasks, sources, valid, candidates, hard, now,
+                                   records=folder, workspace=workspace)
         history = [event_item(e, name, status) for e, name, status in log["history"]]
         row = dict(r, status=log["status"], after=log["after"], updated=history[-1]["when"],
                    links=linked(",".join(dict.fromkeys(x for e, _, _ in log["history"]
@@ -433,6 +434,11 @@ def assemble(workspace, folder, entry, now, work=None):
             row["status"] = "受阻"
             row["blocker"] = "待核 " + step["resume_if"] + "。原记录 " + row["blocker"]
             alerts.append(k + " · " + step["action"])
+        row["evidenceStatus"] = log["origin"] or (
+            "证据缺项，未完成核验" if log["gaps"] else
+            "执行、复审与关闭来源已核，仅限该问题" if log["action"] == "CLOSE" else
+            "执行、复审来源已核，待批准" if log["action"] == "ACCEPT" else
+            "已交回，待独立核验" if log["action"] == "SUBMIT" else "未进入独立验收")
         issue_view.append(row)
         steps.append(step)
 
@@ -550,8 +556,13 @@ def assemble(workspace, folder, entry, now, work=None):
             parse_proof_record(review, "独立复核", expected_review)
         except ValueError:
             return "独立复核未唯一绑定项目、任务要求、最新事件及证据"
-        return ""
+        try:
+            from execution_evidence import origin_problem
+        except ImportError:
+            return "缺来源核验工具"
+        return origin_problem(folder, workspace, "TASK", task_id)
 
+    passed = set()
     seen = set()
     for k, r in tasks.items():
         parents = rc.ids(r["depends"])
@@ -570,8 +581,12 @@ def assemble(workspace, folder, entry, now, work=None):
             declared_pass = row["status"] == "通过"
             prefix = "原记录申报通过，尚未核验。" if declared_pass else ""
             row.update(status="受阻",blocker=prefix + "相关证据须重核。" + row["blocker"])
+        row["evidenceStatus"] = ("原件或关联问题受阻" if row["status"] == "受阻" else "未申报通过")
         if row["status"]=="通过":
             problem = task_proof_problem(k, r, [e for e in task_events.values() if e["task"] == k])
+            if not problem and not set(parents) <= passed:
+                problem = "前置任务未通过独立核验"
+            row["evidenceStatus"] = problem or "执行与独立复核来源已核，仅限本项"
             if problem:
                 row["status"] = "待审"
                 row["blocker"] = "原记录申报通过，尚未核验。" + problem + "。不得据手填状态认定通过。"
@@ -581,6 +596,8 @@ def assemble(workspace, folder, entry, now, work=None):
                 row["status"] = "待审"
                 row["blocker"] = "关联问题或任务历史证据未通过核验。"
                 alerts.append(k + " · 关联问题或任务历史证据未通过核验")
+        if row["status"] == "通过":
+            passed.add(k)
         task_view.append(row)
     return {**{k:c[k] for k in ("title","product","revision","headline","next","warning","focus")},
             "updated": now.strftime("%Y-%m-%d %H:%M"), "holdCount": count,

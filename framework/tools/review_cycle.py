@@ -1,6 +1,6 @@
 """Replay a technical issue log without changing, certifying or transmitting the product.
 
-Roles are declarations to be verified against signed originals by the reviewer.
+Replay alone checks declarations. review_step also authenticates ACCEPT and CLOSE.
 A matching digest proves byte identity, never the truth of a review or mark.
 
 Revision gates (plan line 37, P1-3). Two optional read-only tables may sit in
@@ -17,8 +17,8 @@ gates.tsv       id / gate
                 The gates this ledger enforces as hard.
 
 Two tiers. A directory that carries neither table has not joined the revision
-gates: nothing is evaluated, no flag appears, and the ledger replays exactly
-as it did before. candidates.tsv enables the gates. gates.tsv names the gates
+gates: nothing is evaluated, no flag appears, and the candidate checks stay disabled. Signed origin is still required
+for acceptance and closure. candidates.tsv enables the gates. gates.tsv names the gates
 that are hard: a violation blocks that issue and a declaration without its
 candidate ledger is invalid. A preview never converts an unverified source
 into evidence merely because a path or a checksum was declared.
@@ -479,7 +479,7 @@ def source_availability(sources, workspace=None):
     return valid
 
 
-def review_step(issue, events, people, tasks, sources, valid, candidates, hard, now):
+def review_step(issue, events, people, tasks, sources, valid, candidates, hard, now, *, records=None, workspace=None):
     """Replay one ledger chain and project gate failures onto that issue alone."""
     events = list(events)
     log = replay(issue, events, people, valid, now=now,
@@ -490,7 +490,22 @@ def review_step(issue, events, people, tasks, sources, valid, candidates, hard, 
         log["gaps"].extend(f["event"] + " " + f["gate"] + " " + f["detail"]
                            for f in violations)
         log["status"] = "受阻"
+    origin = ""
+    if log["action"] in ("ACCEPT", "CLOSE") and not log["gaps"]:
+        try:
+            from execution_evidence import origin_problem
+        except ImportError:
+            origin = "缺来源核验工具"
+        else:
+            origin = origin_problem(records, workspace, "ER", issue["id"], close=log["action"] == "CLOSE")
+        if origin:
+            log["gaps"].append(origin)
+            log["status"] = "受阻"
     step = next_step(issue, log, tasks, people, findings)
+    if origin:
+        step.update(action="核验执行、复审及关闭来源，不得据申报销项",
+                    flags=step["flags"]+",UNVERIFIED_ORIGIN,NO_TRANSFER")
+    log["origin"] = origin
     if violations:
         step["action"] = "补齐改版和独立复审依据后按原问题号复查"
         step["flags"] += ",HARD_GATE"
@@ -515,7 +530,8 @@ def issue_states(records, workspace=None, now=None):
     for code, row in issues.items():
         chain = [e for e in events.values() if e["issue"] == code]
         try:
-            _, step = review_step(row, chain, people, tasks, sources, valid, candidates, hard, now)
+            _, step = review_step(row, chain, people, tasks, sources, valid, candidates, hard, now,
+                                  records=records, workspace=workspace)
         except ValueError as exc:
             # This is a next-work view, not an edit to the authoritative log.
             step = next_step(row, {"gaps": [str(exc)]}, tasks, people)

@@ -52,6 +52,8 @@ python3 -IB framework/tools/engineering_workflow.py review "$records" --workspac
 
 ## 同号复查
 
+申报通过的任务与 ER 的接受、关闭必须核对[执行来源与独立签认](execution-evidence.md)。下列文字和摘要只用于一致性检查。站点身份和原始执行无法确认时保留待审或受阻，旧台账不自动补签。
+
 `task-proof.tsv` 执行原件格式示例。每行单独一行，值须与本批次来源号和摘要一致，不可从任务状态生成。
 
 ```text

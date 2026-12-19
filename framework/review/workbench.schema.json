@@ -83,6 +83,10 @@
         "title": {
           "type": "string"
         },
+        "evidenceStatus": {
+          "type": "string",
+          "description": "Optional current evidence-verification status. Omission means unreported, not verified."
+        },
         "owner": {
           "type": "string"
         },
@@ -166,6 +170,10 @@
         },
         "title": {
           "type": "string"
+        },
+        "evidenceStatus": {
+          "type": "string",
+          "description": "Optional current evidence-verification status. Omission means unreported, not verified."
         },
         "owner": {
           "type": "string"

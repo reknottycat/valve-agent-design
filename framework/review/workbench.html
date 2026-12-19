@@ -91,6 +91,8 @@ header{padding:21px 0 17px}
 .detailnav a{color:var(--blue)}
 .byline{font-size:14px;color:var(--muted);gap:4px 15px}
 .byline b{font-weight:620;color:var(--ink)}
+.evidence-status{margin:12px 0;padding:10px 13px;border-left:4px solid var(--hot);background:var(--heat);font-size:14px;font-weight:620}
+.evidence-status.verified{border-color:var(--jade);background:#edf6f4}
 .lead{margin:13px 0}
 .priority{display:grid;gap:6px;padding:12px 14px;margin:13px 0;background:var(--paper);border-radius:5px;font-size:14px}
 .priority .field{display:grid;grid-template-columns:5em 1fr;gap:7px}
@@ -121,6 +123,7 @@ dd a{display:inline-block;margin-right:14px}
 .lens .trace dl{font:13px/1.65 ui-monospace,monospace}
 #fresh a{color:var(--jade);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .history{margin-top:16px;border-top:1px solid var(--faint);padding-top:12px}
+.history-note{margin:9px 0;padding:8px 11px;background:var(--paper);border-left:3px solid var(--hot);font-size:13px;color:#70411f}
 .history summary{font-weight:630}
 .history summary::marker{color:var(--jade)}
 .history ol{margin:15px 0 0 5px}
@@ -457,6 +460,7 @@ function history(records,open=false){
   const el=make('details','history'),timeline=make('ol');
   el.open=open;
   el.append(make('summary','','历次记录 · '+array(records).length+' 条'));
+  el.append(make('p','history-note','历史中的“通过”或“关闭”属于当时的原始申报，不能代替当前核验。请以本条记录的当前核验状态为准。'));
   if(!array(records).length){el.append(make('p','muted','未收录历史记录。'));return el}
   el.append(timeline);
   for(const r of records){
@@ -477,7 +481,10 @@ function heading(record,isIssue){
   h.append(make('span','id',id),make('span','',plain(record.title)),badge(record.status));
   if(isIssue)h.append(make('span','tag '+(record.level==='P0'?'back':''),plain(record.level,'优先级待核')));
   const byline=box('byline group',make('b','','责任人　'+plain(record.owner,'待核')),make('time','','更新　'+plain(record.updated,'时间待核')));
-  detail.append(nav,h,byline);
+  const evidenceStatus=typeof record.evidenceStatus==='string'&&record.evidenceStatus.trim();
+  const evidence=make('p','evidence-status'+(evidenceStatus&&record.status==='通过'?' verified':''));
+  evidence.textContent=evidenceStatus?'当前证据核验　'+record.evidenceStatus.trim():'当前证据核验状态未提供，不能据此视为已核实。';
+  detail.append(nav,h,byline,evidence);
 }
 function taskDetail(t){
   heading(t,false);
