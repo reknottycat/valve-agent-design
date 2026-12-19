@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'">
+<title>研发工作台</title>
+<style>
+:root{
+  --ink:#182f40;--muted:#526877;--jade:#00675c;--mint:#e1f4ee;--blue:#215976;--sky:#e8f2f9;
+  --edge:#ccd9df;--faint:#e2e9ec;--flow:#587786;--hot:#a2430b;--heat:#fff0e3;
+  --red:#9b372f;--pink:#fceae7;--white:white;--paper:#f5f8f9;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:15px/1.62 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+h1,h2,h3,h4,ul,li,ol,dt,dd,dl,p{margin:0;padding:0}
+h1{font-size:clamp(23px,2vw,30px);font-weight:680;line-height:1.35}
+h2{font-size:19px;line-height:1.4;font-weight:670}
+h3{font-size:16px;line-height:1.5}
+a{color:var(--blue);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--jade)}
+button,summary{font:inherit;color:inherit;cursor:pointer}
+button{background:transparent;border:0;padding:0}
+:focus-visible{outline:3px solid #14669a;outline-offset:3px;border-radius:3px}
+[tabindex="-1"]:focus{outline:none}
+[hidden]{display:none!important}
+.wrap{width:min(1540px,94%);margin-inline:auto}
+.row,.group{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.row{justify-content:space-between}
+small,.muted,time,.tiny{font-size:13px;color:var(--muted)}
+.mono,.id{font-family:var(--mono);font-size:13px;letter-spacing:.01em}
+.id{font-weight:680;color:var(--jade)}
+.tag{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:#edf2f5;color:#455b6a;padding:2px 8px;border-radius:4px;font-weight:620;font-size:13px;line-height:1.65}
+.good{background:var(--mint);color:var(--jade)}
+.active{background:var(--sky);color:var(--blue)}
+.wait{background:var(--heat);color:var(--hot)}
+.back{background:var(--pink);color:var(--red)}
+.skip{position:fixed;left:12px;top:-300px;padding:10px 14px;background:white;z-index:10}
+.skip:focus{top:12px}
+.top{background:var(--white);border-bottom:1px solid var(--edge)}
+.top .wrap{min-height:60px;padding-block:11px}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);font-size:17px;font-weight:670}
+.brand svg{flex:none}
+nav a{font-size:14px;text-decoration:none}
+#refresh{background:#eef5f7;font-size:14px;border-top:1px solid var(--edge);color:var(--blue)}
+#refresh .wrap{padding-block:10px}
+#how{font-size:13px;color:var(--jade);border-bottom:1px dotted currentColor}
+header{padding:21px 0 17px}
+#summary{font-size:16px;max-width:76em;line-height:1.6;margin-top:9px}
+.action{display:flex;gap:9px;align-items:baseline;margin-top:6px;font-size:14px}
+.action>b{flex:none;color:var(--jade)}
+#limits{display:flex;gap:5px 9px;align-items:center;flex-wrap:wrap;font-weight:600;font-size:14px;color:var(--hot)}
+#alerts{margin-top:12px;border-left:3px solid #b35816;background:#fff4e7;padding:8px 13px;color:#7f370e;font-size:14px}
+#alerts summary{font-weight:600}
+#alerts ul{margin:6px 0 4px 20px}
+.shell{border:1px solid var(--edge);border-radius:9px;background:var(--white);min-width:0}
+.cap{padding:14px 20px;border-bottom:1px solid var(--faint)}
+#flow,#issues,#files,#detail{scroll-margin-top:13px}
+.legend{font-size:13px;color:var(--muted);gap:8px 18px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:13px;height:12px;border:2px solid var(--jade);border-radius:3px;background:var(--mint)}
+.legend b{font:700 17px/1 var(--mono);color:var(--flow)}
+.legend .reverse{color:var(--hot)}
+#network{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr 1.1fr 1.1fr;grid-template-rows:repeat(3,auto);align-items:center;column-gap:clamp(42px,4vw,78px);row-gap:10px;padding:29px 2.2% 32px;background:radial-gradient(#d9e4e9 .8px,transparent .9px) 0 0 / 15px 15px,#fafcfd}
+#wires{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;z-index:-1;overflow:visible}
+.node{color:var(--ink);text-decoration:none;display:flex;flex-direction:column;justify-content:center;gap:3px;background:var(--white);border:1px solid #b9cbd3;border-radius:7px;padding:8px 10px;min-width:0;box-shadow:0 2px 3px #18354a06;line-height:1.38}
+.node:hover{border-color:var(--jade);box-shadow:0 2px 7px #00675c19}
+.node .row{gap:3px}
+.node strong{font-size:14px;font-weight:650}
+.node small{font-size:12px}
+.node .tag{font-size:12px;padding:1px 6px}
+.node.focus{border-color:var(--jade);box-shadow:0 0 0 1px var(--jade);background:#f0fbf7}
+.node[aria-current]{outline:2px solid #2b678b;outline-offset:3px}
+.node[aria-current]:focus-visible{outline:3px solid #0a4b76;outline-offset:4px}
+#network.custom{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));grid-template-rows:auto;gap:15px;align-items:stretch}
+.node.empty{border-style:dashed;color:var(--red)}
+.pos-IN{grid-area:2/1}.pos-D{grid-area:2/2}.pos-A{grid-area:1/3}.pos-B{grid-area:2/3}.pos-C{grid-area:3/3}.pos-J{grid-area:2/4}.pos-H{grid-area:2/5}.pos-R{grid-area:2/6}
+#routebar{padding:10px 20px;border-top:1px solid var(--faint);font-size:13px;gap:7px 18px}
+#routebar a{color:var(--hot);text-decoration:none}
+#routebar a:hover{text-decoration:underline}
+#routebar b{color:var(--muted)}
+#current{padding:11px 20px;background:#edf6f4;gap:6px 20px;font-size:14px;border-radius:0 0 9px 9px;border-top:1px solid #d2e4e1}
+#current b{color:var(--jade);font-weight:670}
+#current span{flex:1 1 260px}
+#current a{color:var(--jade);font-weight:620}
+.columns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:16px;margin:16px 0;align-items:start}
+#detail,#issues,#files{padding:18px 21px}
+#detail h2{font-size:21px;margin:8px 0}
+.detailnav,.detailnav a{font-size:13px;color:var(--muted)}
+.detailnav a{color:var(--blue)}
+.byline{font-size:14px;color:var(--muted);gap:4px 15px}
+.byline b{font-weight:620;color:var(--ink)}
+.lead{margin:13px 0}
+.priority{display:grid;gap:6px;padding:12px 14px;margin:13px 0;background:var(--paper);border-radius:5px;font-size:14px}
+.priority .field{display:grid;grid-template-columns:5em 1fr;gap:7px}
+.priority .field b{font-weight:630}
+.priority .obstacle{color:#8b390d}
+.priority .handover b{color:var(--jade)}
+dl{font-size:14px}
+dl>div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;padding-block:10px;border-top:1px solid var(--faint)}
+dt{color:var(--muted)}
+dd{white-space:pre-line}
+dd a{display:inline-block;margin-right:14px}
+.sub{border-top:1px solid var(--faint);margin-top:4px;padding:13px 0 9px}
+.linkset,.related{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.linkset a,.related a{font-size:14px;text-decoration:none;border-bottom:1px solid #a7bfc9}
+.linkset a::after{content:" ↗";font-size:12px}
+.linkset a:hover,.related a:hover{border-color:var(--jade)}
+.linkset .disabled{font-size:13px;color:var(--red);background:var(--pink);border-radius:3px;padding:2px 6px}
+.lens{border:1px solid var(--edge);border-radius:7px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
+.lens>.row{font-size:13px;color:var(--muted)}
+.lens p{font-size:13px;margin:6px 0}
+.lens .linkset{margin:12px 0 8px}
+.condition{border-bottom:1px solid var(--edge);padding:11px 0}
+.condition>summary{color:var(--jade);font-weight:600;line-height:1.65}
+.condition>summary span{margin-left:9px;vertical-align:middle}
+.condition summary::marker{color:var(--jade)}
+.condition dl{margin-top:9px}
+.condition .trace{font-size:13px;color:var(--muted)}
+.lens .trace dl{font:13px/1.65 ui-monospace,monospace}
+#fresh a{color:var(--jade);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.history{margin-top:16px;border-top:1px solid var(--faint);padding-top:12px}
+.history summary{font-weight:630}
+.history summary::marker{color:var(--jade)}
+.history ol{margin:15px 0 0 5px}
+.history li{list-style:none;border-left:1px solid var(--edge);padding:0 0 17px 18px;position:relative;font-size:14px}
+.history li:last-child{padding-bottom:0}
+.history li::before{content:"";position:absolute;left:-4px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--jade);box-shadow:0 0 0 3px white}
+.history p{margin:4px 0}
+.history .group{font-size:13px;gap:5px 12px}
+.history .linkset a{font-size:13px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 15px}
+.compare>div{background:#f0f5f7;padding:11px 14px;border-radius:5px;font-size:14px}
+.compare b{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.continue{font-size:14px;margin:13px 0 4px;background:#fff5eb;color:#883b12;padding:8px 11px;border-radius:4px}
+.continue a{color:inherit}
+.filter{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.filter button{border-radius:5px;font-size:13px;padding:4px 10px;background:var(--paper);color:#475f70}
+.filter button[aria-pressed=true]{background:#dff1ec;color:var(--jade);font-weight:650}
+.issue-row{display:block;padding:12px 0;border-top:1px solid var(--faint);text-decoration:none;color:var(--ink)}
+.issue-row .row,.issue-row .group{gap:4px 9px}
+.issue-row strong{display:block;margin-block:4px;font-size:15px}
+.issue-row small{display:block}
+.issue-row .id{font-size:12px}
+.issue-row[aria-current]{box-shadow:inset 3px 0 0 var(--jade);background:#f0f8f6;padding-inline:10px}
+.issue-row:hover{background:#f5fafb}
+#files h2{margin-bottom:10px}
+footer{font-size:13px;color:var(--muted);padding:15px 0 26px}
+@media(min-width:1350px){.node{padding:9px 13px}.node strong{font-size:15px}.node small{font-size:13px}}
+@media(max-width:1130px){.wrap{width:96%}.node{padding:7px}.node strong{font-size:13px}#network{column-gap:34px;padding-inline:1.8%}.top .row{gap:6px 12px}.columns{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}}
+@media(max-width:955px){
+  .wrap{width:94%}.columns{grid-template-columns:1fr}
+  #network{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);padding:15px 7%;column-gap:9px;row-gap:28px}
+  .pos-IN{grid-area:1/1/2/4}.pos-D{grid-area:2/1/3/4}.pos-A{grid-area:3/1}.pos-B{grid-area:3/2}.pos-C{grid-area:3/3}.pos-J{grid-area:4/1/5/4}.pos-H{grid-area:5/1/6/4}.pos-R{grid-area:6/1/7/4}
+  .node{padding:7px 10px;gap:3px}.node:not(.branch){display:grid;grid-template-columns:minmax(75px,auto) 1fr auto;gap:6px 10px;align-items:center}
+  .node:not(.branch) .row{justify-content:start;gap:7px}
+  .node strong{font-size:14px}
+  .branch{align-self:stretch;justify-content:start}
+  .cap{gap:6px 12px;padding:12px 16px}
+  .legend{gap:6px 12px}.top .wrap{gap:6px 14px}
+}
+@media(max-width:590px){
+  .wrap{width:calc(100% - 26px)}.top .wrap{display:flex;min-height:0}.top nav{gap:11px}.top nav a{font-size:13px}
+  .brand{font-size:15px;gap:6px}.brand svg{width:22px}
+  .stamp{width:100%;justify-content:space-between;gap:5px}.stamp time,.stamp button{font-size:12px}
+  header{padding:15px 0}header .row{gap:7px}#summary{font-size:15px}#limits{font-size:13px}
+  #network{padding-inline:6%;column-gap:6px;row-gap:26px}.node{padding:6px 7px}.node strong{font-size:13px}
+  .node .tag,.node small{font-size:11px}.node:not(.branch){grid-template-columns:minmax(68px,auto) minmax(0,1fr) minmax(0,.95fr);gap:5px}
+  .node:not(.branch) small{text-align:right}
+  .node:not(.branch) .row{gap:4px}.branch .tag{padding-inline:3px}
+  #current,#routebar{padding:10px 13px}#detail,#issues,#files{padding:14px}
+  #current span{flex-basis:100%}.compare{grid-template-columns:1fr;gap:7px}
+  .legend,.legend b{font-size:12px}.cap{padding:11px 13px}
+  .priority .field,dl>div{grid-template-columns:5.15em minmax(0,1fr);gap:7px}
+  .priority{padding:10px}.columns{margin:12px 0;gap:12px}.byline{font-size:13px}
+  h2{font-size:18px}#detail h2{font-size:19px}
+  .tag{font-size:12px}.mono{font-size:12px}
+}
+@media print{body{background:white}.top nav,#how,.filter,.skip{display:none}.shell,.history li{break-inside:avoid}.columns{display:block}*{print-color-adjust:exact}#detail,#issues{margin-top:12px}}
+</style>
+</head>
+<body>
+<a href="#detail" class="skip">跳到工作详情</a>
+<div class="top"><div class="wrap row">
+<a class="brand" href="#flow">
+<svg viewBox="0 0 30 30" width="27" height="27" fill="none" aria-hidden="true">
+<rect x="1" y="1" width="28" height="28" rx="6" fill="#00675c"/>
+<path d="M6 15h5l4-7h8M11 15l4 7h8M11 15h12" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 6l3 2-3 2m0 3 3 2-3 2m0 3 3 2-3 2" stroke="#beecd5" stroke-width="1.5" stroke-linejoin="round"/>
+</svg><span id="title">研发工作台</span></a>
+<nav class="group" aria-label="查看工作台"><a href="#flow">流程</a><a href="#issues">问题</a><a href="#files">资料</a></nav>
+<div class="group stamp"><time id="stamp"></time><button id="how" type="button" aria-expanded="false" aria-controls="refresh">如何刷新</button></div>
+</div></div>
+<div id="refresh" hidden><div class="wrap">请在工程目录用原参数重新运行 <code>engineering_workflow.py review</code>，或使用项目随附的刷新命令。完成后重新打开本页。页面只显示上次汇总时的资料和链接状态。</div></div>
+<main class="wrap">
+<noscript>请在允许本页 JavaScript 运行的本机浏览器中打开，才能查看离线记录。</noscript>
+<header>
+<div class="row"><div class="group"><h1 id="product">研发记录</h1><span id="version" class="tag mono"></span></div><div id="limits"></div></div>
+<p id="summary"></p>
+<div class="action"><b>下一步</b><span id="next"></span></div>
+<div id="fresh" class="group" style="margin:10px 0 2px;font-size:13px;color:var(--muted)"></div>
+<div id="alerts" hidden></div>
+</header>
+<section class="shell" id="flow" aria-labelledby="flowlabel" tabindex="-1">
+<div class="row cap"><h2 id="flowlabel">研发流程</h2>
+<div class="legend group"><span><i></i>当前环节</span><span><b>→</b>任务依赖</span><span><b class="reverse">⤶</b>退回与复查</span></div>
+</div>
+<div id="network">
+<svg id="wires" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="forward" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#587786"/></marker>
+<marker id="return" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#a2430b"/></marker>
+</defs><g id="paths"></g>
+</svg>
+</div>
+<div class="group" id="routebar"></div><div class="group" id="current"></div>
+</section>
+<div class="columns">
+<section class="shell" id="detail" tabindex="-1" aria-labelledby="detailname"></section>
+<section class="shell" id="issues" tabindex="-1" aria-labelledby="issuelabel">
+<div class="row"><h2 id="issuelabel">审查问题</h2><span class="muted" id="counts"></span></div>
+<div id="filters" class="filter" role="group" aria-label="筛选问题"></div>
+<div id="rows"></div>
+</section>
+</div>
+<section class="shell" id="files" tabindex="-1" aria-labelledby="fileslabel"><h2 id="fileslabel">项目资料</h2><div id="sources"></div></section>
+</main>
+<footer class="wrap row"><span>本机只读记录 · 节点通过仅限该项任务，工程放行另需签审。</span><a href="#flow">回到流程 ↑</a></footer>
+<script type="application/json" id="board-data">__REVIEW_DATA__</script>
+<script>
+'use strict';
+(() => {
+const $=id=>document.getElementById(id);
+const array=x=>Array.isArray(x)?x:[];
+const plain=(v,alt='暂无记录')=>typeof v==='string'&&v.trim()?v.trim():alt;
+const make=(tag,cls='',text='')=>{
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(text)el.textContent=text;
+  return el;
+};
+const box=(cls,...children)=>{const node=make('div',cls);node.append(...children);return node};
+const anchor=(href,label,cls='')=>{const el=make('a',cls,label);el.href=href;return el};
+const statusClass=new Map([['已派',''],['已接','active'],['在做','active'],['待审','wait'],['退回','back'],['已改待复审','wait'],['受阻','back'],['通过','good']]);
+const badge=s=>make('span','tag '+(statusClass.get(s)||''),plain(s,'状态待核'));
+const text=(id,s,alt)=>{$(id).textContent=plain(s,alt)};
+const showProblem=msg=>{$('alerts').hidden=false;$('alerts').replaceChildren(make('strong','',msg))};
+let data;
+try{
+  data=JSON.parse($('board-data').textContent);
+  if(!Array.isArray(data.tasks)||!Array.isArray(data.issues))throw new Error();
+}catch{
+  showProblem('工作台数据未能读取。请刷新资料并重新打开生成的工作台。');
+  for(const el of document.querySelectorAll('main > section, main > .columns, .action'))el.hidden=true;
+  return;
+}
+const tasks=new Map(data.tasks.map(t=>[t.id,t]));
+const issues=new Map(data.issues.map(q=>[q.id,q]));
+const order=[...tasks.keys()];
+const standard=['IN','D','A','B','C','J','H','R'];
+const fixed=order.length===standard.length&&standard.every(id=>tasks.has(id));
+if(!fixed)$('network').classList.add('custom');
+const branches=['A','B','C'];
+const focus=tasks.get(data.focus);
+const route=(type,id)=>'#'+type+'/'+encodeURIComponent(id);
+const taskLink=id=>{
+  const t=tasks.get(id);
+  return t?anchor(route('task',id),id+' · '+plain(t.title)):make('span','back',plain(id,'节点')+' 待核');
+};
+const topicLink=id=>{
+  const q=issues.get(id);
+  return q?anchor(route('issue',id),id+' · '+plain(q.title)):make('span','back',plain(id,'问题')+' 待核');
+};
+const relatedIds=t=>[...new Set([...array(t.issues),...data.issues.filter(q=>q.task===t.id||q.returnTo===t.id).map(q=>q.id)])];
+const num=n=>Number.isInteger(n)&&n>=0?String(n):'待核';
+const validLink=href=>{
+  if(typeof href!=='string'||!href||href.trim()!==href||/[\x00-\x1F\x7F\\]/.test(href)||href.startsWith('//'))return false;
+  try{
+    if(/^codex:/i.test(href))return new URL(href).protocol==='codex:';
+    if(href.startsWith('/')||/^[?#]/.test(href)||href.toLowerCase().startsWith('file:////'))return false;
+    if(/^[a-z][\w+.-]*:/i.test(href)&&!/^file:\//i.test(href))return false;
+    const u=new URL(href,'file:///board/index.html');
+    return u.protocol==='file:'&&!u.host&&!/^\/{2}/.test(u.pathname)&&!/%(?:2f|5c|00)/i.test(u.pathname);
+  }catch{return false}
+};
+const linkProblem=l=>l.state!=='有效'?plain(l.state,'待核'):validLink(l.href)?'':'路径无效';
+function resources(links){
+  const list=box('linkset');
+  if(!array(links).length)list.append(make('span','muted','暂无可查资料'));
+  for(const l of array(links)){
+    const problem=linkProblem(l);
+    const label=plain(l.label,'未命名资料');
+    if(problem){
+      const item=make('span','disabled',label+' · '+problem);
+      item.title='链接未启用，请核对来源并刷新';
+      list.append(item);
+    }else{
+      const a=anchor(l.href,label);
+      a.target='_blank';a.rel='noopener noreferrer';a.title='在新窗口打开 · '+label;
+      list.append(a);
+    }
+  }
+  return list;
+}
+const diagnostics=[...array(data.alerts)];
+const edges=[],returns=[],nodes=new Map();
+if(!focus)diagnostics.push('当前环节未能定位，请核对任务版本。');
+if(!plain(data.updated,''))diagnostics.push('汇总时间缺失，无法判断资料时效。');
+const broken=new Set();
+for(const t of [data,...data.tasks,...data.issues]){
+  for(const block of [t,...array(t.history),...array(t.audits)]){
+    for(const l of array(block.links)){
+      const failure=linkProblem(l);
+      if(failure)broken.add((t.id||'项目')+' · '+plain(l.label,'资料')+'（'+failure+'）');
+    }
+  }
+}
+if(broken.size)diagnostics.push('以下资料链接暂不可用，需核对后刷新。'+[...broken].join('、'));
+text('title',data.title,'研发工作台');text('product',data.product,'产品待核');
+text('version',data.revision,'版本待核');text('summary',data.headline,'暂无工作摘要');text('next',data.next,'下一步待确认');
+text('stamp','汇总 · '+plain(data.updated,'时间待核'));
+for(const q of data.issues.filter(q=>array(q.audits).length)){
+  $('fresh').append(anchor(route('issue',q.id),'核查关键假设 · '+q.id+' ›','audit-entry'));
+}
+if(data.recorded)$('fresh').append(make('span','','任务记录更新至 '+data.recorded));
+if(Number.isInteger(data.pendingCount))$('fresh').append(make('span','',
+  '标准与版次 '+num(data.sourceCount)+' 条 · 拟采用 '+num(data.candidateCount)+' 条，其中 '+num(data.pendingCount)+' 条待核适用与依据'));
+if(/^\d{4}-\d\d-\d\d/.test(data.updated||'')){
+  const today=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
+  if(today>data.updated.slice(0,10))diagnostics.push('这是历史快照。引用标准和签审前请重新核对日期、最新资料和更改单。');
+}
+$('limits').append(make('span','tag wait','HOLD　'+num(data.holdCount)+' 项'),make('span','',plain(data.warning,'工程放行待核')));
+$('how').addEventListener('click',()=>{
+  $('refresh').hidden=!$('refresh').hidden;
+  $('how').setAttribute('aria-expanded',String(!$('refresh').hidden));
+});
+$('sources').append(resources(data.links));
+for(const id of order){
+  const t=tasks.get(id);
+  const node=t?anchor(route('task',id),''):make('div','empty');
+  node.classList.add('node');
+  if(fixed)node.classList.add('pos-'+id);
+  if(!fixed||branches.includes(id))node.classList.add('branch');
+  if(t){
+    if(t===focus)node.classList.add('focus');
+    node.dataset.task=id;
+    node.append(box('row',make('span','id',id),badge(t.status)),make('strong','',plain(t.title)),make('small','',plain(t.owner,'责任待核')));
+    node.title=[t.work,t.blocker,t.next].filter(Boolean).join(' · ');
+    if(!fixed&&array(t.depends).length)node.append(make('small','','依赖 '+t.depends.join('、')+' → '+id));
+    for(const dep of array(t.depends)){
+      if(tasks.has(dep)&&order.includes(dep)&&dep!==id)edges.push([dep,id]);
+      else diagnostics.push(id+' 依赖的任务 '+plain(dep)+' 无法定位。');
+    }
+  }else node.append(make('strong','',id+' · 缺记录'));
+  nodes.set(id,node);$('network').append(node);
+}
+for(const q of data.issues){
+  if(!['退回','已改待复审','在做'].includes(q.status))continue;
+  if(!nodes.has(q.task)||!nodes.has(q.returnTo)||!tasks.has(q.task)||!tasks.has(q.returnTo)){
+    diagnostics.push(q.id+' 的退回路径不完整。');continue;
+  }
+  if(!returns.some(([from,to])=>from===q.task&&to===q.returnTo))returns.push([q.task,q.returnTo]);
+  if(!$('routebar').childElementCount)$('routebar').append(make('b','','退回记录'));
+  $('routebar').append(anchor(route('issue',q.id),q.task+' → '+q.returnTo+'　'+q.id+' · '+plain(q.title)+'（'+q.status+'）'));
+}
+if(!$('routebar').childElementCount)$('routebar').hidden=true;
+if(focus){
+  $('current').append(make('b','','当前 · '+focus.id+' '+plain(focus.title)),
+    make('span','',plain(focus.blocker,plain(focus.work))),
+    make('b','','交给 '+plain(focus.recipient,'待定接收方')),anchor(route('task',focus.id),'工作详情 →'));
+}else $('current').hidden=true;
+if(diagnostics.length){
+  $('alerts').hidden=false;
+  const brief=make('details'),list=make('ul');
+  const first=plain(diagnostics[0],'有待核对的记录');
+  brief.append(make('summary','','资料待核 '+diagnostics.length+' 项　'+first.slice(0,64)+(first.length>64?'…':'')),list);
+  for(const item of diagnostics)list.append(make('li','',item));
+  $('alerts').append(brief);
+}
+// 坐标来自排版后的节点边界。箭头随窗口和文字换行同步移动。
+const small=matchMedia('(max-width:955px)');
+function draw(){
+  if(!fixed)return;
+  const net=$('network').getBoundingClientRect();
+  const geometry=new Map();
+  for(const [id,node] of nodes){
+    const b=node.getBoundingClientRect();
+    geometry.set(id,{l:b.left-net.left,r:b.right-net.left,t:b.top-net.top,b:b.bottom-net.top,
+      x:(b.left+b.right)/2-net.left,y:(b.top+b.bottom)/2-net.top});
+  }
+  const g=id=>geometry.get(id);
+  const svg=$('paths');svg.replaceChildren();
+  const line=(from,to,points,ret=false)=>{
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d','M'+points.map(pair=>pair.map(n=>Math.round(n*10)/10).join(' ')).join('L'));
+    p.setAttribute('stroke',ret?'#a2430b':'#587786');p.setAttribute('fill','none');
+    p.setAttribute('stroke-linejoin','round');p.setAttribute('stroke-width',ret?'1.7':'1.45');
+    if(ret)p.setAttribute('stroke-dasharray','5 3');
+    p.setAttribute('marker-end',ret?'url(#return)':'url(#forward)');
+    p.setAttribute('data-route',from+'-'+to);p.setAttribute('data-kind',ret?'return':'depends');svg.append(p);
+  };
+  for(const [from,to] of edges){
+    const a=g(from),b=g(to);
+    if(small.matches){
+      const mid=(a.b+b.t)/2;
+      line(from,to,[[a.x,a.b],[a.x,mid],[b.x,mid],[b.x,b.t-2]]);
+    }else{
+      const mid=(a.r+b.l)/2;
+      line(from,to,[[a.r,a.y],[mid,a.y],[mid,b.y],[b.l-2,b.y]]);
+    }
+  }
+  for(const [from,to] of returns){
+    const a=g(from),b=g(to),delta=12;
+    let points;
+    if(from===to){
+      points=[[a.r,a.y-8],[a.r+14,a.y-8],[a.r+14,a.y+8],[a.r+2,a.y+8]];
+    }else if(small.matches){
+      if(branches.includes(to)&&from==='J'){
+        const x=b.x+(to==='A'?-delta:delta);
+        points=[[x,a.t],[x,b.b+2]];
+      }else{
+        const right=to==='C'||to==='R';
+        const x=right?net.width-9:9;
+        points=[[right?a.r:a.l,a.y],[x,a.y],[x,b.y],[right?b.r+2:b.l-2,b.y]];
+      }
+    }else if(to==='B'&&from==='J'){
+      points=[[a.l,a.y+16],[b.r+2,b.y+16]];
+    }else{
+      const up=to==='A',xOffset=to==='C'?-14:0;
+      const y=up?12:net.height-(to==='C'?20:9);
+      points=[[a.x+xOffset,up?a.t:a.b],[a.x+xOffset,y],[b.x,y],[b.x,up?b.t-2:b.b+2]];
+    }
+    line(from,to,points,true);
+  }
+}
+if('ResizeObserver' in window){
+  const observer=new ResizeObserver(draw);
+  observer.observe($('network'));for(const node of nodes.values())observer.observe(node);
+}
+window.addEventListener('resize',draw);
+window.addEventListener('beforeprint',draw);
+window.addEventListener('afterprint',draw);
+draw();
+const field=(label,value,cls='')=>box('field '+cls,make('b','',label),make('span','',value));
+function facts(items){
+  const list=make('dl');
+  for(const [label,value] of items){
+    const v=make('dd');
+    if(Array.isArray(value)&&value.length)v.append(...value);
+    else v.textContent=plain(value);
+    list.append(box('',make('dt','',label),v));
+  }
+  return list;
+}
+function history(records,open=false){
+  const el=make('details','history'),timeline=make('ol');
+  el.open=open;
+  el.append(make('summary','','历次记录 · '+array(records).length+' 条'));
+  if(!array(records).length){el.append(make('p','muted','未收录历史记录。'));return el}
+  el.append(timeline);
+  for(const r of records){
+    const li=make('li');
+    li.append(box('group',make('time','',plain(r.when,'时间待核')),badge(r.status),make('b','',plain(r.actor,'责任待核')),make('span','mono',plain(r.revision,'版本待核'))),make('p','',plain(r.summary)));
+    if(array(r.links).length)li.append(resources(r.links));
+    timeline.append(li);
+  }
+  return el;
+}
+const sub=label=>make('h3','sub',label);
+const detail=$('detail');
+function heading(record,isIssue){
+  const id=record.id;
+  const nav=box('row detailnav',anchor('#flow','← 回到流程'),make('span','',isIssue?'审查问题':'工作节点'));
+  const h=make('h2','group');
+  h.id='detailname';
+  h.append(make('span','id',id),make('span','',plain(record.title)),badge(record.status));
+  if(isIssue)h.append(make('span','tag '+(record.level==='P0'?'back':''),plain(record.level,'优先级待核')));
+  const byline=box('byline group',make('b','','责任人　'+plain(record.owner,'待核')),make('time','','更新　'+plain(record.updated,'时间待核')));
+  detail.append(nav,h,byline);
+}
+function taskDetail(t){
+  heading(t,false);
+  detail.append(make('p','lead',plain(t.work,'未收录工作说明。')));
+  const actions=box('priority');
+  if(plain(t.blocker,''))actions.append(field('卡点',t.blocker,'obstacle'));
+  actions.append(field('下一步',plain(t.next,'待确认'),'handover'),field('交接给',plain(t.recipient,'待确认')));
+  detail.append(actions);
+  const ids=relatedIds(t);
+  if(ids.length)detail.append(sub('关联问题'),box('related',...ids.map(topicLink)));
+  detail.append(sub('输入、产物与验收'),facts([
+    ['前置任务',array(t.depends).length?t.depends.map(taskLink):(t.id==='IN'?'流程起点':'未记录')],
+    ['使用资料',t.inputs],['产出',t.outputs],['结束条件',t.accept]
+  ]),sub('原件与证据'),resources(t.links),history(t.history));
+}
+function reviewEvidence(q){
+  const group=box('lenses');
+  const snapshots=array(q.audits).slice().reverse();
+  if(!snapshots.length)return group;
+  group.append(sub('哪些前提会改变这个判断'));
+  const show={EXPLICIT:'原件明示',NECESSARY:'按用途推得',HYPOTHESIS:'待证猜想',CUE:'原文线索',
+    SUPPORTED:'记录相符',LIMITED:'仅局部成立',OPEN:'缺少证据',CONFLICT:'有反例或冲突',
+    OUTSIDE:'限定范围外',EVIDENCE_GAP:'缺少关键证据',UNASSESSED:'尚未处置',
+    NO_DECISION_RECORD:'缺采信记录',NO_ACTUAL_RUN:'缺实际运行依据',DOCUMENT_ONLY:'仅有发布资料',
+    TRIAL_ONLY:'仅有试算',RUN_ONLY:'仅有运行记录，未证实采信',TIME_MISMATCH:'证据时序冲突',
+    UNKNOWN_TIME:'时点未核实',MATCHED_RECORDS:'运行和采信记录相符',OVERRIDE_REVIEW:'人工改判待复核',
+    OVERRIDE_UNEXPLAINED:'人工覆盖原因未核',UNVERIFIED_ORIGINAL:'原始记录需复核',
+    NEW_HYPOTHESIS:'新增待证条件',UNRESOLVED_CUE:'原件分支待查',OBSERVED_COUNTEREXAMPLE:'实际观察存在反例',
+    MISSING_OBSERVATION:'缺对应观测',UNVERIFIED_CATEGORY:'缺可核分类',UNVERIFIED_DIRECTION:'正反方向待核',
+    DECLARED:'首稿已列',OMITTED:'首稿未列',NO_TASK:'未列任务',NO_TRIAL:'缺验证对照'};
+  for(const [index,a] of snapshots.entries()){
+    const card=box('lens');
+    const top=box('row',make('b','',(index?'历史复核':'本次复核')+' · '+plain(a.revision)),
+      make('span','muted',plain(a.when)));
+    card.append(top);
+    if(a.problem)card.append(make('p','back',a.problem));
+    for(const [n,c] of array(a.claims).entries()){
+      const line=make('details','condition');
+      line.open=!n&&!index&&!a.problem;
+      const label=make('summary');
+      label.append(make('b','',plain(c.purpose)),make('span','tag wait',show[c.finding]||'待核'));
+      const binding=show[c.binding]||(String(c.binding).startsWith('MISMATCH_')?'用途或版本不符':'采信范围未核');
+      const origin=(show[c.origin]||'依据待查')+' · '+(show[c.coverage]||'待核首稿')+
+        (c.reader==='SELF'?' · 主线自查':c.reader==='SCAN'?' · 自动提示':' · 另有审查记录');
+      const rows=[['依赖条件',c.premise],['如果成立',c.expected],['推翻条件',c.counter],['影响',c.effect],
+        ['核查所见',c.evidence],['最少还需',c.minimum],['采信依据',binding+(c.asof!=='-'?' · 截至 '+c.asof:'')]];
+      if(c.joint!=='-')rows.push(['组合条件',c.joint]);
+      const extra=make('details','trace');
+      extra.append(make('summary','','展开节点和复查范围'),facts([
+        ['原节点',c.match==='-'?'未匹配':c.match],['需要复查',c.reopen],['本项未涉及',c.unaffected],
+        ['节点处置',c.decision],['引用记录',c.event==='-'?'未确认':c.event],['试验号',c.probe==='-'?'未关联':c.probe]
+      ]));
+      line.append(label,make('p','muted',origin),facts(rows),extra);
+      card.append(line);
+    }
+    card.append(resources(a.links),make('p','muted','结论限于所列用途。未获签审，不得传值或加工。'));
+    group.append(card);
+  }
+  return group;
+}
+function issueDetail(q){
+  heading(q,true);
+  const flow=box('group continue',box('group',make('b','','发现环节'),taskLink(q.task)));
+  if(q.returnTo)flow.append(box('group',make('span','','→ 退回至'),taskLink(q.returnTo)));
+  else flow.append(make('span','','未指定退回环节'));
+  detail.append(flow,make('p','lead',plain(q.cause,'原因仍待核实。')));
+  const actions=box('priority');
+  if(plain(q.blocker,''))actions.append(field(q.status==='通过'?'原卡点':'未关闭原因',q.blocker,'obstacle'));
+  else if(q.status!=='通过')actions.append(field('未关闭原因','待核实','obstacle'));
+  if(!q.nextStep||q.nextStep.action!==q.next)actions.append(field(q.nextStep?'原处置建议':'下一步',plain(q.next,'待确认'),'handover'));
+  if(q.nextStep){
+    const s=q.nextStep;
+    const owner=s.owner==='-'?'待指定':plain(s.owner,'责任待核');
+    const label={WAIT_REVIEW:'待复审',WAIT_APPROVAL:'待批准',BLOCKED:'受阻',REDESIGN:'整改',OPEN:'待处置',CLOSED:'关闭'};
+    actions.append(field('下一动作',plain(s.action,'待确认')+' · '+plain(label[s.state],'待核')+' · 承接 '+owner+(s.dispatch==='NO'?' · 不派工':''),'handover'));
+    if(s.flags&&s.flags!=='-')actions.append(field('标记',s.flags,'obstacle'));
+  }
+  if(plain(q.resumeEvidence,''))actions.append(field('恢复证据',q.resumeEvidence,'handover'));
+  const tries=array(q.attempts);
+  if(tries.length){
+    const states={CLAIMED:'已领取',DISPATCHED:'已派',RETURNED:'已交回',FAILED:'失败',ABANDONED:'中止',REVISION_REQUIRED:'回件需修订'};
+    detail.append(sub('已做尝试'),facts(tries.map(t=>['第 '+t.attempt+' 次 · '+plain(states[t.state],'待核'),
+      plain(t.owner)+(t.dispatch&&t.dispatch!=='-'?' · 派工 '+plain(t.dispatch):'')+
+      (t.receipt&&t.receipt!=='-'?' · 接收 '+plain(t.receipt):'')+
+      (t.artifact&&t.artifact!=='-'?' · 产物 '+plain(t.artifact):'')+
+      (t.measure&&t.measure!=='-'?' · 观察 '+plain(t.measure):'')+
+      (t.reason&&t.reason!=='-'?' · 原因 '+plain(t.reason):'')+
+      (t.check?' · '+plain(t.check):'')])));
+  }
+  const lessons=array(q.lessonCandidates);
+  if(lessons.length){
+    detail.append(sub('失败候选'),facts(lessons.flatMap(l=>[['适用条件',l.trigger],['改法',l.method],
+      ['推翻条件',l.opposite],['局限',l.boundary],['状态',l.state]])));
+  }
+  detail.append(actions,reviewEvidence(q),facts([['影响范围',q.impact],['关闭条件',q.accept]]),
+    box('compare',box('',make('b','','修改前'),make('p','',plain(q.before,'未记录原始状态'))),
+      box('',make('b','','修改后'),make('p','',plain(q.after,'暂无修改记录')))),
+    sub('复审依据与证据'),resources(q.links),history(q.history,true));
+}
+let relatedSet=new Set(),currentIssue='',filter='all';
+const filters=[['all','全部'],['open','未通过'],['related','当前任务'],['done','通过']];
+function renderIssues(){
+  const all=data.issues;
+  const matches={
+    all:()=>true,open:q=>q.status!=='通过',related:q=>relatedSet.has(q.id),done:q=>q.status==='通过'
+  };
+  for(const [k,label] of filters){
+    const button=$('filter-'+k);
+    const count=all.filter(matches[k]).length;
+    button.textContent=label+' '+count;button.setAttribute('aria-pressed',String(filter===k));
+    button.hidden=k==='related'&&(!relatedSet.size||!!currentIssue);
+  }
+  $('counts').textContent='待处理 '+all.filter(matches.open).length+' / '+all.length;
+  const list=$('rows');list.replaceChildren();
+  for(const q of all.filter(matches[filter])){
+    const row=anchor(route('issue',q.id),'','issue-row');
+    if(currentIssue===q.id)row.setAttribute('aria-current','page');
+    const desc=plain(q.task,'来源待核')+(q.returnTo?' → '+q.returnTo:'')+'　·　'+plain(q.owner,'责任待核');
+    row.append(box('row',box('group',make('span','id',q.id),make('span','tag '+(q.level==='P0'?'back':''),plain(q.level,'待核'))),badge(q.status)),
+      make('strong','',plain(q.title)+'　›'),make('small','',desc+'　·　'+plain(q.updated,'时间待核')));
+    list.append(row);
+  }
+  if(!list.childElementCount)list.append(make('p','muted','此范围未收录问题。'));
+}
+for(const [k] of filters){
+  const button=make('button');button.type='button';button.id='filter-'+k;
+  button.addEventListener('click',()=>{filter=k;renderIssues()});
+  $('filters').append(button);
+}
+function jump(id){
+  const target=$(id);
+  target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+}
+function render(first=false){
+  const hash=location.hash.slice(1),parts=hash.split('/');
+  let id;
+  try{id=decodeURIComponent(parts.slice(1).join('/'))}catch{id=''}
+  const type=parts[0],deep=type==='task'||type==='issue';
+  const record=type==='task'?tasks.get(id):type==='issue'?issues.get(id):focus;
+  for(const [key,node] of nodes){
+    if(type==='task'&&key===id)node.setAttribute('aria-current','page');
+    else node.removeAttribute('aria-current');
+  }
+  relatedSet=new Set();currentIssue='';filter='all';detail.replaceChildren();
+  if(!record){
+    const h=make('h2','','未找到对应记录');h.id='detailname';
+    detail.append(h,make('p','lead','请核对记录编号或刷新工作台。'),anchor('#flow','← 回到流程'));
+  }else if(type==='issue'){
+    currentIssue=record.id;issueDetail(record);
+  }else{
+    relatedSet=new Set(relatedIds(record));taskDetail(record);
+    if(type==='task'&&data.issues.some(q=>relatedSet.has(q.id)))filter='related';
+  }
+  renderIssues();
+  document.title=[deep&&record?record.id:'',data.product,data.title||'研发工作台'].filter(Boolean).join(' · ');
+  if(deep)jump('detail');
+  else if(['flow','issues','files','detail'].includes(hash))jump(hash);
+  else if(!first)window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>render());
+document.addEventListener('click',event=>{
+  const a=event.target.closest('a');
+  if(!a||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  if(a.getAttribute('href')===location.hash&&/^#(task|issue)\//.test(location.hash)){event.preventDefault();jump('detail')}
+});
+render(true);
+})();
+</script>
+</body>
+</html>

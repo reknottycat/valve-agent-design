@@ -1,0 +1,702 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WF engineering review projection v1",
+  "$defs": {
+    "event": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        }
+      },
+      "required": [
+        "when",
+        "actor",
+        "summary",
+        "revision",
+        "status",
+        "links"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "enum": [
+        "已派",
+        "已接",
+        "在做",
+        "待审",
+        "退回",
+        "已改待复审",
+        "受阻",
+        "通过"
+      ]
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "有效",
+            "缺失",
+            "已变更",
+            "待核"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "href",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "blocker": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "accept": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        },
+        "work": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "string"
+        },
+        "outputs": {
+          "type": "string"
+        },
+        "recipient": {
+          "type": "string"
+        },
+        "depends": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "owner",
+        "blocker",
+        "next",
+        "accept",
+        "updated",
+        "status",
+        "links",
+        "history",
+        "work",
+        "inputs",
+        "outputs",
+        "recipient",
+        "depends",
+        "issues"
+      ],
+      "additionalProperties": false
+    },
+    "issue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "blocker": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "accept": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        },
+        "task": {
+          "type": "string"
+        },
+        "returnTo": {
+          "type": "string"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "audits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audit"
+          }
+        },
+        "nextStep": {
+          "$ref": "#/$defs/nextStep"
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attempt"
+          }
+        },
+        "resumeEvidence": {
+          "type": "string"
+        },
+        "lessonCandidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lessonCandidate"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "owner",
+        "blocker",
+        "next",
+        "accept",
+        "updated",
+        "status",
+        "links",
+        "history",
+        "task",
+        "returnTo",
+        "cause",
+        "impact",
+        "before",
+        "after",
+        "level",
+        "attempts",
+        "resumeEvidence",
+        "lessonCandidates"
+      ],
+      "additionalProperties": false
+    },
+    "claim": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "reader": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "premise": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "counter": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "string"
+        },
+        "minimum": {
+          "type": "string"
+        },
+        "joint": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        },
+        "coverage": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string"
+        },
+        "binding": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string"
+        },
+        "asof": {
+          "type": "string"
+        },
+        "probe": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "reopen": {
+          "type": "string"
+        },
+        "unaffected": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "reader",
+        "origin",
+        "purpose",
+        "premise",
+        "expected",
+        "counter",
+        "effect",
+        "minimum",
+        "joint",
+        "match",
+        "coverage",
+        "finding",
+        "binding",
+        "event",
+        "asof",
+        "probe",
+        "evidence",
+        "reopen",
+        "unaffected",
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        }
+      },
+      "required": [
+        "revision",
+        "when",
+        "problem",
+        "links",
+        "claims"
+      ],
+      "additionalProperties": false
+    },
+    "nextStep": {
+      "type": "object",
+      "properties": {
+        "issue": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "OPEN",
+            "REDESIGN",
+            "WAIT_REVIEW",
+            "WAIT_APPROVAL",
+            "BLOCKED",
+            "CLOSED"
+          ]
+        },
+        "action": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "depends": {
+          "type": "string"
+        },
+        "resume_if": {
+          "type": "string"
+        },
+        "dispatch": {
+          "enum": [
+            "YES",
+            "NO"
+          ]
+        },
+        "node": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string"
+        },
+        "blocker": {
+          "type": "string"
+        },
+        "accept": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "flags": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "issue",
+        "state",
+        "action",
+        "owner",
+        "depends",
+        "resume_if",
+        "dispatch",
+        "node",
+        "event",
+        "blocker",
+        "accept",
+        "next",
+        "flags"
+      ],
+      "additionalProperties": false
+    },
+    "attempt": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "dispatch": {
+          "type": "string"
+        },
+        "receipt": {
+          "type": "string"
+        },
+        "artifact": {
+          "type": "string"
+        },
+        "artifact_sha": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        },
+        "input_sha": {
+          "type": "string"
+        },
+        "measure": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "check": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "attempt",
+        "owner",
+        "state",
+        "dispatch",
+        "receipt",
+        "artifact",
+        "artifact_sha",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    "lessonCandidate": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "possible_cause": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "opposite": {
+          "type": "string"
+        },
+        "boundary": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "affected": {
+          "type": "string"
+        },
+        "disposition": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fingerprint",
+        "node",
+        "problem",
+        "trigger",
+        "method",
+        "opposite",
+        "boundary",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "product": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string"
+    },
+    "headline": {
+      "type": "string"
+    },
+    "next": {
+      "type": "string"
+    },
+    "warning": {
+      "type": "string"
+    },
+    "focus": {
+      "type": "string"
+    },
+    "recorded": {
+      "type": "string"
+    },
+    "sourceCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "candidateCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pendingCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "holdCount": {
+      "type": "integer",
+      "minimum": -1,
+      "description": "-1 = source not confirmed"
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/task"
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "nextActions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nextStep"
+      }
+    },
+    "lessonCandidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lessonCandidate"
+      }
+    },
+    "lessonProblems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "attemptCount": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "title",
+    "product",
+    "revision",
+    "updated",
+    "headline",
+    "next",
+    "warning",
+    "focus",
+    "recorded",
+    "sourceCount",
+    "candidateCount",
+    "pendingCount",
+    "holdCount",
+    "alerts",
+    "tasks",
+    "issues",
+    "links",
+    "nextActions",
+    "lessonCandidates",
+    "lessonProblems",
+    "attemptCount"
+  ],
+  "additionalProperties": false
+}
