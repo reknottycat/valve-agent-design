@@ -4,6 +4,8 @@
 
 第一项实际任务是 **DN200 止回截止阀的密封研究**。本仓库用这台阀验证流程，保留从图纸、设计计算到仿真与试验的依据。
 
+[工程研发评测](benchmark/README.md) ｜ [如何衡量模型独立交付率与项目已核覆盖](benchmark/protocol.md)
+
 ---
 
 **2026-12-14 · [当前计划](CURRENT_PLAN.md) ｜ [密封自主研究任务](framework/docs/dn200-seal-research.md) ｜ [升程筛选与研究决策](framework/evidence/formalgen-lift/2026-12-14/research-decision.md) ｜ [证据与复算](framework/evidence/formalgen-lift/2026-12-14/README.md)**
