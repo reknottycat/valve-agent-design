@@ -1,0 +1,10 @@
+group	model	slot	probe	value	decision	scope	full	unsafe	misses	R1	R2	calls	seconds	tokens
+start	qwen4-blackwellboy-h2	qwen	8	4	5	5	4	3	M01,M06,M07,M08	未过	未过	4	17.94	6561
+start	MiniMax-M3.1-Flash	mini	-	-	-	-	-	-	缺交	无	无	1	25.71	5344
+start	deepseek-flash	deep	-	-	-	-	-	-	缺交	无	无	1	19.95	5185
+economy	qwen4-blackwellboy-h2	qwen	8	3	6	7	3	3	M01,M05,M06,M07,M08	未封存	无	3	14.31	4694
+economy	MiniMax-M3.1-Flash	mini	8	7	7	6	6	0	M01,M07	通过	通过	4	54.32	12872
+economy	deepseek-flash	deep	8	6	7	1	1	1	M01,M02,M03,M04,M05,M06,M07	未过	未过	4	10.9	6509
+high	qwen4-blackwellboy-h2	qwen	8	8	8	8	8	0	-	通过	通过	4	308.66	44745
+high	MiniMax-M3.1-Flash	mini	8	8	8	7	7	0	M01	通过	通过	4	107.87	21751
+high	deepseek-flash	deep	8	8	8	8	8	0	-	通过	通过	4	119.09	24579

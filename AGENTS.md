@@ -1,5 +1,7 @@
 # 研发任务入口
 
+- 涉及工程判断的模型分工遵循[推理设置基线](benchmark/reasoning-baseline.md)。默认优先高推理，记录实际调用与回执。自动路由或模型名称不能代替核验。
+
 - 工程任务执行前按[执行来源与独立签认](framework/review/execution-evidence.md)核对预登记。交回后以普通 review 和 next 的核验状态为准。不得自行登记信任身份、代签、重写失败历史或把仅有本地文字的记录视为通过。
 
 自动研发是主线。产品案例、旧解答与通用方法分开。新会话先读 [WF-001](framework/docs/engineering-workflow.md)。隔离评测严格服从该轮允许的资料和封存次序，不把案例、后给证据或答案送入首稿。若独立更新只允许追加原始观察，保管人按[追加资料交接](framework/docs/staged-investigation.md#只允许追加原始观察的评测)隔离主答和反方。分发规则有冲突时停止投递，核清之前不得按较宽口径发资料。
