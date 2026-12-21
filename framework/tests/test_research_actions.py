@@ -314,6 +314,49 @@ class Trial(unittest.TestCase):
         self.assertTrue(all(r["node"]=="Seat" for r in worker.table(self.job/"research-3/results.tsv")))
         self.assertFalse((self.job/"research-4").exists())
 
+    def test_issue_tracks_its_sealed_motion_question_not_parent_tooling(self):
+        self.start("另核对制造工艺、刀具、装夹、材料和进退路径。")
+        for name in wf.DRAFTS[0]:
+            target=self.case/name
+            shutil.copyfile(DEMO/"records"/name,target)
+            if name=="tasks.tsv":
+                target.write_text(target.read_text().replace(
+                    "查两座反力符号和座体约束","核传动导程与转角、位移及反驱，私有代号XW8799"))
+        wf.advance(self.job,False,"off")
+        reply=worker.operate(self.repo,self.job,1,"more",why="刀具夹具 material XW8799",issue="Seat",evidence=None)
+        self.assertEqual(reply,"REQUESTED 2")
+        self.assertIn("OPINION",worker.perform(wf,self.job,2))
+        topics=(self.job/"research-2/topics.txt").read_text().split()
+        self.assertEqual(topics[0],"screw_motion")
+        self.assertFalse({"cutting","manufacture","material"} & set(topics))
+        self.assertEqual(self.public.call_args.args[0],topics)
+        self.assertEqual(self.model.call_args.args[0],topics)
+        prompt=(self.job/"research-2/method.txt").read_text()
+        self.assertIn("反驱",prompt)
+        self.assertNotIn("XW8799",prompt+provider.select(topics)[1])
+
+    def test_screw_scope_bilingual_and_two_unrelated_controls(self):
+        refs=[({"sha256":str(i)},s) for i,s in enumerate([
+            "软管原材料，比较传动力矩、位移及输出位移。",
+            "Power screw lead angle and self locking torque."])]
+        query=[("A","比较传动导程与转角、位移、力矩及反驱。")]
+        tags=scope.topics("",query)
+        self.assertEqual([r[2]["sha256"] for r in scope.find(query,refs,topics=tags)],["1"])
+        for q in ("加工螺纹，核对刀具及导程","螺栓拧紧扭矩与夹紧力","Please check the lead time."):
+            self.assertNotIn("screw_motion",scope.topics("",[("A",q)]))
+        self.assertEqual(scope.topics("",[("A","check screw mate travel")])[0],"screw_motion")
+
+    def test_issue_keeps_parent_channel_controls(self):
+        self.start("本次不要联网查询。另查切削。")
+        self.record(0)
+        self.assertEqual(worker.operate(self.repo,self.job,1,"more",why="check support",issue="Seat",evidence=None),
+                         "REQUESTED 2")
+        worker.perform(wf,self.job,2)
+        self.assertEqual(self.model.call_count,2)
+        self.public.assert_not_called()
+        rows=worker.table(self.job/"research-2/results.tsv")
+        self.assertEqual({r["method"] for r in rows if r["status"]=="USER_DISABLED"},{"public"})
+
     def test_incomplete_reply_cannot_unlock_new_round(self):
         self.start()
         f=self.write("manual","Actual manually submitted second opinion".encode())

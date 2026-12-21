@@ -11,7 +11,7 @@ TIERS = ("open", "maker", "commercial")
 # Reuse two measured rows in a native output table. One mapping per claimed capability.
 MAP = ("software build tier operation capability scope access log sha256 "
        "case_key value_key hit clear").split()
-CUTTING = (r"机加工|镗|铣|钻|铰|车削|车床|加工中心|切削|刀具|选刀|刀杆|刀柄|夹持|毛坯|加工工序|加工方案|"
+CUTTING = (r"工艺卡|切槽|倒扣加工|机加工|镗|铣|钻|铰|车削|车床|加工中心|切削|刀具|选刀|刀杆|刀柄|夹持|毛坯|加工工序|加工方案|"
            r"内孔加工|外圆加工|磨削|拉削|开槽|数控|刀路|工装|精加工|加工图|加工路径|"
            r"\b(?:CAM|CNC|machining|milling|turning|boring|reaming|toolpath|fixture)\b")
 
@@ -54,7 +54,7 @@ def plan(text,paths):
            "按统一单位取交集，分清每齿和每转。无交集换方案，缺实参不给上机值"),
           ("path","前置仿真","当前余料、刃部覆盖、进退与转姿、主轴鼻端、夹具和量具、过切和残料",
            "先查几何包络，按工序更新毛坯。来料、刀路、后处理和机床模型齐备才核全机"),
-          ("open","优先试开源","按具体工序查开源可复用工具，核功能、源码、版本、环境、许可证和实际运行",
+          ("open","遵循项目指定的验证工具","指定主验证平台时开源只作对照，未指定时先查开源可复用工具，核功能、源码、版本、环境、许可证和实际运行",
            "只把未覆盖的刀型、夹具、循环或轴系交给下一层"),
           ("maker","补查原厂工具","刀具厂选型和总成、机床厂或控制器厂商模拟器，核对目标配置与授权",
            "工具库、刀路查看、去料、控制器解释和机床防碰分别验"),

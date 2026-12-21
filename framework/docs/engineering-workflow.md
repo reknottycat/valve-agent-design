@@ -1,5 +1,11 @@
 # WF-001 · 自主研发总工作流
 
+普通研发任务先看[经验记录与汇报示例](research-boundary-lesson.md)。AI 提出要解决什么、研究到哪一步、何时停止，由人确认范围。汇报时把原始要求、AI 追加的假设、模拟结果和实物证据分开说。隔离评测不向答题方提供复盘案例。
+
+涉及 SOLIDWORKS 工程作业时，先按[桌面排队与收尾](../providers/solidworks/README.md#桌面排队与收尾)共用一个桌面执行位。批次交接要核实旧进程、文档与资源，关闭本批已确认的未修改副本，保留其他工作。等待时可继续不占该桌面的任务。
+
+跨 CAD 迁移单实体零件时，在换用下游模型前按[单件交换复核](../providers/solidworks/README.md)核对源件、独立重开、实体归属和局部几何，并保留导入失败件。SOLIDWORKS 固定姿态总装及其关联图交付前，按[装配冷开](../providers/solidworks/README.md#装配冷开)先核新目录的首次加载，再做强制重建与几何检查。原生工程图、打印件和交换件另按[图样交付复核](../providers/solidworks/README.md#图样交付复核)检查精度标注、引用及重导入后的实际尺寸。
+
 接口 v0.1，2026-12-15。供接手产品的新会话从原始委托工作。Codex 负责读资料、提问、提出方案、选择证据和协调复核。仓库已有工具负责计算、记录和拒绝不符合约束的输入。本页描述通用方法。产品参数和已知失效路径只在具体案例中出现。
 
 ## 设计复审与移交
@@ -10,7 +16,13 @@
 
 普通入口在涉及模型、估算、实测、跨版引用和交付判断时还会启动[关键假设审计](assumption-audit.md)。按 `assumption-scope.tsv` 把原始资料审查与首稿分隔，首稿封存后再汇合。审查者要能从现实对象和用途反推首稿尚未列出的条件。复用同一轮咨询、质疑、更新和问题号，不另列审批。
 
+普通设计委托还会触发[逐题核对](design-questions.md)。把原始用途、载荷和接口倒推的查证问题与首稿及同版实际输出双向比对，复用问题号、证据和预算。
+
+设计及制造决策按[方案审核入口](review-packet.md)在处置时对齐首稿候选和反证，汇合时查看 review-packet.tsv。研发方先查证并给出推荐，人工仅审判断与取舍。
+
 ## 如何开工
+
+调研开始时，先按[交付目标](delivery-scope.md#调研时先定交付目标)逐项核对用途、收件人、版本、格式、内容和验收方法，再倒推问题及分工。按 `engineering-delivery` 先查既有样本与委托，缺少时向用户索要样本或收件人规范并核验用途。仅在用户确认没有或明确委托后，才允许检索完整公开样本并去身份化重建。没有回复时继续独立的工程研究。完整 HTML 报告要离线实开，导航不能代交正文、图纸、模型或实物。
 
 先确认是开放研发、已知问题回归，还是隔离评测。**隔离评测只使用当轮允许的资料**，遵循[原分段协议](staged-investigation.md)。初读封存前不得读取本页下方的实例、已知答案、其他人的分析或后给资料。已接触就如实改记为公开演练，保留这次暴露及原判。
 
@@ -26,7 +38,7 @@
 
 ```sh
 python3 -IB framework/tools/engineering_workflow.py start "$RUN" "$REQUEST" "$BEFORE" "$AFTER" --decision "$DECISION"
-# 核对旧记录。需要时写 case/first.tsv。专项启用时共用 case/tasks.tsv
+# 先填本轮触发的 case/delivery-goals.tsv。核对旧记录，再写 case/first.tsv，共用 case/tasks.tsv
 python3 -IB framework/tools/engineering_workflow.py record "$RUN"
 # 冻结后再取证，写 case/later.md 与 case/challenge.tsv，arm 为 main
 python3 -IB framework/tools/engineering_workflow.py record "$RUN"
@@ -212,6 +224,8 @@ python3 -IB framework/tools/engineering_workflow.py more "$RUN" --evidence "$NEW
 python3 -IB framework/tools/engineering_workflow.py more "$RUN" --issue "$NODE" --why "$EFFECT"
 ```
 
+用 `more --issue` 追问时，方法和查证用词只取该号已封存的依据、判断、工况、观测和反向预期。总委托仍决定渠道权限。`--why` 只说明会影响的取舍，不送往检索或模型。传动螺旋应区分导程与转角约束和带载反驱条件，勿用紧固件预紧或一般材料片段替代。无对应片段时如实记缺口，复查本轮返回是否答到了原问题。
+
 普通自动入口的 `more --evidence` 只为连续观测序列做本地统计。先核实观测量、单位、起点与版本。使用制表符分列，次序列为 `step`、`iteration` 或 `sample_no` 之一，可用 `series`、`revision`、`condition` 分组，每组至少十个连续样本。长度是现有窗口统计的技术限制。不得为进入统计补造样本。软件清单、手册、图纸等资料直接核原件并在主线记录。素材能改变某一已封存的未决判断时，再结合授权用 `more --issue` 追问。
 
 已有决定先沿用同一额度并核前轮返回。自动查证器齐备时，新序列在预留下一轮前做只读检查。`LOCAL_REVIEW_ONLY` 或无适用问题时无新轮次，主线继续。保留原件、补充适用性说明和受影响节点。旧卷 `AWAIT_PREVIOUS` 须回看原卷的 `results.tsv` 与 `receipt.sha256`，区分未答、摘要异常和仅本地处置。不得把登记、清单或作者自查写成有效返回，不得改封存卷补号。缺自动查证器的早期手工登记接口仍按原实现记账，不能用作自动查证的凭据。
@@ -222,7 +236,7 @@ python3 -IB framework/tools/engineering_workflow.py more "$RUN" --issue "$NODE" 
 
 ### 制造前置检查、选刀与软件能力
 
-进入制造方案即安排，不等图纸发出或试件做好。`start` 识别制造语义或适用文件时给出 `selection.tsv`。先核版本和工序基准，用候选材料、余量和设备范围比较装夹、完整总成、各段进退与量测。切削参数取材料、刀具、机床和刚度约束的交集，缺证只给条件范围。优先开源软件，尚缺的工序再核对原厂模拟器，商业软件纳入正式备选但不擅自购置。
+进入制造方案即安排，不等图纸发出或试件做好。`start` 识别制造语义或适用文件时给出 `selection.tsv`。先核版本和工序基准，用候选材料、余量和设备范围比较装夹、完整总成、各段进退与量测。切削参数取材料、刀具、机床和刚度约束的交集，缺证只给条件范围。先遵循任务指定的验证平台，开源结果按授权作对照。未指定时优先开源，尚缺的工序再核对原厂模拟器，商业软件纳入正式备选但不擅自购置。
 
 - `record` 在首稿后对符合 `manufacturing_review.HEADER` 的毫米制轴向分段表做局部筛查。分别建模切削刃、杆、夹头、夹具、量具和当前工序的余料。保守包络重叠须回到实体核查。静态通行不证明运动、刚度、真实切削或成品合格。
 - 在已有实跑对照时，把原始 TSV 和 `probes.tsv` 放进当卷 `verification/`，在质疑前提交。表头逐列为 `software build tier operation capability scope access log sha256 case_key value_key hit clear`，以制表符分隔。每组干涉和畅通对照一行，同一范围有多个反例时全部列入。类别为 `open/maker/commercial`，可用状态为 `available/unverified/unavailable`。没有运行时 `log` 填 `-`。运行时给本目录文件名及摘要，指出案例列、非负干涉量列、应检出与应畅通的两行标识。原表有 `toolType` 时两行必须与 `scope` 一致。无该列只接收经复核的单一范围表。先独立确认对照真值和单位。
@@ -280,3 +294,7 @@ python3 -IB framework/tools/engineering_workflow.py more "$RUN" --issue "$NODE" 
 ## 当前实现边界
 
 通用入口在工作时分流和调用已有核验器。Codex 在会话内负责研究和证据判断。没有另建模型后端或常驻监控。见[普通工单示例](../../research/wf-001/entry/README.md)。普通委托的命令行分流、同会话研究、全新会话不经提示自主研究和隔离盲测须分开报告。独立设计签审和实物验收未完成。
+
+## 交付前的逐件核对
+
+制造、采购、图纸和验证汇合时走[交付资料核对](delivery-scope.md)。检查只覆盖内部预审资料，沿用原证据和权限边界。

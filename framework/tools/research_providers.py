@@ -18,6 +18,7 @@ from research_trace import require
 
 MAX_RESPONSE = 2*1024*1024
 PHRASES = {
+    "screw_motion": "power screw lead angle torque self locking and backdrive",
     "relaxation": "under relaxation numerical solution",
     "convergence": "iterative convergence",
     "flow": "internal flow fluid mechanics",
@@ -61,7 +62,7 @@ def select(tags):
     if "convergence" in tags and set(tags) & {"pressure", "flow"}:
         return "TEXT", ITERATION
     ranked = ordered(tags)
-    if ranked[:1] not in (["inspection"],["flux_balance"]) and {"manufacture","cutting","access"} <= set(ranked):
+    if ranked[:1] not in (["inspection"],["flux_balance"],["screw_motion"]) and {"manufacture","cutting","access"} <= set(ranked):
         ranked = ["cutting", "access", "manufacture"]
     subjects = [PHRASES[k] for k in ranked]
     if not subjects:
@@ -129,8 +130,9 @@ def retrieve(tags):
 
 
 METHOD = {
+    "screw_motion": "区分螺旋传动的导程、旋向、转角与轴移约束，以及摩擦和负载对驱动与反驱的影响。",
     "": "",
-    "manufacture": "讨论主动选刀与整套夹持、工序余料和运动验证。如何用已知干涉和畅通路线核实仿真能力？先开源，按缺口补厂商模拟器及商业候选。不假定已有设备或授权，不给机床参数。",
+    "manufacture": "讨论主动选刀与整套夹持、工序余料和运动验证。如何用已知干涉和畅通路线核实仿真能力？优先服从项目指定平台，未指定时先开源，按缺口补原厂与商业候选。不假定已有设备或授权，不给机床参数。",
     "inspection": "讨论审图、标注和实际量测的可行性。找出尺寸合格而功能失效的可能，指出能排除此情形的证据。",
     "fluid": "讨论稳态数值求解的变量更新与可观测量。哪些证据能区分表面平稳与真正收敛？",
     "flux": "讨论有限体积法的局部守恒、网格和边界。怎样选择独立于待解释误差的比较尺度，区分局部集中与因果解释？",
@@ -146,7 +148,7 @@ def ordered(tags):
 def method_question(tags):
     ranked = ordered(tags)
     require(ranked,"NO_SAFE_CONCEPTS")
-    templates = {"flux_balance":"flux","cutting":"manufacture","manufacture":"manufacture","inspection":"inspection","relaxation":"fluid",
+    templates = {"screw_motion":"screw_motion","flux_balance":"flux","cutting":"manufacture","manufacture":"manufacture","inspection":"inspection","relaxation":"fluid",
                  "convergence":"fluid","material":"materials","exposure":"materials"}
     template=next((templates[k] for k in ranked if k in templates),"")
     return ("研究主题 " + ", ".join(PHRASES[k] for k in ranked[:5]) +

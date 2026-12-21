@@ -49,6 +49,16 @@ TOKEN = re.compile(r"[a-zA-Z][a-zA-Z0-9_]{2,}|[\u3400-\u9fff]{2,}")
 STOP = set("需要 进行 情况 可能 影响 研究 确认 未定 资料 设计 是否 验证 复核 检查 条件 给出 变化 实际 and of the that this with for from not are when".split())
 
 
+# Distinguish a power screw from a clamp fastener or thread cutting.
+SCREW = re.compile(r"丝[杠杆]|螺旋副|螺旋配合|螺旋传动|传动螺纹|\b(?:power|ball|lead)[ -]?screws?\b|\bscrew mates?\b",re.I)
+LEAD = re.compile(r"螺纹|导程|螺杆|螺母|\b(?:screw|thread|lead)\b",re.I)
+MOTION = re.compile(r"转角|旋转位移|自锁|反驱|回驱|倒驱|手轮传动|升降力矩|\b(?:self[ -]?locking|back[ -]?driv\w*|rotation|angular displacement)\b",re.I)
+
+
+def screw_motion(text):
+    return bool(SCREW.search(text) or (LEAD.search(text) and MOTION.search(text)))
+
+
 def sha(body):
     return hashlib.sha256(body).hexdigest()
 
@@ -148,6 +158,7 @@ def documents(index):
 def find_passages(queries, documents, limit=4, *, topics=()):
     """Select diverse, line-addressable passages for open questions. Scores are not confidence."""
     search = [(k, tokens(text), concepts(text)) for k, text in queries]
+    drive = {k for k, text in queries if screw_motion(text)} if "screw_motion" in topics else set()
     # Generic "pressure", "torque", "dimensions" or "ease of machining" in an
     # unrelated handbook do not establish relevance to a cutting operation.
     machining = "cutting" in topics and "manufacture" in topics
@@ -169,7 +180,9 @@ def find_passages(queries, documents, limit=4, *, topics=()):
             if not words:
                 continue
             tags = concepts(value)
-            overlaps = [(k, wanted & words, focus & tags) for k, wanted, focus in search]
+            is_drive = bool(drive) and screw_motion(value)
+            overlaps = [(k, wanted & words, focus & tags) for k, wanted, focus in search
+                        if k not in drive or is_drive]
             overlaps = [m for m in overlaps if len(m[2])>=2 or (m[2] and m[1]) or len(m[1])>=3]
             if not overlaps:
                 continue
@@ -285,3 +298,49 @@ if __name__=="__main__":
     args=parser.parse_args()
     groups=[(Path(root),v,None if p=="-" else Path(p)) for root,v,p in args.library]
     print("REGISTERED",register(args.target,groups),sha(args.target.read_bytes()))
+
+
+def _method_weight(tag, query):
+    # Avoid "UT" in output, "RT" in support and "Ra" in bracket.
+    if re.fullmatch("[a-z]{2,3}",tag):
+        return len(tag)**2 if re.search(r"(?<![a-z0-9])"+tag+r"(?![a-z])",query) else 0
+    if tag in query:
+        return len(tag)**2
+    # A whole short CJK query may be the head noun of a qualified tag.
+    # Keep these weaker leads below a full tag match.
+    if re.fullmatch(r"[一-鿿]{4,}",query) and tag.endswith(query):
+        return len(query)
+    return 0
+
+
+def method_cards(directory, queries, *, limit=4):
+    """Local candidate methods in the *same* bounded lookup as the original texts.
+
+    The installer supplies only non-executable text. Exact tags are leads for
+    refutation, never a license to import a handbook value or a clause.
+    """
+    pin = directory / "methods.sha256"
+    if not pin.exists() and not pin.is_symlink():
+        return None, []
+    digest = raw(pin).decode().strip()
+    require(re.fullmatch("[0-9a-f]{64}", digest), "METHOD_PIN")
+    path = directory / ("methods-" + digest + ".tsv")
+    data = raw(path)
+    require(sha(data) == digest, "METHOD_DRIFT")
+    fields = "id structure keywords application exclude inputs method counterexample verification source revision locator url sha256 rights status".split()
+    lines = data.decode("utf-8-sig").splitlines()
+    require(len(lines)>1 and lines[0].split("\t")==fields, "METHOD_COLUMNS")
+    hits, seen = [], set()
+    for index, line in enumerate(lines[1:], 2):
+        cols = line.split("\t")
+        require(len(cols)==len(fields) and all(c.strip() for c in cols), "METHOD_ROW")
+        r = dict(zip(fields, cols))
+        require(r["id"] not in seen and r["status"] == "CANDIDATE" and
+                re.fullmatch("[0-9a-f]{64}", r["sha256"]), "METHOD_SCOPE")
+        seen.add(r["id"])
+        words = {t.strip().casefold() for t in r["keywords"].split("|") if len(t.strip())>=2}
+        choices = [(sum(_method_weight(w,q.casefold().strip()) for w in words), key) for key,q in queries]
+        score, node = max(choices, default=(0,"-"))
+        if score:
+            hits.append((-score, index, node, r))
+    return (path,digest), sorted(hits)[:limit]

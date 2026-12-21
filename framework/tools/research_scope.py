@@ -77,6 +77,14 @@ def topics(request,queries):
               (t!="relaxation" or RELAX.search(text))]
         if "convergence" not in tags:
             tags.insert(0,"convergence")
+    if len(queries)==1 and sources.screw_motion(text) and not NUMERIC.search(text):
+        # A drive can be explicitly coupled to a bolted joint. Do not infer
+        # preload or cutting tool access from 'thread' or 'travel' alone.
+        if not re.search(r"螺栓|预紧|夹紧|拧紧|bolt|preload|clamp",text,re.I):
+            tags = [k for k in tags if k!="fastener"]
+        if not re.search(DIRECT["access"],text,re.I):
+            tags = [k for k in tags if k!="access"]
+        tags.insert(0,"screw_motion")
     return tags
 
 
@@ -86,6 +94,9 @@ def find(queries,documents,limit=4,*,topics=()):
         queries=[(k,q+" circular sampling uncertainty measurement points" if circular_sampling(q) else q)
                  for k,q in queries]
         topics=[t for t in topics if t not in {"cutting","manufacture"}]
+    if "screw_motion" in topics:
+        queries=[(k,q+" power screw lead angle rotation displacement torque self locking backdrive"
+                  if sources.screw_motion(q) else q) for k,q in queries]
     # Keep original line positions. The original bytes are checked separately.
     documents=((entry,"\n".join(" " if CONTENTS.search(line) else line for line in text.splitlines()))
                for entry,text in documents)

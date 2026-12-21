@@ -250,9 +250,12 @@ def perform(wf, folder, i, *, new=None):
         request=(folder/"request.md").read_text()
         # Local search still spans all admissible questions. The single
         # bounded outside call must address the selected question.
-        tags=scope.topics(request,[(focus,dict(queries)[focus])] if primary else queries)
-        if not tags:
-            tags=["material"] if "material" in request.casefold() else []
+        # A named follow-up is scoped to its sealed task. Keep the complete
+        # request for channel permissions, never for importing sibling topics.
+        context = "" if subject.startswith("issue-") else request
+        tags=scope.topics(context,[(focus,dict(queries)[focus])] if primary else queries)
+        if not tags and "material" in context.casefold():
+            tags=["material"]
         ledger.atom(out/"topics.txt"," ".join(tags)+"\n")
         public_disabled=wf.user_stops(request,"public")
         model_disabled=wf.user_stops(request,"model")
@@ -275,8 +278,28 @@ def perform(wf, folder, i, *, new=None):
             add(focus,"scope","NEW_MATERIAL_ONLY",note="Reassess locally. No repeated external call.")
         if new is None:
             library = directory.parent/"library.tsv"
-            if library.is_file():
+            cards = directory.parent/"methods.sha256"
+            if library.is_file() or cards.exists():
                 def local():
+                    # An optional methods index shares the existing local lookup.
+                    # Keep its provenance and failures separate from source passages.
+                    if cards.exists():
+                        try:
+                            ref,hits = sources.method_cards(directory.parent,queries)
+                            if hits:
+                                path,token = ref
+                                (out/"methods.tsv").write_bytes(sources.raw(path))
+                                for _,line,key,r in hits:
+                                    add(key,"method-card","LEAD","methods.tsv",token,
+                                        f"{line}-{line}",r["revision"],r["id"]+" · "+r["structure"]+
+                                        " · "+r["exclude"]+" · CANDIDATE NO_TRANSFER")
+                            else:
+                                add(focus,"method-card","NO_MATCH")
+                        except (OSError,ValueError,UnicodeError) as exc:
+                            add(focus,"method-card","BLOCKED",note=safe_error(exc))
+                    if not library.is_file():
+                        add(focus,"local","NO_LIBRARY")
+                        return
                     original=sources.raw(library)
                     require(sources.sha(original)==lib_pin,"LIBRARY_CHANGED")
                     (out/"library.tsv").write_bytes(original)
@@ -299,7 +322,7 @@ def perform(wf, folder, i, *, new=None):
                         add(key,"local","PASSAGE",doc["source"],doc["sha256"],f"{lo}-{hi}",
                             doc["revision"]," ".join((matched+words)[:12]))
                 try:
-                    lib_pin=sources.sha(sources.raw(library))
+                    lib_pin=sources.sha(sources.raw(library)) if library.is_file() else "methods-only"
                 except (OSError,ValueError) as exc:
                     add(focus,"local","BLOCKED",note=safe_error(exc))
                 else:
@@ -401,6 +424,10 @@ def check_item(row, out, verified_originals):
                     require(hashlib.file_digest(f,"sha256").hexdigest()==expected,"ORIGINAL_DRIFT")
                 verified_originals.add((original,expected))
         lines = data.decode().splitlines()
+    elif status=="LEAD" and row["method"]=="method-card":
+        require(row["origin"]=="methods.tsv", "METHOD_ORIGIN")
+        data=sources.raw(out/"methods.tsv")
+        lines=data.decode("utf-8-sig").splitlines()
     elif status in {"TEXT", "LEAD"}:
         data = (out/"public.raw").read_bytes()
         if row["method"]=="original":
