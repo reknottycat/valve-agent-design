@@ -21,6 +21,8 @@ EMPTY = {"", "-", "?", "？", "待定", "占位", "待补", "不详", "未知", 
 
 BRIEF = """
 按 engineering-delivery 技能和 framework/docs/delivery-scope.md 填 case/delivery-goals.tsv，再拆任务。
+接续先对回原要求和分件清单。换报告不删独立交件。按用途核取舍、曲线与原始数据、失败及复验。
+机械项目分别核工艺图、工序卡、BOM、CAD、CAM、CAE。实交与异目录解压后运行 delivery-bundle，调用 check-bundle.py。
 从用途和收件人倒推每个可独立验收的交付件、版本、格式、内容、证据和验收条件。
 先查用户原话、委托交接、用户及合同锁定的样本。已给或已委托就复用，不重复问。冲突留缺口。
 ASK_USER_FOR_TEMPLATE 时只补问尚缺的交付样本、收件人规范、关键验收用途。待答填待补并写恢复条件。

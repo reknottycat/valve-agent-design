@@ -431,12 +431,21 @@ def quantity_pin():
 
 
 def intake(folder, request, inputs, mode, decision, why, previous=None, goals=None):
-    folder.mkdir(parents=True, exist_ok=False)
     text = request.read_text(encoding="utf-8")
+    binding = None
+    if any(p.name in ("revision-plan.tsv","revision-refs.tsv") or
+           p.suffix.lower() in (".sldprt",".sldasm",".slddrw") for p in inputs):
+        import revision_links
+        binding = revision_links.intake(inputs, previous, changed=bool(
+            re.search(r"换件|改版|改型|变更|替换|沿用|换版|更新|replace|revise|reuse|change", text, re.I)))
+    folder.mkdir(parents=True, exist_ok=False)
     main = [text]
     tables = []
     cam_roots = {}
     versions = [text.strip()]
+    if binding:
+        put(folder/revision_links.PIN, binding)
+        versions.extend(binding.rstrip().split("\t")[1:3])
     for index, path in enumerate(inputs, 1):
         raw = path.read_bytes()
         versions.append(digest(raw))
@@ -622,7 +631,7 @@ DESIGN = ("framework/tools/design_questions.py", "framework/tools/review_cycle.p
 
 def manifest(folder):
     names = ("route.tsv", "request.md", "implementation.sha256", "instructions.md", "consult.tsv", "case/main.md")
-    for additional in ("worker.sha256","process.sha256","learner.sha256","selection.sha256","selection.tsv","decision.sha256","quantity.sha256","review.sha256","review-scope.tsv",
+    for additional in ("revision-links.tsv","worker.sha256","process.sha256","learner.sha256","selection.sha256","selection.tsv","decision.sha256","quantity.sha256","review.sha256","review-scope.tsv",
                        "assumption-scope.tsv","case/assumptions.sha256","assumption-input/readme.md",
                        "assumption-input/original.md","design.sha256","packet.sha256","packet-scope.txt","operation-review.tsv",
                        "cam-worker.sha256","cam-binding.tsv","cam-source.sha256","delivery.sha256","delivery-input.sha256","delivery-direction.tsv"):
@@ -642,6 +651,9 @@ def execute(tool, *args):
 def check_case(folder):
     if (folder / "start.sha256").read_text() != manifest(folder):
         raise ValueError("INPUT_DRIFT")
+    if (folder/"revision-links.tsv").exists():
+        import revision_links
+        revision_links.recheck(folder)
     if (folder / "implementation.sha256").read_text() != implementation(CORE):
         raise ValueError("IMPLEMENTATION_DRIFT")
     if (folder/"delivery.sha256").exists():
@@ -1109,6 +1121,9 @@ def _recorded_inputs(folder, recheck=True):
     """Replay immutable projections, including old releases, without running research."""
     if not (folder/"start.sha256").is_file() or (folder/"start.sha256").read_text() != manifest(folder):
         raise ValueError("INPUT_DRIFT")
+    if (folder/"revision-links.tsv").exists():
+        import revision_links
+        revision_links.recheck(folder)
     cfg = consult.info(folder)
     if not all(re.fullmatch("[a-f0-9]{64}", cfg[name]) for name in ("key", "version")):
         raise ValueError("BAD_DECISION_IDENTITY")
@@ -1492,6 +1507,10 @@ def main():
     if Path(__file__).with_name("execution_evidence.py").is_file():
         import execution_evidence
         execution_evidence.arguments(sub)
+    links = sub.add_parser("revision-check", help="Verify resolved references before a model, drawing or derived result is reused.")
+    links.add_argument("folder", type=Path)
+    links.add_argument("--revision", required=True)
+    links.add_argument("--root", type=Path, help="Controlled source root for a detached historical audit")
     fits = sub.add_parser("fit-check", help="Check finished-size limits against independent linear requirements.")
     fits.add_argument("features", type=Path)
     fits.add_argument("--plan", type=Path, required=True)
@@ -1499,6 +1518,10 @@ def main():
     goals = sub.add_parser("delivery-goals", help="Check research targets, not actual delivery or approval.")
     goals.add_argument("file", type=Path)
     goals.add_argument("--baseline", type=Path, help="Retained previous goals. Changes require targeted review.")
+    bundle = sub.add_parser("delivery-bundle", help="Check actual files against retained requirements. No release.")
+    bundle.add_argument("goals", type=Path)
+    bundle.add_argument("requirements", type=Path)
+    bundle.add_argument("folder", type=Path)
     scope = sub.add_parser("delivery-scope", help="Check a review pack against the original BOM, process and model bindings. No production release.")
     scope.add_argument("folder", type=Path)
     scope.add_argument("--plan", required=True, type=Path)
@@ -1592,12 +1615,25 @@ def main():
             import next_action
             a.out = next_action.workdir(a.out, getattr(a,"folder",None), getattr(a,"records",None),
                                         getattr(a,"archive",None))
+        if a.command == "delivery-bundle":
+            # Never load Python from the candidate bundle.
+            checker = Path.home()/".codex/skills/engineering-delivery/scripts/check-bundle.py"
+            if not checker.is_file() or checker.resolve().is_relative_to(a.folder.resolve()):
+                print("BLOCKED MISSING_TRUSTED_DELIVERY_SKILL", file=sys.stderr)
+                return 1
+            return subprocess.run([sys.executable, "-IB", checker, a.goals,
+                                   a.requirements, a.folder], timeout=120).returncode
         if a.command == "delivery-goals":
             import delivery_goals as dg
             rows = dg.load(a.file, ROOT)
             old = dg.load(a.baseline, ROOT) if a.baseline else None
             dg.inspect(rows, old)
             return 2 if old is not None and old != rows else 0
+        if a.command == "revision-check":
+            import revision_links
+            rev, edges, n, _ = revision_links.audit(a.folder, a.revision, root=a.root)
+            print("REFERENCE_CHECK", rev, edges, n, "HOLD NO_TRANSFER")
+            return 0
         if a.command == "fit-check":
             import delivery_scope
             return delivery_scope.check_fits(a.plan, a.features, a.revision)

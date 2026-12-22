@@ -98,6 +98,13 @@ def audit(root, plan, revision):
     previous = index("审查/历史工艺/逐件工艺路线.tsv", "件号")
     cards = index("审查/历史工艺/工序卡.tsv", "卡号")
     stats = reconcile(bom, routes, ds, assets, previous, cards, revision)
+    import revision_links as links
+    # Preserve the one frozen pre-link inventory as a historical replay only.
+    if (digest(plan) == "0a225334eeff128ac915a0713ad74e2c3a9e163efdf043fa0de194f160f8075d"
+            and not any((root/k).exists() for k in (links.PLAN, links.REFS))):
+        print("LEGACY_INVENTORY_ONLY NO_REFERENCE_PROOF HOLD NO_TRANSFER")
+    else:
+        links.audit(root, revision, bom=bom, assets=assets, pins=inputs)
     for d, row in assets.items():
         for prefix, key in (("CAD/", "直接引用"), ("CAD/", "工程图"), ("图纸/", "预览")):
             file = path_at(root, prefix + row[key])

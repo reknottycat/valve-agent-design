@@ -64,6 +64,7 @@ class Goals(unittest.TestCase):
             self.start(order+"\n关闭额外咨询。")
             self.assertEqual((self.run/"case"/dg.NAME).read_bytes(), (ROOT/dg.TEMPLATE).read_bytes())
             self.assertIn("完整公开样本", (self.run/"instructions.md").read_text())
+            self.assertIn("delivery-bundle", (self.run/"instructions.md").read_text())
             self.assertIn("DELIVERY_GOALS BEFORE_FIRST", self.log.getvalue())
         self.run = self.home/"admin"
         self.start("只修改设计报告标点。")
