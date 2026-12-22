@@ -634,7 +634,7 @@ def manifest(folder):
     for additional in ("revision-links.tsv","worker.sha256","process.sha256","learner.sha256","selection.sha256","selection.tsv","decision.sha256","quantity.sha256","review.sha256","review-scope.tsv",
                        "assumption-scope.tsv","case/assumptions.sha256","assumption-input/readme.md",
                        "assumption-input/original.md","design.sha256","packet.sha256","packet-scope.txt","operation-review.tsv",
-                       "cam-worker.sha256","cam-binding.tsv","cam-source.sha256","delivery.sha256","delivery-input.sha256","delivery-direction.tsv"):
+                       "cam-worker.sha256","cam-binding.tsv","cam-source.sha256","delivery.sha256","delivery-input.sha256","delivery-direction.tsv","delivery-intake.tsv"):
         if (folder / additional).exists():
             names += (additional,)
     return "".join(f"{digest((folder / name).read_bytes())}  {name}\n" for name in names)
@@ -1518,6 +1518,9 @@ def main():
     goals = sub.add_parser("delivery-goals", help="Check research targets, not actual delivery or approval.")
     goals.add_argument("file", type=Path)
     goals.add_argument("--baseline", type=Path, help="Retained previous goals. Changes require targeted review.")
+    plan = sub.add_parser("delivery-plan", help="Derive an ordered work list from an independent template inventory. No execution.")
+    for name in ("goals", "items", "sources", "fields", "work", "out"):
+        plan.add_argument(name, type=Path)
     bundle = sub.add_parser("delivery-bundle", help="Check actual files against retained requirements. No release.")
     bundle.add_argument("goals", type=Path)
     bundle.add_argument("requirements", type=Path)
@@ -1615,6 +1618,9 @@ def main():
             import next_action
             a.out = next_action.workdir(a.out, getattr(a,"folder",None), getattr(a,"records",None),
                                         getattr(a,"archive",None))
+        if a.command == "delivery-plan":
+            import delivery_plan
+            return delivery_plan.compile_plan(ROOT, a.goals, a.items, a.sources, a.fields, a.work, a.out)
         if a.command == "delivery-bundle":
             # Never load Python from the candidate bundle.
             checker = Path.home()/".codex/skills/engineering-delivery/scripts/check-bundle.py"

@@ -21,6 +21,8 @@ EMPTY = {"", "-", "?", "？", "待定", "占位", "待补", "不详", "未知", 
 
 BRIEF = """
 按 engineering-delivery 技能和 framework/docs/delivery-scope.md 填 case/delivery-goals.tsv，再拆任务。
+先区分设计输入、交付范围与收件模板。按 delivery-intake.tsv 逐件处理。未知用途或权限只确认差异。
+从结果拆到每个图表、字段和签字，绑定出处、原始证据、前置工作与复验。用 delivery-plan 核对并排序，回填现有任务。
 接续先对回原要求和分件清单。换报告不删独立交件。按用途核取舍、曲线与原始数据、失败及复验。
 机械项目分别核工艺图、工序卡、BOM、CAD、CAM、CAE。实交与异目录解压后运行 delivery-bundle，调用 check-bundle.py。
 从用途和收件人倒推每个可独立验收的交付件、版本、格式、内容、证据和验收条件。
@@ -44,6 +46,7 @@ SUBJECT = r"(?:客户|用户|收件人)?(?:交付|提交|验收)?(?:样本|样�
 SUBJECTS = SUBJECT + r"(?:(?:或|和|、|与|/)" + SUBJECT + r")*"
 SEARCH = r"(?:请)?(?:由)?(?:你|你们|系统|Agent)?(?:自行|自主|自己)(?:去)?(?:网上|上网)?(?:查找|寻找|搜索|检索|找|重建|制定|确定)(?:一下|下)?"
 DIRECTIVES = (
+    ("NO_TEMPLATE", r"(?:(?:我)?只(?:给了|有|提供了?)(?:一张)?外形图[，,])?(?:我这|这份|这套)?交付清单没有模板(?:[，,](?:请|你|请你)?(?:去|自行|自己)?(?:上网|网上)?(?:查|找|调研|搜索)(?:网上的)?(?:标准|公开)?模板)?"),
     ("WAIT", r"(?:请)?(?:不要|不得|禁止|勿|先别|等我|稍后|暂时不).{0,20}" + SUBJECTS),
     ("SUPPLIED", r"(?:(?:请)?(?:按|使用|沿用)(?:附件|我给的|我提供的)(?:中|的)?"+SUBJECTS+
         r"|"+SUBJECTS+r"(?:已给出|已提供|见附件|在附件中?|随附)|(?:我)?已(?:经)?提供(?:了)?"+SUBJECTS+r")"),
@@ -77,7 +80,23 @@ def intake(wf, folder, request, previous, inputs, rows):
         record = "CHECK_SUPPLIED\t-\t-\n"
     wf.put(folder/AUTHORITY, record)
     action = record.split("\t", 1)[0]
-    if action in PERMITTED and rows and all(row["模板来源"] != "待补" for row in rows.values()):
+    # Source role is per deliverable. A supplied product drawing does not fill the form gaps.
+    plan = ["文档ID\t原来源\t处理\t边界\n"]
+    for key, row in (rows or {"范围待拆":{"模板来源":"待补"}}).items():
+        origin = row["模板来源"]
+        if origin in {"用户","合同"}:
+            step="逐页拆接收方要求"
+        elif origin in {"公开重建","受控"}:
+            step="先核既有依据及适用范围"
+        elif action in PERMITTED:
+            step="只查缺项并保存查证记录"
+        elif action in {"CHECK_SUPPLIED","SUPPLIED"}:
+            step="拆已给样本并确认剩余范围"
+        else:
+            step="只确认缺少的模板或委托"
+        plan.append(f"{key}\t{origin}\t{step}\t设计输入不代交付模板，样本数值不传用\n")
+    wf.put(folder/"delivery-intake.tsv", "".join(plan))
+    if rows and action!="WAIT" and all(row["模板来源"] != "待补" for row in rows.values()):
         print("TEMPLATE_REUSE CHECK_EXISTING NO_NEW_LOOKUP")
     elif action in PERMITTED:
         print("TEMPLATE_SEARCH", action, "ONLY_IF_MISSING AFTER_FIRST")
