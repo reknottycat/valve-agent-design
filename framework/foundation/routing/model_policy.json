@@ -1,0 +1,80 @@
+{
+  "schema": "rd-foundation-model-policy/0.1",
+  "description": "Role-based model routing. Profiles use logical tiers; concrete model/provider ids are configured outside this file.",
+  "tiers": {"economy": 1, "strong": 2, "human": 3},
+  "roles": {
+    "PLANNER": {
+      "description": "Task intake, reverse derivation, boundary and option decisions",
+      "min_tier": "strong",
+      "can_approve": false,
+      "requires_independent_review": true
+    },
+    "REVIEWER": {
+      "description": "Independent semantic review or escalation of worker findings",
+      "min_tier": "strong",
+      "can_approve": false,
+      "requires_independent_review": true
+    },
+    "DESIGN_WORKER": {
+      "description": "Novel 2D/3D CAD, geometry, tolerance, CAE, or design-change reasoning",
+      "min_tier": "strong",
+      "can_approve": false,
+      "requires_independent_review": true
+    },
+    "KNOWLEDGE_WORKER": {
+      "description": "Source extraction, candidate ontology mapping, summarisation and classification",
+      "min_tier": "economy",
+      "can_approve": false,
+      "requires_independent_review": true
+    },
+    "ENV_WORKER": {
+      "description": "Environment inventory, dependency/MCP scripts, logs and routine file transforms",
+      "min_tier": "economy",
+      "can_approve": false,
+      "requires_independent_review": true
+    },
+    "CHECK_WORKER": {
+      "description": "Run tests, regressions, SHA/unit/BOM checks and collect evidence",
+      "min_tier": "economy",
+      "can_approve": false,
+      "requires_independent_review": true
+    },
+    "HUMAN": {
+      "description": "Irreversible operations, licence/payment decisions, engineering approval and signoff",
+      "min_tier": "human",
+      "can_approve": true,
+      "requires_independent_review": false
+    }
+  },
+  "profiles": {
+    "strong_default": {
+      "tier": "strong",
+      "capabilities": ["reasoning", "code", "tool_use", "vision", "cad_scripting", "long_context"],
+      "provider_profile": "",
+      "model_ref": ""
+    },
+    "economy_default": {
+      "tier": "economy",
+      "capabilities": ["text", "code", "tool_use"],
+      "provider_profile": "",
+      "model_ref": ""
+    }
+  },
+  "workstream_roles": {
+    "ENV": "ENV_WORKER",
+    "KB": "KNOWLEDGE_WORKER",
+    "REQ": "PLANNER",
+    "DES": "DESIGN_WORKER",
+    "CAD": "DESIGN_WORKER",
+    "CAE": "DESIGN_WORKER",
+    "BOM": "CHECK_WORKER",
+    "VER": "REVIEWER",
+    "DEL": "PLANNER"
+  },
+  "escalate_on": {
+    "risk": ["high", "critical"],
+    "novelty": ["high"],
+    "failures": 2,
+    "confidence_below": 60
+  }
+}

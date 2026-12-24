@@ -39,7 +39,9 @@
 
 遇到没接触过的对象、行业、材料、标准、工具、机理或证据缺口，先读[工程研究技能](.agents/skills/engineering-research/SKILL.md)：先过研究闸，写清边界与任务来源，至少两轮检索、至少三条原理不同的候选路线择优，置信度不足再搜或保留未决项。
 
-通用研发底座架构与阶段 2 最小工作包见 [framework/docs/rd-foundation/README.md](framework/docs/rd-foundation/README.md)，可执行 schema、四个只读校验器和合成夹具测试见 [framework/foundation/README.md](framework/foundation/README.md)。
+需要从零建立或补齐知识/本体底座时，读[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)，按概念、映射、关系、指标、血缘和认证组织，并保留来源与置信度。
+
+通用研发底座架构、任务/迭代事件账本、环境能力/MCP 注册与模型路由见 [framework/docs/rd-foundation/README.md](framework/docs/rd-foundation/README.md)；可执行 schema、四个只读校验器、任务账本、环境注册、模型路由与合成夹具测试见 [framework/foundation/README.md](framework/foundation/README.md)。
 
 ## 目录结构
 

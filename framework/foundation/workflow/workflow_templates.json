@@ -1,0 +1,86 @@
+{
+  "schema": "rd-foundation-workflow-templates/0.1",
+  "description": "Generic execution-phase task templates. Domain seeds supply their own concrete inputs and acceptance values.",
+  "workstreams": {
+    "ENV": {
+      "phase": "E1",
+      "name": "环境与能力构建",
+      "tasks": [
+        {"slug": "INVENTORY", "title": "盘点主机、软件、版本、许可、接口与权限", "acceptance": "形成能力卡；未知项显式保留"},
+        {"slug": "BRIDGE", "title": "依赖与MCP/命令桥接计划（dry-run、幂等、回滚）", "acceptance": "脚本可复跑并记录版本与回执"},
+        {"slug": "PROBE", "title": "最小能力探针与复跑", "acceptance": "记录真实接口、版本、失败与资源"}
+      ]
+    },
+    "KB": {
+      "phase": "E1",
+      "name": "知识/本体底座",
+      "tasks": [
+        {"slug": "SCOPE", "title": "确定决策问题、知识/本体范围与验收标准", "acceptance": "范围、来源和停止条件明确"},
+        {"slug": "SOURCES", "title": "来源接入与版本/SHA/许可登记", "acceptance": "来源卡完整；目录不当正文"},
+        {"slug": "ONTOLOGY", "title": "概念/映射/关系/指标/血缘草案", "acceptance": "每条有来源、适用域、置信度与认证状态"},
+        {"slug": "EVAL", "title": "覆盖缺口与检索/问答评估", "acceptance": "小样本评估、反例与复评条件"}
+      ]
+    },
+    "REQ": {
+      "phase": "E2",
+      "name": "需求/标准/基准",
+      "tasks": [
+        {"slug": "DECOMPOSE", "title": "从交付物/目标反推需求、固定基线与可变项", "acceptance": "TaskOrigin、边界卡与验收判据明确"},
+        {"slug": "STANDARDS", "title": "标准、相似产品参数表与公开来源检索核验", "acceptance": "至少两轮检索；来源定位与置信度记录"},
+        {"slug": "OPTIONS", "title": "至少三案比选并选一，保留未选理由与翻盘证据", "acceptance": "options 检查通过"}
+      ]
+    },
+    "DES": {
+      "phase": "E2",
+      "name": "方案/参数/规则",
+      "tasks": [
+        {"slug": "PARAMS", "title": "建立参数、公差、工况与基准定义", "acceptance": "参数唯一、单位/状态/来源明确"},
+        {"slug": "RULES", "title": "整理可执行规则与适用域", "acceptance": "规则有依据、权威级别与置信度"},
+        {"slug": "SSOT", "title": "绑定配置、零件版次、资产与单一事实源", "acceptance": "身份/SHA/引用闭合或显式阻塞"}
+      ]
+    },
+    "CAD": {
+      "phase": "E2",
+      "name": "二维/三维建模与出图",
+      "tasks": [
+        {"slug": "MODEL", "title": "参数化零件/母版建模与版本固化", "acceptance": "同版模型/参数回读与摘要记录"},
+        {"slug": "ASSEMBLY", "title": "整机装配、配置与干涉/引用检查", "acceptance": "实例、矩阵、数量、引用闭合"},
+        {"slug": "DRAWINGS", "title": "关联工程图、剖面、视图与模板", "acceptance": "模型/配置/图样/版本同版"}
+      ]
+    },
+    "CAE": {
+      "phase": "E2",
+      "name": "仿真/计算",
+      "tasks": [
+        {"slug": "PLAN", "title": "问题、模型、边界、网格、判据与停止条件", "acceptance": "计划先于求解；反例与未知保留"},
+        {"slug": "RUN", "title": "同版求解/计算与原始回执", "acceptance": "版本、残差、收敛、资源与完整性"},
+        {"slug": "CHECK", "title": "独立复算/敏感性/反例检查", "acceptance": "结论范围与未决显式"}
+      ]
+    },
+    "BOM": {
+      "phase": "E2",
+      "name": "BOM/材料/重量",
+      "tasks": [
+        {"slug": "QTY", "title": "从实例汇总 BOM 行、数量与单位", "acceptance": "数量单位闭合"},
+        {"slug": "MASS", "title": "材料/质量口径与未知项隔离", "acceptance": "重量依据可追溯；未知不填零"},
+        {"slug": "BINDINGS", "title": "关联图纸、工序与检验", "acceptance": "同版引用与状态可追溯"}
+      ]
+    },
+    "VER": {
+      "phase": "E2",
+      "name": "验证与独立复核",
+      "tasks": [
+        {"slug": "INDEPENDENT", "title": "未参与出稿的独立角色复核同一版", "acceptance": "问题/反例逐项读回"},
+        {"slug": "ACCEPTANCE", "title": "对照验收判据给出通过/未通过/受阻", "acceptance": "证据、限制与人签边界明确"}
+      ]
+    },
+    "DEL": {
+      "phase": "E2",
+      "name": "交付与归档",
+      "tasks": [
+        {"slug": "PACKAGE", "title": "打包交付物、来源、报告与清单", "acceptance": "同版文件摘要可复核"},
+        {"slug": "ARCHIVE", "title": "受控归档与后续恢复条件", "acceptance": "历史保留、未决与责任明确"}
+      ]
+    }
+  }
+}

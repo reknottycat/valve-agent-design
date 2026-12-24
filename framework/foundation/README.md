@@ -18,7 +18,20 @@ framework/foundation/
 │   ├── validate_semantics.py
 │   ├── validate_change.py
 │   └── validate_all.py
-└── tests/test_foundation.py
+├── workflow/
+│   ├── task_ledger.py
+│   └── workflow_templates.json
+├── env/
+│   ├── env_registry.py
+│   └── command_bridge.py
+├── routing/
+│   ├── model_router.py
+│   └── model_policy.json
+└── tests/
+    ├── test_foundation.py
+    ├── test_workflow_ledger.py
+    ├── test_env_registry.py
+    └── test_model_routing.py
 ```
 
 The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
@@ -41,6 +54,17 @@ The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
   it never writes a value into a product or source file.
 - `validate_all.py`: runs structure, identity, configuration and semantics.
   Exit `0` = no validation errors, `1` = validation errors, `2` = input error.
+- `workflow/task_ledger.py`: append-only task/iteration/run/blocker events,
+  deterministic task breakdown, current-vs-history iterations, project and flow
+  projections (`framework/foundation/tests/test_workflow_ledger.py`).
+- `env/env_registry.py` and `env/command_bridge.py`: read-only capability probes,
+  declarative MCP registry/config emission, bounded shell-free command runs;
+  no automatic install or Codex config edits.
+- `routing/model_router.py`: role/tier selection, escalation and human-only
+  approval boundary; no provider calls or stored credentials.
+
+The self-contained test suite currently has 25 synthetic tests and runs without
+any CAD, network or domain data.
 
 ## Run
 
@@ -55,6 +79,11 @@ python3 -IB framework/foundation/tools/validate_change.py /path/to/graph.json \
 
 `--root` is the directory against which all `Evidence.path` values are resolved.
 It defaults to the current directory; pass it explicitly in CI and scripts.
+
+Task ledger and environment live databases should also be placed under a
+controlled data root, not committed here. See
+`framework/docs/rd-foundation/task-iteration-ledger.md` and
+`framework/docs/rd-foundation/environment-capabilities.md`.
 
 ## Data roots and repository boundary
 
