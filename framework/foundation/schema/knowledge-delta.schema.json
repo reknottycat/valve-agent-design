@@ -59,7 +59,7 @@
         },
         "locator": {"$ref": "#/$defs/text"},
         "version": {"$ref": "#/$defs/text"},
-        "evidence_path": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"},
+        "evidence_path": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\u0000).+$"},
         "sha256": {"$ref": "#/$defs/sha256"},
         "retrieved_at": {"type": "string", "format": "date"}
       }

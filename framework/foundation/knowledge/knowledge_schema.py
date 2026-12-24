@@ -113,7 +113,7 @@ def _valid_datetime(value):
 
 
 def _safe_relative_path(value):
-    if not _is_text(value) or "\\" in value:
+    if not _is_text(value) or "\\" in value or "\x00" in value:
         return False
     path = Path(value)
     return not path.is_absolute() and ".." not in path.parts
@@ -352,7 +352,11 @@ def verify_sources(items, root):
             if not full.is_file():
                 errors.append(f"EVIDENCE_MISSING {label}/{source_id} {rel}")
                 continue
-            actual = sha256_file(full)
+            try:
+                actual = sha256_file(full)
+            except OSError as exc:
+                errors.append(f"EVIDENCE_UNREADABLE {label}/{source_id} {rel}: {exc.strerror or exc}")
+                continue
             if actual != expected:
                 errors.append(
                     f"EVIDENCE_SHA256 {label}/{source_id} expected={str(expected)[:12]} actual={actual[:12]}"
@@ -468,10 +472,18 @@ def load_policy(path=None):
 
 
 def combine_strictest_policy(first, second, baseline=None):
-    """Return a policy that satisfies both inputs (tighten only, never loosen)."""
+    """Merge a pinned proposal policy with the current policy, tighten only.
+
+    The pinned policy only needs a valid structure so historical proposals
+    remain readable after the repository baseline is tightened. The current
+    policy must satisfy the current baseline; the result is the element-wise
+    stricter of the two.
+    """
     baseline = baseline or baseline_policy()
-    first = require_policy(first, baseline)
     second = require_policy(second, baseline)
+    if first is None:
+        return second
+    first = normalize_policy(first)
     human_set = set(first["human_approver_authorities"]) | set(second["human_approver_authorities"])
     return normalize_policy({
         "schema": POLICY_SCHEMA_ID,

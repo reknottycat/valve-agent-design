@@ -28,6 +28,10 @@ def main(argv=None):
             delta, args.root, policy=policy, allow_synthetic=args.allow_synthetic
         )
         info = ks.summary(delta)
+    except OSError as exc:
+        errors = [f"EVIDENCE_IO_ERROR {type(exc).__name__}: {exc}"]
+        warnings = []
+        info = {"items": 0, "layers": {}, "evidence_statuses": {}}
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         errors = [f"UNEXPECTED_STRUCTURE {type(exc).__name__}: {exc}"]
         warnings = []
@@ -44,9 +48,13 @@ def main(argv=None):
     text = "\n".join(lines) + "\n"
     print(text, end="")
     if args.out:
-        out = Path(args.out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8")
+        try:
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            print(f"OUTPUT_ERROR {args.out}: {exc}", file=sys.stderr)
+            return 2
     return 1 if errors else 0
 
 

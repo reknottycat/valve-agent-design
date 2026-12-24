@@ -238,20 +238,11 @@ def project_internal(conn):
                 raise ValueError(f"LEDGER_DELTA_SHA_MISMATCH {ev['proposal_id']}")
             stored_policy = payload.get("policy")
             policy_sha256 = payload.get("policy_sha256", "")
-            if stored_policy is None:
-                stored_policy = ks.baseline_policy()
-                if policy_sha256 != ks.sha256_text(ks.canonical_json(stored_policy)):
-                    raise ValueError(f"LEDGER_POLICY_MISSING {ev['proposal_id']}")
-            else:
+            if stored_policy is not None:
                 policy_errors = ks.validate_policy(stored_policy)
                 if policy_errors:
                     raise ValueError(
                         f"LEDGER_POLICY_INVALID {ev['proposal_id']} " + "; ".join(policy_errors)
-                    )
-                floor_errors = ks.policy_floor_errors(stored_policy)
-                if floor_errors:
-                    raise ValueError(
-                        f"LEDGER_POLICY_BELOW_BASELINE {ev['proposal_id']} " + "; ".join(floor_errors)
                     )
                 if ks.sha256_text(ks.canonical_json(stored_policy)) != policy_sha256:
                     raise ValueError(f"LEDGER_POLICY_SHA_MISMATCH {ev['proposal_id']}")
@@ -419,13 +410,10 @@ def _isolation_reasons(delta, current_items):
 def _proposal_policy(proposal):
     policy = proposal.get("policy")
     if policy is None:
-        policy = ks.baseline_policy()
+        return None
     problems = ks.validate_policy(policy)
     if problems:
         raise ValueError("PROPOSAL_POLICY_INVALID " + "; ".join(problems))
-    floor_problems = ks.policy_floor_errors(policy)
-    if floor_problems:
-        raise ValueError("PROPOSAL_POLICY_BELOW_BASELINE " + "; ".join(floor_problems))
     if ks.sha256_text(ks.canonical_json(policy)) != proposal["policy_sha256"]:
         raise ValueError("PROPOSAL_POLICY_SHA_MISMATCH " + proposal["proposal_id"])
     return copy.deepcopy(policy)

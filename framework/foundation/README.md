@@ -92,11 +92,12 @@ The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
   versioned knowledge snapshots; blocks conflicts, unapproved changes, stale
   proposals, unreviewed items, policy weakening/drift and unlabelled or mixed
   synthetic data. Each proposal records its policy hash, review/apply recompute
-  requirements under the stricter of pinned and current policy, and
-  read-decide-append runs under a SQLite write lock with unique event guards.
-  See `framework/docs/rd-foundation/knowledge-promotion.md`.
+  requirements under the stricter of pinned and current policy while historical
+  ledgers stay readable when the baseline tightens, and read-decide-append runs
+  under a SQLite write lock with unique event guards. See
+  `framework/docs/rd-foundation/knowledge-promotion.md`.
 
-The self-contained test suite currently has 66 synthetic tests and runs without
+The self-contained test suite currently has 68 synthetic tests and runs without
 any CAD, network or domain data.
 
 ## Run

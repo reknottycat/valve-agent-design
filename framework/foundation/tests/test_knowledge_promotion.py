@@ -4,6 +4,7 @@ import copy
 import hashlib
 import io
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -11,6 +12,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "knowledge"))
@@ -452,6 +454,98 @@ class KnowledgePromotionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HUMAN_APPROVER_REQUIRED"):
             self.approve(review_drift["proposal_id"], policy=human_study)
 
+    def test_raising_repository_baseline_keeps_history_readable_and_drifts_forward(self):
+        low_review = self.propose(
+            self.delta(
+                items=[self.item(item_id="KN-060", canonical_key="sim.baseline.review", confidence=72)],
+                delta_id="KD-SIM-20261224-801",
+            )
+        )
+        low_apply = self.propose(
+            self.delta(
+                items=[self.item(item_id="KN-061", canonical_key="sim.baseline.apply", confidence=72)],
+                delta_id="KD-SIM-20261224-802",
+            )
+        )
+        high = self.propose(
+            self.delta(
+                items=[self.item(item_id="KN-062", canonical_key="sim.baseline.high", confidence=85)],
+                delta_id="KD-SIM-20261224-803",
+            )
+        )
+        for proposal in (low_review, low_apply, high):
+            self.assertEqual(proposal["status"], "PENDING_REVIEW")
+        self.approve(low_apply["proposal_id"])
+
+        new_baseline = self.policy_with(min_confidence={"STUDY": 80})
+        new_baseline_path = self.root / "promotion_policy_study80.json"
+        new_baseline_path.write_text(json.dumps(new_baseline), encoding="utf-8")
+
+        with mock.patch.object(ks, "POLICY_PATH", new_baseline_path):
+            self.assertEqual(ks.load_policy()["min_confidence_by_authority"]["STUDY"], 80)
+            state = promo.project_internal(self.conn)
+            self.assertEqual(
+                set(state["proposals"]),
+                {low_review["proposal_id"], low_apply["proposal_id"], high["proposal_id"]},
+            )
+            self.assertEqual(
+                state["proposals"][low_review["proposal_id"]]["policy_sha256"],
+                low_review["policy_sha256"],
+            )
+            self.assertEqual(promo.build_report(state)["proposal_count"], 3)
+            self.assertEqual(promo.current_store(state)["items"], [])
+            self.assertTrue(promo.verify_store(state, self.root)["ok"])
+            status_output = io.StringIO()
+            with contextlib.redirect_stdout(status_output):
+                status_code = promo.main(
+                    ["--db", str(self.db), "status", "--proposal", low_review["proposal_id"]]
+                )
+            self.assertEqual(status_code, 0)
+            self.assertEqual(
+                json.loads(status_output.getvalue())["proposal_id"], low_review["proposal_id"]
+            )
+
+            effective = ks.combine_strictest_policy(self.policy, ks.load_policy())
+            self.assertEqual(
+                effective["min_confidence_by_authority"],
+                {"STUDY": 80, "INTERNAL": 75, "STANDARD": 90, "CONTRACT": 90},
+            )
+
+            with self.assertRaisesRegex(ValueError, "POLICY_DRIFT_ELIGIBILITY"):
+                promo.review_proposal(
+                    self.conn, low_review["proposal_id"], "independent-reviewer", "APPROVE",
+                    "Reviewed synthetic evidence and scope.",
+                )
+            with self.assertRaisesRegex(ValueError, "PROPOSAL_STALE_ELIGIBILITY"):
+                promo.apply_proposal(self.conn, low_apply["proposal_id"], self.root)
+
+            reviewed = promo.review_proposal(
+                self.conn, high["proposal_id"], "independent-reviewer", "APPROVE",
+                "Reviewed synthetic evidence and scope.",
+            )
+            self.assertEqual(reviewed["status"], "APPROVED")
+            applied = promo.apply_proposal(self.conn, high["proposal_id"], self.root)
+            self.assertEqual(applied["status"], "APPLIED")
+            state = promo.project_internal(self.conn)
+            self.assertEqual(list(state["items"]), ["sim.baseline.high"])
+            self.assertEqual(
+                state["proposals"][high["proposal_id"]]["apply"]["policy_sha256"],
+                ks.sha256_text(ks.canonical_json(ks.load_policy())),
+            )
+
+            blocked_new = promo.propose_delta(
+                self.conn,
+                self.delta(
+                    items=[self.item(item_id="KN-063", canonical_key="sim.baseline.new", confidence=72)],
+                    delta_id="KD-SIM-20261224-804",
+                ),
+                self.root, "worker-agent", policy=None, allow_synthetic=True,
+            )
+            self.assertEqual(blocked_new["status"], "BLOCKED")
+            self.assertTrue(
+                any("CONFIDENCE_BELOW_STUDY_80" in reason for reason in blocked_new["blocked_reasons"])
+            )
+
     def test_ledger_policy_sha_mismatch_is_rejected(self):
         conn = promo.connect(self.root / "policy-tamper.sqlite")
         self.addCleanup(conn.close)
@@ -690,6 +784,61 @@ class KnowledgePromotionTests(unittest.TestCase):
         errors, _ = ks.validate_delta(["not-an-object"], self.root, policy=self.policy)
         self.assertIn("TOP_NOT_OBJECT", errors)
         self.assertEqual(ks.summary(["not-an-object"])["items"], 0)
+
+    def test_unreadable_evidence_nul_path_and_output_errors(self):
+        validate_script = ROOT / "knowledge" / "validate_delta.py"
+        nul_delta = self.delta(delta_id="KD-SIM-20261224-901")
+        nul_delta["items"][0]["sources"][0]["evidence_path"] = "evidence/\x00pack.md"
+        errors, _ = ks.validate_delta(nul_delta, self.root, policy=self.policy, allow_synthetic=True)
+        self.assertTrue(any("BAD_EVIDENCE_PATH" in error for error in errors))
+        nul_path = self.root / "nul-delta.json"
+        nul_path.write_text(json.dumps(nul_delta), encoding="utf-8")
+        nul_cli = subprocess.run(
+            [sys.executable, "-IB", str(validate_script), str(nul_path),
+             "--root", str(self.root), "--allow-synthetic"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(nul_cli.returncode, 1, nul_cli.stderr)
+        self.assertIn("BAD_EVIDENCE_PATH", nul_cli.stdout)
+        self.assertNotIn("Traceback", nul_cli.stderr)
+
+        with mock.patch.object(ks, "sha256_file", side_effect=PermissionError("denied")):
+            errors, _ = ks.validate_delta(
+                self.delta(delta_id="KD-SIM-20261224-902"), self.root,
+                policy=self.policy, allow_synthetic=True,
+            )
+        self.assertTrue(any(error.startswith("EVIDENCE_UNREADABLE") for error in errors))
+
+        valid_path = self.root / "valid-delta.json"
+        valid_path.write_text(json.dumps(self.delta(delta_id="KD-SIM-20261224-903")), encoding="utf-8")
+        out_dir = self.root / "out-is-a-dir"
+        out_dir.mkdir()
+        out_failure = subprocess.run(
+            [sys.executable, "-IB", str(validate_script), str(valid_path),
+             "--root", str(self.root), "--allow-synthetic", "--out", str(out_dir)],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(out_failure.returncode, 2, out_failure.stderr)
+        self.assertIn("OUTPUT_ERROR", out_failure.stderr)
+        self.assertNotIn("Traceback", out_failure.stderr)
+
+        if hasattr(os, "geteuid") and os.geteuid() != 0:
+            locked = self.root / "evidence" / "locked.md"
+            locked.write_bytes(b"locked evidence\n")
+            locked.chmod(0)
+            self.addCleanup(locked.chmod, 0o600)
+            locked_delta = self.delta(delta_id="KD-SIM-20261224-904")
+            locked_delta["items"][0]["sources"][0]["evidence_path"] = "evidence/locked.md"
+            locked_path = self.root / "locked-delta.json"
+            locked_path.write_text(json.dumps(locked_delta), encoding="utf-8")
+            locked_cli = subprocess.run(
+                [sys.executable, "-IB", str(validate_script), str(locked_path),
+                 "--root", str(self.root), "--allow-synthetic"],
+                text=True, capture_output=True,
+            )
+            self.assertEqual(locked_cli.returncode, 1, locked_cli.stderr)
+            self.assertIn("EVIDENCE_UNREADABLE", locked_cli.stdout)
+            self.assertNotIn("Traceback", locked_cli.stderr)
 
     def test_cli_bad_inputs_and_weakened_policy_exit_cleanly(self):
         validate_script = ROOT / "knowledge" / "validate_delta.py"
