@@ -1,0 +1,40 @@
+{
+  "schema": "rd-foundation-knowledge-delta/0.1",
+  "delta_id": "KD-EXAMPLE-20261224-001",
+  "project_id": "EXAMPLE",
+  "iteration_id": "IT-EXAMPLE-20261224-01",
+  "source_task": "EXAMPLE-E2-REQ-001",
+  "source_run": "EXAMPLE-E2-REQ-001#R1",
+  "created_at": "2026-12-24T02:00:00+00:00",
+  "usage": "TASK_PROVISIONAL",
+  "test_only": true,
+  "items": [
+    {
+      "id": "KN-001",
+      "canonical_key": "example.method.evidence_graph",
+      "layer": "METHOD",
+      "claim": "Example candidate method claim; replace with the task result.",
+      "scope": "Example object, version, condition and unit; replace before use.",
+      "sources": [
+        {
+          "source_id": "EXAMPLE-SRC-01",
+          "source_type": "SYNTHETIC_TEST",
+          "locator": "example source snapshot",
+          "version": "2026-12-24",
+          "evidence_path": "evidence/example-source.md",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "retrieved_at": "2026-12-24"
+        }
+      ],
+      "search_rounds": 2,
+      "confidence": 72,
+      "confidence_basis": "Replace with source, cross-check and applicability basis.",
+      "evidence_status": "VERIFIED",
+      "authority": "STUDY",
+      "recheck_trigger": "Source revision or changed operating condition",
+      "last_checked": "2026-12-24",
+      "recheck_after": "2027-06-30",
+      "proposed_action": "ADD"
+    }
+  ]
+}

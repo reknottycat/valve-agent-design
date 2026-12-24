@@ -69,5 +69,23 @@ description: 为新领域、企业/ERP 数据或研发任务构建可追溯的�
 
 - 任务级 provisional 数据包放在受控数据根，不直接修改共享正式库。
 - 记录：`schema_version`、来源清单、本体元素表、覆盖与缺口、评估结果、搜索/决策记录。
+- 将可复用条目写成任务级 `knowledge-delta.json`（结构模板见 `assets/knowledge-delta.example.json`；示例中的 SHA 与来源必须替换为真实值）。
 - 经独立/人工或受控评审后，才把验证过的 schema/元素/方法晋升到共享知识库；保留未决与回退路径。
 - 不静默重写正式数据库、不跨项目继承未经核验的语义、不把研究结果当产品批准。
+
+### 受控晋升命令
+
+在受控数据根执行，不把 `.sqlite`、来源快照或领域数据提交到公共仓库：
+
+```sh
+python3 -IB framework/foundation/knowledge/validate_delta.py "$ROOT/knowledge-delta.json" --root "$ROOT"
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" init
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" propose \
+  --delta "$ROOT/knowledge-delta.json" --root "$ROOT" --proposed-by <worker> [--ledger "$ROOT/tasks.sqlite"]
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" review \
+  --proposal <id> --reviewer <independent-reviewer> --decision APPROVE --basis <text>
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" apply --proposal <id> --root "$ROOT"
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" current --out "$ROOT/knowledge-store.json"
+```
+
+门禁：仅 `VERIFIED`、达标置信度、至少两轮检索、来源 SHA 可核验且未过复查期的条目可提案；`HOLD/CANDIDATE/CONFLICT/STALE` 与低置信度条目阻断。冲突条目必须显式 `SUPERSEDE` 并经复核；`STANDARD/CONTRACT` 需 `HUMAN_APPROVER`；评审者不得等于提案者；合成测试数据须显式 `--allow-synthetic` 且不得混入或覆盖非测试条目。完整规则见 [知识增量与受控晋升](../../../framework/docs/rd-foundation/knowledge-promotion.md)。

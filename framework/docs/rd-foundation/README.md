@@ -10,6 +10,9 @@ project's current status or product data.
 - [Task/iteration event ledger](task-iteration-ledger.md): task IDs, append-only
   events, current/historical iterations, dynamic flow projection and frontend
   data contract.
+- [Knowledge increment and controlled promotion](knowledge-promotion.md):
+  task-scoped knowledge delta, evidence/SHA validation, proposal -> independent
+  or human review -> apply, versioned shared snapshot and recheck report.
 - [Environment capabilities and MCP registry](environment-capabilities.md):
   capability cards, read-only probes, declarative MCP registry and bounded
   command bridge.
@@ -18,7 +21,8 @@ project's current status or product data.
 - [Editable Draw.io overview](architecture.drawio): generic overview of the
   architecture and new-task data foundation flow.
 - [Executable foundation package](../../foundation/README.md): schema,
-  validators, task ledger, environment registry, model router and synthetic tests.
+  validators, task ledger, knowledge promotion, environment registry, model
+  router and synthetic tests.
 - [Engineering research skill](../../../.agents/skills/engineering-research/SKILL.md):
   research gate, boundary card, multi-round search, three-option comparison and
   confidence record.

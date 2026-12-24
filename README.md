@@ -41,6 +41,8 @@
 
 需要从零建立或补齐知识/本体底座时，读[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)，按概念、映射、关系、指标、血缘和认证组织，并保留来源与置信度。
 
+任务产生可复用知识时，写成任务级 `knowledge-delta.json`，按 [知识增量与受控晋升](framework/docs/rd-foundation/knowledge-promotion.md) 经 `validate_delta.py` → `promotion.py propose` → 独立/人工 `review` → `apply` 进入版本化共享快照；未核、HOLD、冲突和合成数据默认阻断。
+
 通用研发底座架构、任务/迭代事件账本、环境能力/MCP 注册与模型路由见 [framework/docs/rd-foundation/README.md](framework/docs/rd-foundation/README.md)；可执行 schema、四个只读校验器、任务账本、环境注册、模型路由与合成夹具测试见 [framework/foundation/README.md](framework/foundation/README.md)。
 
 ## 目录结构
