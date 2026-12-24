@@ -1,6 +1,10 @@
 """Self-contained regressions for the generic foundation graph and validators."""
+import contextlib
 import copy
 import hashlib
+import io
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -158,6 +162,21 @@ def node_by_id(graph, node_id):
     return next(node for node in graph["nodes"] if node["id"] == node_id)
 
 
+def run_cli_args(argv):
+    output = io.StringIO()
+    error = io.StringIO()
+    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
+        code = validate_all.main(argv)
+    return code, output.getvalue(), error.getvalue()
+
+
+def run_cli(root, graph, name="graph.json"):
+    path = Path(root) / name
+    path.write_text(json.dumps(graph, ensure_ascii=False), encoding="utf-8")
+    code, output, _ = run_cli_args([str(path), "--root", str(root)])
+    return code, output
+
+
 class FoundationTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -267,6 +286,247 @@ class FoundationTests(unittest.TestCase):
             }
             errors, _ = validate_identity.check(graph, root)
             self.assertTrue(any(item.startswith("SAME_NAME_DIFF_SHA") for item in errors))
+
+
+class SchemaDispatchTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.graph = base_graph(self.root)
+
+    def test_rd_foundation_cli_is_applicable(self):
+        code, output = run_cli(self.root, self.graph)
+        self.assertEqual(code, 0)
+        self.assertIn("SCHEMA rd-foundation/0.1", output)
+        self.assertIn("APPLICABILITY APPLICABLE", output)
+        self.assertIn("RESULT OK errors=0", output)
+
+    def test_v1_is_not_applicable_and_not_rd_validated(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        code, output = run_cli(self.root, graph, "v1.json")
+        self.assertEqual(code, 0)
+        self.assertIn("SCHEMA configuration-graph/v1", output)
+        self.assertIn("APPLICABILITY NOT_APPLICABLE", output)
+        self.assertIn("SUPPORTED_SCHEMA rd-foundation/0.1", output)
+        self.assertIn("RESULT NOT_APPLICABLE errors=0 warnings=0", output)
+        self.assertNotIn("ERROR ", output)
+        self.assertNotIn("KINDS ", output)
+        self.assertNotIn("STATUSES ", output)
+
+    def test_dual_envelope_fails_closed(self):
+        graph = copy.deepcopy(self.graph)
+        graph["version"] = 1
+        code, output = run_cli(self.root, graph)
+        self.assertEqual(code, 1)
+        self.assertIn("UNSUPPORTED_SCHEMA_VERSION: conflicting envelope", output)
+        self.assertIn("RESULT FAIL", output)
+
+    def test_missing_envelope_fails_closed(self):
+        graph = copy.deepcopy(self.graph)
+        del graph["schema"]
+        code, output = run_cli(self.root, graph)
+        self.assertEqual(code, 1)
+        self.assertIn("UNSUPPORTED_SCHEMA_VERSION: missing envelope", output)
+
+    def test_unknown_schema_fails_closed(self):
+        graph = copy.deepcopy(self.graph)
+        graph["schema"] = "rd-foundation/9.9"
+        code, output = run_cli(self.root, graph)
+        self.assertEqual(code, 1)
+        self.assertIn("UNSUPPORTED_SCHEMA_VERSION: schema='rd-foundation/9.9'", output)
+
+    def test_transfer_must_be_no_transfer(self):
+        graph = copy.deepcopy(self.graph)
+        graph["transfer"] = "TRANSFER_ALLOWED"
+        code, output = run_cli(self.root, graph)
+        self.assertEqual(code, 1)
+        self.assertIn("TRANSFER_MUST_BE_NO_TRANSFER", output)
+
+    def test_missing_usage_fails_closed(self):
+        graph = copy.deepcopy(self.graph)
+        del graph["usage"]
+        code, output = run_cli(self.root, graph)
+        self.assertEqual(code, 1)
+        self.assertIn("MISSING_TOP_FIELD: usage", output)
+
+    def test_v1_extra_field_fails_closed(self):
+        graph = {"version": 1, "revision": "V1", "usage": "MIXED", "nodes": [{"id": "legacy"}]}
+        code, output = run_cli(self.root, graph, "mixed-v1.json")
+        self.assertEqual(code, 1)
+        self.assertIn("UNSUPPORTED_SCHEMA_VERSION: invalid v1 envelope", output)
+
+    def test_v1_missing_required_field_fails_closed(self):
+        graph = {"version": 1, "nodes": [{"id": "legacy"}]}
+        code, output = run_cli(self.root, graph, "broken-v1.json")
+        self.assertEqual(code, 1)
+        self.assertIn("UNSUPPORTED_SCHEMA_VERSION: invalid v1 envelope", output)
+        self.assertIn("missing revision", output)
+
+    def test_non_object_top_level_fails_closed(self):
+        code, output = run_cli(self.root, [])
+        self.assertEqual(code, 1)
+        self.assertIn("UNSUPPORTED_SCHEMA_VERSION: top-level JSON value must be an object", output)
+
+    def _write_graph(self, name, graph):
+        path = self.root / name
+        path.write_text(json.dumps(graph, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def test_out_same_path_rejected(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("same.json", graph)
+        original = path.read_bytes()
+        code, output, error = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(path)
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(output, "")
+        self.assertIn("INPUT_ERROR", error)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_relative_alias_rejected(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("relative.json", graph)
+        original = path.read_bytes()
+        relative_alias = os.path.relpath(path, Path.cwd())
+        code, output, error = run_cli_args([
+            str(path), "--root", str(self.root), "--out", relative_alias
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(output, "")
+        self.assertIn("INPUT_ERROR", error)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_symlink_to_input_rejected(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("symlink-source.json", graph)
+        original = path.read_bytes()
+        alias = self.root / "symlink-report.txt"
+        alias.symlink_to(path)
+        code, output, error = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(alias)
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(output, "")
+        self.assertIn("INPUT_ERROR", error)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_hardlink_to_input_rejected(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("hardlink-source.json", graph)
+        original = path.read_bytes()
+        alias = self.root / "hardlink-report.txt"
+        os.link(path, alias)
+        code, output, error = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(alias)
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(output, "")
+        self.assertIn("INPUT_ERROR", error)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_distinct_path_writes_report(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("distinct-source.json", graph)
+        original = path.read_bytes()
+        report = self.root / "report.txt"
+        code, output, error = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(report)
+        ])
+        self.assertEqual(code, 0)
+        self.assertEqual(error, "")
+        self.assertIn("RESULT NOT_APPLICABLE", output)
+        self.assertEqual(report.read_text(encoding="utf-8"), output)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_new_parent_hardlink_rejected(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("new-parent-source.json", graph)
+        original = path.read_bytes()
+        alias = self.root / "new-parent-alias"
+        os.link(path, alias)
+        output = self.root / "new-parent-missing" / ".." / alias.name
+        self.assertFalse(output.parent.exists())
+        code, stdout, stderr = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(output)
+        ])
+        self.assertEqual(code, 2)
+        self.assertEqual(stdout, "")
+        self.assertIn("INPUT_ERROR", stderr)
+        self.assertIn("--out", stderr)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_new_parent_distinct_writes_report(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("new-parent-distinct-source.json", graph)
+        original = path.read_bytes()
+        report = self.root / "new-parent-distinct-report.txt"
+        output = self.root / "new-parent-distinct-missing" / ".." / report.name
+        self.assertFalse(output.parent.exists())
+        code, stdout, stderr = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(output)
+        ])
+        self.assertEqual(code, 0)
+        self.assertEqual(stderr, "")
+        self.assertIn("RESULT NOT_APPLICABLE", stdout)
+        self.assertEqual(report.read_text(encoding="utf-8"), stdout)
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_out_existing_report_replaced_without_stale_tail(self):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": [{"id": "legacy"}]}
+        path = self._write_graph("existing-report-source.json", graph)
+        original = path.read_bytes()
+        report = self.root / "existing-report.txt"
+        report.write_text("X" * 4096, encoding="utf-8")
+        code, stdout, stderr = run_cli_args([
+            str(path), "--root", str(self.root), "--out", str(report)
+        ])
+        self.assertEqual(code, 0)
+        self.assertEqual(stderr, "")
+        self.assertEqual(report.read_text(encoding="utf-8"), stdout)
+        self.assertEqual(path.read_bytes(), original)
+
+    def _assert_v1_not_applicable(self, nodes, name):
+        graph = {"version": 1, "revision": "V1-ONLY", "nodes": nodes}
+        code, output = run_cli(self.root, graph, name)
+        self.assertEqual(code, 0)
+        self.assertIn("APPLICABILITY NOT_APPLICABLE", output)
+        self.assertIn("RESULT NOT_APPLICABLE errors=0 warnings=0", output)
+        self.assertNotIn("KINDS ", output)
+        self.assertNotIn("STATUSES ", output)
+        return output
+
+    def test_v1_only_id_nodes_do_not_crash(self):
+        self._assert_v1_not_applicable([{"id": "legacy"}, {"id": "legacy-2"}], "v1-id-only.json")
+
+    def test_v1_mixed_kind_does_not_crash(self):
+        self._assert_v1_not_applicable([{"kind": "Product"}, {}], "v1-mixed-kind.json")
+
+    def test_v1_mixed_status_does_not_crash(self):
+        self._assert_v1_not_applicable([{"status": "HOLD"}, {}], "v1-mixed-status.json")
+
+    def test_v1_list_values_do_not_crash(self):
+        self._assert_v1_not_applicable(
+            [{"kind": []}, {"status": ["HOLD"]}], "v1-list-values.json"
+        )
+
+    def test_v1_revision_text_rule_rejects_edge_whitespace_and_controls(self):
+        revisions = (" V1", "V1 ", "V1\nV2", "V1\tV2", "V1\rV2", "\u3000V1", "V1\u00a0")
+        for index, revision in enumerate(revisions):
+            with self.subTest(revision=revision):
+                graph = {"version": 1, "revision": revision, "nodes": [{"id": "legacy"}]}
+                code, output = run_cli(self.root, graph, f"bad-revision-{index}.json")
+                self.assertEqual(code, 1)
+                self.assertIn("UNSUPPORTED_SCHEMA_VERSION: invalid v1 envelope", output)
+                self.assertIn("RESULT FAIL", output)
+
+    def test_v1_revision_internal_space_allowed(self):
+        graph = {"version": 1, "revision": "R 1", "nodes": [{"id": "legacy"}]}
+        code, output = run_cli(self.root, graph, "space-revision.json")
+        self.assertEqual(code, 0)
+        self.assertIn("APPLICABILITY NOT_APPLICABLE", output)
+        self.assertIn("REVISION R 1", output)
 
 
 if __name__ == "__main__":
