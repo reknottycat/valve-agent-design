@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RD Foundation Graph v0.1",
+  "description": "Portable Stage-2 foundation graph. No product approval or transfer is implied.",
+  "type": "object",
+  "required": ["schema", "revision", "usage", "transfer", "nodes"],
+  "properties": {
+    "schema": {"const": "rd-foundation/0.1"},
+    "revision": {"type": "string", "minLength": 1},
+    "usage": {"type": "string", "minLength": 1},
+    "transfer": {"const": "NO_TRANSFER"},
+    "source_graph": {"type": "string"},
+    "nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "mass": {"type": "string", "pattern": "^([0-9]+(\\.[0-9]+)?)?$"},
+    "decimal": {"type": "string", "pattern": "^([+-]?[0-9]+(\\.[0-9]+)?)?$"},
+    "ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+    "use": {
+      "type": "object",
+      "required": ["parameter", "state", "unit", "datum", "value"],
+      "properties": {
+        "parameter": {"$ref": "#/$defs/text"},
+        "state": {"$ref": "#/$defs/text"},
+        "unit": {"$ref": "#/$defs/text"},
+        "datum": {"$ref": "#/$defs/text"},
+        "value": {"type": "string", "pattern": "^[+-]?[0-9]+(\\.[0-9]+)?$"}
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": ["drawing", "revision"],
+      "properties": {
+        "drawing": {"$ref": "#/$defs/text"},
+        "revision": {"$ref": "#/$defs/text"}
+      }
+    },
+    "base": {
+      "type": "object",
+      "required": ["id", "kind", "config", "status", "evidence", "depends"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "kind": {"type": "string"},
+        "config": {"type": "string"},
+        "status": {"enum": ["CONFIRMED", "DERIVED", "ASSUMED", "HOLD", "UNKNOWN", "STALE"]},
+        "evidence": {"$ref": "#/$defs/ids"},
+        "depends": {"$ref": "#/$defs/ids"},
+        "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+        "confidence_basis": {"$ref": "#/$defs/text"}
+      }
+    },
+    "Product": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "kind": {"const": "Product"},
+            "name": {"$ref": "#/$defs/text"},
+            "family": {"type": "string"},
+            "specification": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "Configuration": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["product", "scope", "state", "mass_basis", "total_mass_kg"],
+          "properties": {
+            "kind": {"const": "Configuration"},
+            "product": {"$ref": "#/$defs/text"},
+            "scope": {"enum": ["assembly", "standalone"]},
+            "state": {"$ref": "#/$defs/text"},
+            "mass_basis": {"type": "string"},
+            "total_mass_kg": {"$ref": "#/$defs/mass"}
+          }
+        }
+      ]
+    },
+    "Evidence": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["path", "sha256", "locator"],
+          "properties": {
+            "kind": {"const": "Evidence"},
+            "path": {"$ref": "#/$defs/text"},
+            "sha256": {"$ref": "#/$defs/sha"},
+            "locator": {"$ref": "#/$defs/text"}
+          }
+        }
+      ]
+    },
+    "PartRevision": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["part", "revision", "state", "model", "material", "mass_basis", "unit_mass_kg"],
+          "properties": {
+            "kind": {"const": "PartRevision"},
+            "part": {"$ref": "#/$defs/text"},
+            "revision": {"$ref": "#/$defs/text"},
+            "state": {"$ref": "#/$defs/text"},
+            "model": {"$ref": "#/$defs/text"},
+            "material": {"type": "string"},
+            "mass_basis": {"type": "string"},
+            "unit_mass_kg": {"$ref": "#/$defs/mass"},
+            "role": {"const": "assembly_root"},
+            "count_unit": {"$ref": "#/$defs/text"}
+          }
+        }
+      ]
+    },
+    "AssemblyOccurrence": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["target", "state", "model_sha256", "assembly", "occurrence", "transform", "quantity"],
+          "properties": {
+            "kind": {"const": "AssemblyOccurrence"},
+            "target": {"$ref": "#/$defs/text"},
+            "state": {"$ref": "#/$defs/text"},
+            "model_sha256": {"$ref": "#/$defs/sha"},
+            "assembly": {"$ref": "#/$defs/text"},
+            "occurrence": {"$ref": "#/$defs/text"},
+            "transform": {"type": "array", "minItems": 16, "maxItems": 16, "items": {"type": "number"}},
+            "quantity": {"const": 1}
+          }
+        }
+      ]
+    },
+    "DrawingLink": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["target", "state", "model_sha256", "drawing", "revision", "native", "pdf", "view", "references", "uses"],
+          "properties": {
+            "kind": {"const": "DrawingLink"},
+            "target": {"$ref": "#/$defs/text"},
+            "state": {"$ref": "#/$defs/text"},
+            "model_sha256": {"$ref": "#/$defs/sha"},
+            "drawing": {"$ref": "#/$defs/text"},
+            "revision": {"$ref": "#/$defs/text"},
+            "native": {"$ref": "#/$defs/text"},
+            "pdf": {"$ref": "#/$defs/text"},
+            "view": {"$ref": "#/$defs/text"},
+            "references": {"type": "array", "items": {"$ref": "#/$defs/reference"}},
+            "uses": {"type": "array", "items": {"$ref": "#/$defs/use"}}
+          }
+        }
+      ]
+    },
+    "BOMRow": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["target", "state", "model_sha256", "qty", "unit", "material", "mass_basis", "unit_mass_kg", "total_mass_kg"],
+          "properties": {
+            "kind": {"const": "BOMRow"},
+            "target": {"$ref": "#/$defs/text"},
+            "state": {"$ref": "#/$defs/text"},
+            "model_sha256": {"$ref": "#/$defs/sha"},
+            "qty": {"type": "integer", "minimum": 1},
+            "unit": {"$ref": "#/$defs/text"},
+            "material": {"type": "string"},
+            "mass_basis": {"type": "string"},
+            "unit_mass_kg": {"$ref": "#/$defs/mass"},
+            "total_mass_kg": {"$ref": "#/$defs/mass"}
+          }
+        }
+      ]
+    },
+    "ProcessInspectionLink": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["target", "state", "model_sha256", "drawing_link", "process", "inspection", "uses"],
+          "properties": {
+            "kind": {"const": "ProcessInspectionLink"},
+            "target": {"$ref": "#/$defs/text"},
+            "state": {"$ref": "#/$defs/text"},
+            "model_sha256": {"$ref": "#/$defs/sha"},
+            "drawing_link": {"$ref": "#/$defs/text"},
+            "process": {"$ref": "#/$defs/text"},
+            "inspection": {"$ref": "#/$defs/text"},
+            "uses": {"type": "array", "items": {"$ref": "#/$defs/use"}}
+          }
+        }
+      ]
+    },
+    "Parameter": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["target", "state", "feature", "quantity", "unit", "datum", "value", "aliases"],
+          "properties": {
+            "kind": {"const": "Parameter"},
+            "target": {"$ref": "#/$defs/text"},
+            "state": {"$ref": "#/$defs/text"},
+            "feature": {"$ref": "#/$defs/text"},
+            "quantity": {"$ref": "#/$defs/text"},
+            "unit": {"$ref": "#/$defs/text"},
+            "datum": {"$ref": "#/$defs/text"},
+            "value": {"$ref": "#/$defs/decimal"},
+            "aliases": {"$ref": "#/$defs/ids"}
+          }
+        }
+      ]
+    },
+    "Issue": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["affected", "owner", "disposition", "reopen"],
+          "properties": {
+            "kind": {"const": "Issue"},
+            "affected": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+            "owner": {"$ref": "#/$defs/text"},
+            "disposition": {"$ref": "#/$defs/text"},
+            "reopen": {"$ref": "#/$defs/text"},
+            "review_sources": {"$ref": "#/$defs/ids"}
+          }
+        }
+      ]
+    },
+    "Rule": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["rule_kind", "statement", "scope", "authority", "confidence", "confidence_basis"],
+          "properties": {
+            "kind": {"const": "Rule"},
+            "rule_kind": {"enum": ["FORMULA", "SELECTION_WINDOW", "CONSTRAINT"]},
+            "statement": {"$ref": "#/$defs/text"},
+            "expression": {"type": "string"},
+            "scope": {"$ref": "#/$defs/text"},
+            "authority": {"enum": ["STUDY_ASSUMPTION", "STUDY_CANDIDATE", "STANDARD", "CONTRACT", "INTERNAL"]},
+            "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+            "confidence_basis": {"$ref": "#/$defs/text"}
+          }
+        }
+      ]
+    },
+    "DrawingTemplate": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "required": ["product", "part_family", "layout_sample", "sample_sha256", "layout_asset", "view_slots", "current_drawing", "title_bar", "tech_header", "dimension_count", "state", "source_model_sha256", "usage"],
+          "properties": {
+            "kind": {"const": "DrawingTemplate"},
+            "product": {"$ref": "#/$defs/text"},
+            "part_family": {"$ref": "#/$defs/text"},
+            "layout_sample": {"$ref": "#/$defs/text"},
+            "sample_sha256": {"$ref": "#/$defs/sha"},
+            "layout_asset": {"$ref": "#/$defs/text"},
+            "view_slots": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+            "current_drawing": {"$ref": "#/$defs/text"},
+            "title_bar": {"$ref": "#/$defs/text"},
+            "tech_header": {"$ref": "#/$defs/text"},
+            "dimension_count": {"type": "integer", "minimum": 0},
+            "state": {"$ref": "#/$defs/text"},
+            "source_model_sha256": {"$ref": "#/$defs/sha"},
+            "usage": {"$ref": "#/$defs/text"}
+          }
+        }
+      ]
+    },
+    "node": {
+      "oneOf": [
+        {"$ref": "#/$defs/Product"},
+        {"$ref": "#/$defs/Configuration"},
+        {"$ref": "#/$defs/Evidence"},
+        {"$ref": "#/$defs/PartRevision"},
+        {"$ref": "#/$defs/AssemblyOccurrence"},
+        {"$ref": "#/$defs/DrawingLink"},
+        {"$ref": "#/$defs/BOMRow"},
+        {"$ref": "#/$defs/ProcessInspectionLink"},
+        {"$ref": "#/$defs/Parameter"},
+        {"$ref": "#/$defs/Issue"},
+        {"$ref": "#/$defs/Rule"},
+        {"$ref": "#/$defs/DrawingTemplate"}
+      ]
+    }
+  }
+}

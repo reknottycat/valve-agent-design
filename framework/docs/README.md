@@ -4,6 +4,8 @@ Status: tested foundation, not a completed CAD/CFD agent or manufacturing releas
 
 ## Start here
 - [DN200 product-specific build plan and evidence status](../../CURRENT_PLAN.md)
+- [Reusable R&D foundation: architecture, stages and new-task data flow](rd-foundation/README.md)
+- [Foundation graph schema, validators and synthetic tests](../foundation/README.md)
 - [Recovered methods, evidence matrix and ten lessons](../../research/reusable-framework-20261022/README.md)
 - [Ontology and three-layer architecture](../../research/reusable-framework-20261022/framework/ARCHITECTURE.md)
 - [Open-source-first tool and interchange matrix](tool-matrix.md)
@@ -25,6 +27,7 @@ Run from repository root with Python 3:
 
 ```sh
 python -m unittest discover -s framework/tests -v
+python -m unittest discover -s framework/foundation/tests -v
 python -m unittest discover -s research/reusable-framework-20261022/tests -v
 ```
 
