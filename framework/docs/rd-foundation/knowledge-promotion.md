@@ -49,7 +49,9 @@ Schema：
 - `STANDARD` / `CONTRACT` 需要复核角色 `HUMAN_APPROVER`；
 - 默认要求独立复核：`reviewer != proposed_by`；
 - 合成数据必须显式传 `--allow-synthetic`，且始终带 `test_only=true`；合成数据不能使用 `STANDARD`/`CONTRACT`，也不能混入或覆盖非测试条目；测试库同样不接收非合成条目；
-- 具体项目可以提高门槛，不应静默降低门槛。
+- 具体项目可以提高门槛，不应静默降低门槛；仓库内置策略是不可降低的下限，`--policy` 只能收紧（提高置信度/轮次阈值、增加 `human_approver_authorities` 等），任何放宽（关闭独立复核、清空人工审批角色、降低阈值或轮次、放松证据状态或合成开关）都会以 `POLICY_BELOW_BASELINE` 拒绝；
+- 提案事件固定记录生效策略全文与 `policy_sha256`，事件重放时核验哈希；`review` / `apply` 以提案固定策略与当前策略中的较严者重新计算资格与角色要求，策略漂移导致不满足时分别返回 `POLICY_DRIFT_ELIGIBILITY` / `PROPOSAL_STALE_ELIGIBILITY` / `HUMAN_APPROVER_REQUIRED`；
+- 同一 delta 不得同时含合成与非合成条目（`MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS`）；`apply` 按当前库状态双向重查隔离不变量：合成数据不能进入生产库，非合成数据也不能进入全测试库。
 
 ## 4. 命令与状态机
 
@@ -87,7 +89,8 @@ python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" verify --root
 - `review` 允许 `PENDING_REVIEW` 或 `HOLD`；`APPROVE → APPROVED`、`HOLD → HOLD`、`REJECT → REJECTED`。`HOLD` 可在补证后再复核；`REJECT` 需新建提案。
 - `apply` 要求 `APPROVED`，会重新核对来源 SHA、策略和当前库版本。若复核后证据被改、或当前键已被其它提案改变，返回 `PROPOSAL_STALE`/`APPLY_VALIDATION_FAILED`，不写入。
 - `ADD` 首次写入 version 1；`SUPERSEDE` 仅在已有键的 `base_version`/`base_digest` 未变时写入 version n+1，旧版本保留为 `SUPERSEDED`。
-- 事件表只追加（SQLite 触发器拒绝对 `events` 的 `UPDATE`/`DELETE`），当前视图和 `current/export` 均由事件重放得到。
+- 事件表只追加（SQLite 触发器拒绝对 `events` 的 `UPDATE`/`DELETE`）；`propose` / `review` / `apply` 在同一 `BEGIN IMMEDIATE` 写事务内完成读取-判定-追加，唯一索引保证同一提案至多一个 `PROPOSAL_CREATED`、一个 `PROMOTION_APPLIED`，且 `review_id` 全局唯一；并发竞争返回 `ALREADY_APPLIED` / `PROMOTION_DB_BUSY` / `PROPOSAL_ID_CONFLICT` 等结构化错误，不会写坏账本。当前视图和 `current/export` 均由事件重放得到。
+- 非法结构（如 `items`/`sources` 非列表、条目非对象）由 `validate_delta.py` 输出 `ERROR ...` / `RESULT FAIL` 并以非 0 退出，不回显 Python traceback。
 
 `propose --ledger tasks.sqlite` 可额外核对 `source_task` + `source_run` 是否存在于任务账本，防止引用未登记运行。
 

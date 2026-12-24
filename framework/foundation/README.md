@@ -90,10 +90,13 @@ The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
   evidence paths/SHA-256, search rounds, confidence basis and promotion policy.
 - `knowledge/promotion.py`: append-only proposal/review/apply ledger for
   versioned knowledge snapshots; blocks conflicts, unapproved changes, stale
-  proposals, unreviewed items and unlabelled synthetic data. See
-  `framework/docs/rd-foundation/knowledge-promotion.md`.
+  proposals, unreviewed items, policy weakening/drift and unlabelled or mixed
+  synthetic data. Each proposal records its policy hash, review/apply recompute
+  requirements under the stricter of pinned and current policy, and
+  read-decide-append runs under a SQLite write lock with unique event guards.
+  See `framework/docs/rd-foundation/knowledge-promotion.md`.
 
-The self-contained test suite currently has 56 synthetic tests and runs without
+The self-contained test suite currently has 66 synthetic tests and runs without
 any CAD, network or domain data.
 
 ## Run

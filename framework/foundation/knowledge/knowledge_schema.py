@@ -175,9 +175,17 @@ def delta_sha256(delta):
 
 
 def item_is_synthetic(delta, item):
-    if delta.get("test_only") is True:
+    if isinstance(delta, dict) and delta.get("test_only") is True:
         return True
-    return any(source.get("source_type") == "SYNTHETIC_TEST" for source in item.get("sources", []))
+    if not isinstance(item, dict):
+        return False
+    sources = item.get("sources")
+    if not isinstance(sources, list):
+        return False
+    return any(
+        isinstance(source, dict) and source.get("source_type") == "SYNTHETIC_TEST"
+        for source in sources
+    )
 
 
 def validate_structure(delta):
@@ -223,6 +231,7 @@ def validate_structure(delta):
         return errors
     seen_ids = set()
     seen_keys = set()
+    synthetic_flags = []
     for index, item in enumerate(items):
         prefix = f"items[{index}]"
         if not isinstance(item, dict):
@@ -282,6 +291,7 @@ def validate_structure(delta):
         sources = item.get("sources")
         if not isinstance(sources, list) or not sources:
             errors.append(f"{prefix}: SOURCES_MUST_BE_NONEMPTY_LIST")
+            synthetic_flags.append(item_is_synthetic(delta, item))
             continue
         for source_index, source in enumerate(sources):
             source_prefix = f"{prefix}.sources[{source_index}]"
@@ -304,6 +314,9 @@ def validate_structure(delta):
                 errors.append(f"{source_prefix}: BAD_SHA256")
             if not _valid_date(source.get("retrieved_at")):
                 errors.append(f"{source_prefix}: BAD_RETRIEVED_AT")
+        synthetic_flags.append(item_is_synthetic(delta, item))
+    if any(synthetic_flags) and not all(synthetic_flags):
+        errors.append("MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS")
     return errors
 
 
@@ -316,7 +329,10 @@ def verify_sources(items, root):
         if not isinstance(item, dict):
             continue
         label = item.get("id") or item.get("canonical_key") or f"items[{index}]"
-        for source in item.get("sources", []):
+        sources = item.get("sources")
+        if not isinstance(sources, list):
+            continue
+        for source in sources:
             if not isinstance(source, dict):
                 continue
             source_id = source.get("source_id", "?")
@@ -376,12 +392,108 @@ def validate_policy(policy):
     return errors
 
 
-def load_policy(path=None):
-    policy = load_json(path or POLICY_PATH)
+def normalize_policy(policy):
     errors = validate_policy(policy)
     if errors:
         raise ValueError("BAD_POLICY " + "; ".join(errors))
+    human_set = set(policy["human_approver_authorities"])
+    return {
+        "schema": policy["schema"],
+        "min_confidence_by_authority": {
+            authority: policy["min_confidence_by_authority"][authority]
+            for authority in AUTHORITIES
+        },
+        "human_approver_authorities": [
+            authority for authority in AUTHORITIES if authority in human_set
+        ],
+        "require_independent_review": policy["require_independent_review"],
+        "require_evidence_status": policy["require_evidence_status"],
+        "min_search_rounds": policy["min_search_rounds"],
+        "synthetic_requires_flag": policy["synthetic_requires_flag"],
+    }
+
+
+def baseline_policy():
+    return normalize_policy(load_json(POLICY_PATH))
+
+
+def policy_floor_errors(policy, baseline=None):
+    baseline = baseline or baseline_policy()
+    errors = []
+    if not isinstance(policy, dict):
+        return ["POLICY_NOT_OBJECT"]
+    thresholds = policy.get("min_confidence_by_authority")
+    if isinstance(thresholds, dict):
+        for authority in AUTHORITIES:
+            value = thresholds.get(authority)
+            floor = baseline["min_confidence_by_authority"][authority]
+            if _is_int(value) and value < floor:
+                errors.append(f"CONFIDENCE_THRESHOLD_BELOW_BASELINE {authority} {value}<{floor}")
+    if baseline["require_independent_review"] and policy.get("require_independent_review") is not True:
+        errors.append("INDEPENDENT_REVIEW_DISABLED")
+    human = policy.get("human_approver_authorities")
+    if isinstance(human, list):
+        missing = [
+            authority for authority in baseline["human_approver_authorities"]
+            if authority not in human
+        ]
+        if missing:
+            errors.append("HUMAN_APPROVER_AUTHORITIES_MISSING " + ",".join(missing))
+    if policy.get("require_evidence_status") != baseline["require_evidence_status"]:
+        errors.append("EVIDENCE_STATUS_BELOW_BASELINE")
+    rounds = policy.get("min_search_rounds")
+    if _is_int(rounds) and rounds < baseline["min_search_rounds"]:
+        errors.append(f"MIN_SEARCH_ROUNDS_BELOW_BASELINE {rounds}<{baseline['min_search_rounds']}")
+    if baseline["synthetic_requires_flag"] and policy.get("synthetic_requires_flag") is not True:
+        errors.append("SYNTHETIC_FLAG_GATE_DISABLED")
+    return errors
+
+
+def require_policy(policy, baseline=None):
+    normalized = normalize_policy(policy)
+    floor_errors = policy_floor_errors(normalized, baseline)
+    if floor_errors:
+        raise ValueError("POLICY_BELOW_BASELINE " + "; ".join(floor_errors))
+    return normalized
+
+
+def load_policy(path=None):
+    if path is None:
+        return baseline_policy()
+    policy = normalize_policy(load_json(path))
+    floor_errors = policy_floor_errors(policy)
+    if floor_errors:
+        raise ValueError("POLICY_BELOW_BASELINE " + "; ".join(floor_errors))
     return policy
+
+
+def combine_strictest_policy(first, second, baseline=None):
+    """Return a policy that satisfies both inputs (tighten only, never loosen)."""
+    baseline = baseline or baseline_policy()
+    first = require_policy(first, baseline)
+    second = require_policy(second, baseline)
+    human_set = set(first["human_approver_authorities"]) | set(second["human_approver_authorities"])
+    return normalize_policy({
+        "schema": POLICY_SCHEMA_ID,
+        "min_confidence_by_authority": {
+            authority: max(
+                first["min_confidence_by_authority"][authority],
+                second["min_confidence_by_authority"][authority],
+            )
+            for authority in AUTHORITIES
+        },
+        "human_approver_authorities": [
+            authority for authority in AUTHORITIES if authority in human_set
+        ],
+        "require_independent_review": bool(
+            first["require_independent_review"] or second["require_independent_review"]
+        ),
+        "require_evidence_status": baseline["require_evidence_status"],
+        "min_search_rounds": max(first["min_search_rounds"], second["min_search_rounds"]),
+        "synthetic_requires_flag": bool(
+            first["synthetic_requires_flag"] or second["synthetic_requires_flag"]
+        ),
+    })
 
 
 def promotion_eligibility(delta, item, policy, allow_synthetic=False, today=None):
@@ -404,13 +516,27 @@ def promotion_eligibility(delta, item, policy, allow_synthetic=False, today=None
         reference = today or datetime.now(timezone.utc).date()
         if date.fromisoformat(item["recheck_after"]) <= reference:
             reasons.append(f"RECHECK_OVERDUE:{item['recheck_after']}")
-    if any(source.get("version", "").strip().upper() == "UNKNOWN" for source in item["sources"]):
+    sources = item.get("sources")
+    if not isinstance(sources, list):
+        sources = []
+    if any(
+        isinstance(source, dict)
+        and isinstance(source.get("version"), str)
+        and source["version"].strip().upper() == "UNKNOWN"
+        for source in sources
+    ):
         warnings.append("SOURCE_VERSION_UNKNOWN")
     return reasons, warnings
 
 
 def validate_delta(delta, root, policy=None, allow_synthetic=False, today=None):
-    policy = policy or load_policy()
+    policy = policy if policy is not None else load_policy()
+    policy_errors = validate_policy(policy)
+    if policy_errors:
+        return [f"POLICY_INVALID: {error}" for error in policy_errors], []
+    floor_errors = policy_floor_errors(policy)
+    if floor_errors:
+        return [f"POLICY_BELOW_BASELINE: {error}" for error in floor_errors], []
     errors = validate_structure(delta)
     if errors:
         return errors, []
@@ -428,9 +554,18 @@ def validate_delta(delta, root, policy=None, allow_synthetic=False, today=None):
 
 
 def summary(delta):
-    items = delta.get("items", []) if isinstance(delta, dict) else []
-    layers = Counter(item.get("layer") for item in items if isinstance(item, dict))
-    statuses = Counter(item.get("evidence_status") for item in items if isinstance(item, dict))
+    raw_items = delta.get("items", []) if isinstance(delta, dict) else []
+    items = raw_items if isinstance(raw_items, list) else []
+    layers = Counter(
+        item.get("layer")
+        for item in items
+        if isinstance(item, dict) and isinstance(item.get("layer"), str)
+    )
+    statuses = Counter(
+        item.get("evidence_status")
+        for item in items
+        if isinstance(item, dict) and isinstance(item.get("evidence_status"), str)
+    )
     return {
         "items": len(items),
         "layers": dict(sorted(layers.items())),

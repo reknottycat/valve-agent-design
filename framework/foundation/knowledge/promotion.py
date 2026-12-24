@@ -11,6 +11,7 @@ import json
 import sqlite3
 import sys
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS events (
     occurred_at TEXT NOT NULL,
     event_type TEXT NOT NULL,
     proposal_id TEXT,
+    review_id TEXT,
     canonical_key TEXT,
     actor TEXT,
     payload_json TEXT NOT NULL,
@@ -39,6 +41,15 @@ CREATE TRIGGER IF NOT EXISTS events_no_update
 BEFORE UPDATE ON events BEGIN SELECT RAISE(ABORT, 'EVENTS_APPEND_ONLY'); END;
 CREATE TRIGGER IF NOT EXISTS events_no_delete
 BEFORE DELETE ON events BEGIN SELECT RAISE(ABORT, 'EVENTS_APPEND_ONLY'); END;
+"""
+
+EVENT_INDEX_SQL = """
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_single_proposal
+ON events(proposal_id) WHERE event_type = 'PROPOSAL_CREATED';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_single_apply
+ON events(proposal_id) WHERE event_type = 'PROMOTION_APPLIED';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_unique_review
+ON events(review_id) WHERE review_id IS NOT NULL;
 """
 
 
@@ -53,32 +64,78 @@ def utc_today():
 def connect(db_path):
     path = Path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path))
+    conn = sqlite3.connect(str(path), timeout=15.0, isolation_level=None)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 15000")
     conn.executescript(SCHEMA_SQL)
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(events)")}
+    if "review_id" not in columns:
+        conn.execute("ALTER TABLE events ADD COLUMN review_id TEXT")
+    conn.executescript(EVENT_INDEX_SQL)
     return conn
 
 
-def _append_event(conn, event_type, payload, *, proposal_id=None, canonical_key=None,
-                  actor=None, occurred_at=None):
+@contextmanager
+def write_transaction(conn):
+    """Serialize read-decide-append on the write lock so concurrent writers cannot race."""
+    if conn.in_transaction:
+        yield
+        return
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+    except sqlite3.OperationalError as exc:
+        if "locked" in str(exc).lower() or "busy" in str(exc).lower():
+            raise ValueError("PROMOTION_DB_BUSY") from exc
+        raise
+    try:
+        yield
+    except BaseException:
+        conn.rollback()
+        raise
+    else:
+        try:
+            conn.commit()
+        except sqlite3.OperationalError as exc:
+            conn.rollback()
+            if "locked" in str(exc).lower() or "busy" in str(exc).lower():
+                raise ValueError("PROMOTION_DB_BUSY") from exc
+            raise
+        except BaseException:
+            conn.rollback()
+            raise
+
+
+def _append_event(conn, event_type, payload, *, proposal_id=None, review_id=None,
+                  canonical_key=None, actor=None, occurred_at=None):
     if event_type not in EVENT_TYPES:
         raise ValueError(f"UNKNOWN_EVENT_TYPE {event_type}")
     body = ks.canonical_json(payload or {})
-    with conn:
+    try:
         cur = conn.execute(
             """INSERT INTO events
-            (occurred_at, event_type, proposal_id, canonical_key, actor, payload_json, receipt_sha)
-            VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (occurred_at, event_type, proposal_id, review_id, canonical_key, actor,
+             payload_json, receipt_sha)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 occurred_at or now_iso(),
                 event_type,
                 proposal_id,
+                review_id,
                 canonical_key,
                 actor,
                 body,
                 ks.sha256_text(body),
             ),
         )
+    except sqlite3.IntegrityError as exc:
+        message = str(exc)
+        if "review_id" in message:
+            raise ValueError(f"REVIEW_ID_CONFLICT {review_id}") from exc
+        if event_type == "PROMOTION_APPLIED":
+            raise ValueError("ALREADY_APPLIED") from exc
+        if event_type == "PROPOSAL_CREATED":
+            raise ValueError(f"PROPOSAL_ID_CONFLICT {proposal_id}") from exc
+        raise
     return cur.lastrowid
 
 
@@ -109,6 +166,12 @@ def _apply_commit(state, proposal, commit, applied_at):
     key = item["canonical_key"]
     version = commit["version"]
     action = commit["action"]
+    test_only = bool(commit["test_only"])
+    for other in state["items"].values():
+        if other["canonical_key"] == key:
+            continue
+        if bool(other.get("test_only", False)) != test_only:
+            raise ValueError("LEDGER_MIXED_TEST_PRODUCTION_STORE")
     versions = state["versions"].setdefault(key, [])
     if action == "ADD":
         if state["items"].get(key) is not None:
@@ -139,7 +202,7 @@ def _apply_commit(state, proposal, commit, applied_at):
         "recheck_trigger": item["recheck_trigger"],
         "last_checked": item["last_checked"],
         "recheck_after": item.get("recheck_after", ""),
-        "test_only": bool(commit["test_only"]),
+        "test_only": test_only,
         "digest": commit["digest"],
         "source_delta_id": proposal["delta_id"],
         "source_delta_sha256": proposal["delta_sha256"],
@@ -173,6 +236,25 @@ def project_internal(conn):
             delta = copy.deepcopy(payload["delta"])
             if payload["delta_sha256"] != ks.delta_sha256(delta):
                 raise ValueError(f"LEDGER_DELTA_SHA_MISMATCH {ev['proposal_id']}")
+            stored_policy = payload.get("policy")
+            policy_sha256 = payload.get("policy_sha256", "")
+            if stored_policy is None:
+                stored_policy = ks.baseline_policy()
+                if policy_sha256 != ks.sha256_text(ks.canonical_json(stored_policy)):
+                    raise ValueError(f"LEDGER_POLICY_MISSING {ev['proposal_id']}")
+            else:
+                policy_errors = ks.validate_policy(stored_policy)
+                if policy_errors:
+                    raise ValueError(
+                        f"LEDGER_POLICY_INVALID {ev['proposal_id']} " + "; ".join(policy_errors)
+                    )
+                floor_errors = ks.policy_floor_errors(stored_policy)
+                if floor_errors:
+                    raise ValueError(
+                        f"LEDGER_POLICY_BELOW_BASELINE {ev['proposal_id']} " + "; ".join(floor_errors)
+                    )
+                if ks.sha256_text(ks.canonical_json(stored_policy)) != policy_sha256:
+                    raise ValueError(f"LEDGER_POLICY_SHA_MISMATCH {ev['proposal_id']}")
             proposal = {
                 "proposal_id": ev["proposal_id"],
                 "status": payload["status"],
@@ -187,7 +269,8 @@ def project_internal(conn):
                 "test_only": payload["test_only"],
                 "allowed_synthetic": payload["allowed_synthetic"],
                 "required_review_role": payload["required_review_role"],
-                "policy_sha256": payload.get("policy_sha256", ""),
+                "policy_sha256": policy_sha256,
+                "policy": copy.deepcopy(stored_policy),
                 "items": copy.deepcopy(payload["items"]),
                 "blocked_reasons": list(payload.get("blocked_reasons", [])),
                 "warnings": list(payload.get("warnings", [])),
@@ -209,6 +292,7 @@ def project_internal(conn):
                 "basis": payload["basis"],
                 "review_ref": payload.get("review_ref", ""),
                 "reviewed_delta_sha256": payload["reviewed_delta_sha256"],
+                "policy_sha256": payload.get("policy_sha256", ""),
                 "occurred_at": ev["occurred_at"],
             }
             proposal["reviews"].append(review)
@@ -226,6 +310,7 @@ def project_internal(conn):
                 "delta_sha256": payload["delta_sha256"],
                 "committed": copy.deepcopy(payload["committed"]),
                 "skipped": copy.deepcopy(payload.get("skipped", [])),
+                "policy_sha256": payload.get("policy_sha256", ""),
                 "occurred_at": ev["occurred_at"],
             }
             state["revision"] = max(state["revision"], payload["store_revision"])
@@ -306,81 +391,129 @@ def _plan_item(delta, item, current_items, policy, allow_synthetic, today):
     return plan
 
 
+def _required_review_role(items, policy):
+    human_authorities = set(policy["human_approver_authorities"])
+    if any(item["authority"] in human_authorities for item in items):
+        return "HUMAN_APPROVER"
+    return "INDEPENDENT_REVIEWER"
+
+
+def _isolation_reasons(delta, current_items):
+    flags = [ks.item_is_synthetic(delta, item) for item in delta["items"]]
+    if any(flags) and not all(flags):
+        return ["MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS"]
+    if not current_items:
+        return []
+    delta_is_synthetic = any(flags)
+    existing = list(current_items.values())
+    store_has_production = any(not item.get("test_only", False) for item in existing)
+    store_all_test = all(item.get("test_only", False) for item in existing)
+    reasons = []
+    if delta_is_synthetic and store_has_production:
+        reasons.append("SYNTHETIC_MIX_WITH_PRODUCTION_STORE")
+    if not delta_is_synthetic and store_all_test:
+        reasons.append("TEST_STORE_REQUIRES_SYNTHETIC")
+    return reasons
+
+
+def _proposal_policy(proposal):
+    policy = proposal.get("policy")
+    if policy is None:
+        policy = ks.baseline_policy()
+    problems = ks.validate_policy(policy)
+    if problems:
+        raise ValueError("PROPOSAL_POLICY_INVALID " + "; ".join(problems))
+    floor_problems = ks.policy_floor_errors(policy)
+    if floor_problems:
+        raise ValueError("PROPOSAL_POLICY_BELOW_BASELINE " + "; ".join(floor_problems))
+    if ks.sha256_text(ks.canonical_json(policy)) != proposal["policy_sha256"]:
+        raise ValueError("PROPOSAL_POLICY_SHA_MISMATCH " + proposal["proposal_id"])
+    return copy.deepcopy(policy)
+
+
+def _effective_policy(proposal, policy=None):
+    pinned = _proposal_policy(proposal)
+    current = ks.require_policy(policy) if policy is not None else ks.baseline_policy()
+    return ks.combine_strictest_policy(pinned, current)
+
+
+def _policy_drift_reasons(proposal, policy, today):
+    reasons = []
+    for item in proposal["delta"]["items"]:
+        item_reasons, _ = ks.promotion_eligibility(
+            proposal["delta"], item, policy, proposal["allowed_synthetic"], today
+        )
+        reasons.extend(f"{item['id']}: {reason}" for reason in item_reasons)
+    return reasons
+
+
 def propose_delta(conn, delta, root, proposed_by, *, policy=None, allow_synthetic=False,
                   ledger_path=None, occurred_at=None, today=None):
     if not isinstance(proposed_by, str) or not proposed_by.strip():
         raise ValueError("PROPOSED_BY_REQUIRED")
-    policy = policy or ks.load_policy()
+    policy = ks.require_policy(policy if policy is not None else ks.load_policy())
     today = today or utc_today()
     errors, warnings = ks.validate_delta(delta, root, policy=policy, allow_synthetic=allow_synthetic, today=today)
     if errors:
         raise ValueError("DELTA_INVALID " + "; ".join(errors))
     if ledger_path:
         _verify_task_ledger(ledger_path, delta)
-    state = project_internal(conn)
-    plans = [
-        _plan_item(delta, item, state["items"], policy, allow_synthetic, today)
-        for item in delta["items"]
-    ]
-    blocked_reasons = []
-    for plan in plans:
-        if plan["computed_action"] in {"BLOCKED", "CONFLICT"}:
-            for reason in plan["reasons"]:
-                blocked_reasons.append(f"{plan['id']}: {reason}")
     any_synthetic = bool(delta.get("test_only")) or any(
         ks.item_is_synthetic(delta, item) for item in delta["items"]
     )
-    existing_nontest = any(not item.get("test_only", False) for item in state["items"].values())
-    if any_synthetic and existing_nontest:
-        blocked_reasons.append("SYNTHETIC_MIX_WITH_PRODUCTION_STORE")
-    existing_all_test = bool(state["items"]) and all(
-        item.get("test_only", False) for item in state["items"].values()
-    )
-    delta_has_nonsynthetic = any(not ks.item_is_synthetic(delta, item) for item in delta["items"])
-    if existing_all_test and delta_has_nonsynthetic:
-        blocked_reasons.append("TEST_STORE_REQUIRES_SYNTHETIC")
-    if blocked_reasons:
-        status = "BLOCKED"
-    elif any(plan["computed_action"] in {"ADD", "SUPERSEDE"} for plan in plans):
-        status = "PENDING_REVIEW"
-    else:
-        status = "NO_CHANGE"
+    required_role = _required_review_role(delta["items"], policy)
+    policy_sha256 = ks.sha256_text(ks.canonical_json(policy))
+    with write_transaction(conn):
+        state = project_internal(conn)
+        plans = [
+            _plan_item(delta, item, state["items"], policy, allow_synthetic, today)
+            for item in delta["items"]
+        ]
+        blocked_reasons = []
+        for plan in plans:
+            if plan["computed_action"] in {"BLOCKED", "CONFLICT"}:
+                for reason in plan["reasons"]:
+                    blocked_reasons.append(f"{plan['id']}: {reason}")
+        blocked_reasons.extend(_isolation_reasons(delta, state["items"]))
+        if blocked_reasons:
+            status = "BLOCKED"
+        elif any(plan["computed_action"] in {"ADD", "SUPERSEDE"} for plan in plans):
+            status = "PENDING_REVIEW"
+        else:
+            status = "NO_CHANGE"
 
-    required_role = "INDEPENDENT_REVIEWER"
-    human_authorities = set(policy["human_approver_authorities"])
-    if any(item["authority"] in human_authorities for item in delta["items"]):
-        required_role = "HUMAN_APPROVER"
-
-    prefix = f"PR-{delta['delta_id']}-R"
-    existing_numbers = []
-    for proposal_id in state["proposals"]:
-        if proposal_id.startswith(prefix):
-            suffix = proposal_id[len(prefix):]
-            if suffix.isdigit():
-                existing_numbers.append(int(suffix))
-    proposal_id = f"{prefix}{max(existing_numbers, default=0) + 1}"
-    payload = {
-        "proposed_by": proposed_by,
-        "delta_sha256": ks.delta_sha256(delta),
-        "policy_sha256": ks.sha256_text(ks.canonical_json(policy)),
-        "delta": copy.deepcopy(delta),
-        "items": plans,
-        "status": status,
-        "blocked_reasons": blocked_reasons,
-        "test_only": any_synthetic,
-        "allowed_synthetic": bool(allow_synthetic),
-        "required_review_role": required_role,
-        "warnings": list(dict.fromkeys(warnings)),
-    }
-    _append_event(
-        conn, "PROPOSAL_CREATED", payload,
-        proposal_id=proposal_id, actor=proposed_by, occurred_at=occurred_at,
-    )
+        prefix = f"PR-{delta['delta_id']}-R"
+        existing_numbers = []
+        for proposal_id in state["proposals"]:
+            if proposal_id.startswith(prefix):
+                suffix = proposal_id[len(prefix):]
+                if suffix.isdigit():
+                    existing_numbers.append(int(suffix))
+        proposal_id = f"{prefix}{max(existing_numbers, default=0) + 1}"
+        payload = {
+            "proposed_by": proposed_by,
+            "delta_sha256": ks.delta_sha256(delta),
+            "policy": copy.deepcopy(policy),
+            "policy_sha256": policy_sha256,
+            "delta": copy.deepcopy(delta),
+            "items": plans,
+            "status": status,
+            "blocked_reasons": blocked_reasons,
+            "test_only": any_synthetic,
+            "allowed_synthetic": bool(allow_synthetic),
+            "required_review_role": required_role,
+            "warnings": list(dict.fromkeys(warnings)),
+        }
+        _append_event(
+            conn, "PROPOSAL_CREATED", payload,
+            proposal_id=proposal_id, actor=proposed_by, occurred_at=occurred_at,
+        )
     return {
         "proposal_id": proposal_id,
         "status": status,
         "required_review_role": required_role,
         "test_only": any_synthetic,
+        "policy_sha256": policy_sha256,
         "blocked_reasons": blocked_reasons,
         "items": plans,
         "warnings": payload["warnings"],
@@ -388,7 +521,7 @@ def propose_delta(conn, delta, root, proposed_by, *, policy=None, allow_syntheti
 
 
 def review_proposal(conn, proposal_id, reviewer, decision, basis, *, role="INDEPENDENT_REVIEWER",
-                    review_ref="", policy=None, occurred_at=None):
+                    review_ref="", policy=None, occurred_at=None, today=None):
     if not isinstance(reviewer, str) or not reviewer.strip():
         raise ValueError("REVIEWER_REQUIRED")
     if not isinstance(basis, str) or not basis.strip():
@@ -399,37 +532,46 @@ def review_proposal(conn, proposal_id, reviewer, decision, basis, *, role="INDEP
         raise ValueError("BAD_REVIEW_DECISION")
     if role not in REVIEW_ROLES:
         raise ValueError("BAD_REVIEWER_ROLE")
-    policy = policy or ks.load_policy()
-    state = project_internal(conn)
-    proposal = state["proposals"].get(proposal_id)
-    if proposal is None:
-        raise ValueError("UNKNOWN_PROPOSAL")
-    if proposal["status"] not in {"PENDING_REVIEW", "HOLD"}:
-        raise ValueError(f"PROPOSAL_NOT_REVIEWABLE {proposal['status']}")
-    if (
-        policy.get("require_independent_review")
-        and reviewer.strip().casefold() == proposal["proposed_by"].strip().casefold()
-    ):
-        raise ValueError("SELF_REVIEW_FORBIDDEN")
-    if proposal["required_review_role"] == "HUMAN_APPROVER" and role != "HUMAN_APPROVER":
-        raise ValueError("HUMAN_APPROVER_REQUIRED")
-    review_number = sum(len(item.get("reviews", [])) for item in state["proposals"].values()) + 1
-    review_id = f"REV-{review_number:04d}"
-    payload = {
-        "review_id": review_id,
-        "reviewer": reviewer.strip(),
-        "reviewer_role": role,
-        "decision": decision,
-        "basis": basis.strip(),
-        "review_ref": review_ref.strip() if isinstance(review_ref, str) else "",
-        "reviewed_delta_sha256": proposal["delta_sha256"],
-        "previous_status": proposal["status"],
-        "new_status": DECISIONS[decision],
-    }
-    _append_event(
-        conn, "PROPOSAL_REVIEWED", payload,
-        proposal_id=proposal_id, actor=reviewer.strip(), occurred_at=occurred_at,
-    )
+    today = today or utc_today()
+    with write_transaction(conn):
+        state = project_internal(conn)
+        proposal = state["proposals"].get(proposal_id)
+        if proposal is None:
+            raise ValueError("UNKNOWN_PROPOSAL")
+        if proposal["status"] not in {"PENDING_REVIEW", "HOLD"}:
+            raise ValueError(f"PROPOSAL_NOT_REVIEWABLE {proposal['status']}")
+        effective_policy = _effective_policy(proposal, policy)
+        if (
+            effective_policy.get("require_independent_review")
+            and reviewer.strip().casefold() == proposal["proposed_by"].strip().casefold()
+        ):
+            raise ValueError("SELF_REVIEW_FORBIDDEN")
+        required_role = _required_review_role(proposal["delta"]["items"], effective_policy)
+        if required_role == "HUMAN_APPROVER" and role != "HUMAN_APPROVER":
+            raise ValueError("HUMAN_APPROVER_REQUIRED")
+        if decision == "APPROVE":
+            drift_reasons = _policy_drift_reasons(proposal, effective_policy, today)
+            if drift_reasons:
+                raise ValueError("POLICY_DRIFT_ELIGIBILITY " + "; ".join(drift_reasons))
+        review_number = sum(len(item.get("reviews", [])) for item in state["proposals"].values()) + 1
+        review_id = f"REV-{review_number:04d}"
+        payload = {
+            "review_id": review_id,
+            "reviewer": reviewer.strip(),
+            "reviewer_role": role,
+            "decision": decision,
+            "basis": basis.strip(),
+            "review_ref": review_ref.strip() if isinstance(review_ref, str) else "",
+            "reviewed_delta_sha256": proposal["delta_sha256"],
+            "policy_sha256": ks.sha256_text(ks.canonical_json(effective_policy)),
+            "previous_status": proposal["status"],
+            "new_status": DECISIONS[decision],
+        }
+        _append_event(
+            conn, "PROPOSAL_REVIEWED", payload,
+            proposal_id=proposal_id, review_id=review_id, actor=reviewer.strip(),
+            occurred_at=occurred_at,
+        )
     return {
         "proposal_id": proposal_id,
         "review_id": review_id,
@@ -441,99 +583,113 @@ def review_proposal(conn, proposal_id, reviewer, decision, basis, *, role="INDEP
 
 
 def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, today=None):
-    policy = policy or ks.load_policy()
     today = today or utc_today()
-    state = project_internal(conn)
-    proposal = state["proposals"].get(proposal_id)
-    if proposal is None:
-        raise ValueError("UNKNOWN_PROPOSAL")
-    if proposal["apply"] is not None:
-        raise ValueError("ALREADY_APPLIED")
-    if proposal["status"] != "APPROVED":
-        raise ValueError(f"PROPOSAL_NOT_APPROVED {proposal['status']}")
-    allow_synthetic = proposal["allowed_synthetic"]
-    errors, _ = ks.validate_delta(
-        proposal["delta"], root, policy=policy, allow_synthetic=allow_synthetic, today=today
-    )
-    if errors:
-        raise ValueError("APPLY_VALIDATION_FAILED " + "; ".join(errors))
-    if any(ks.item_is_synthetic(proposal["delta"], item) for item in proposal["delta"]["items"]) and any(
-        not item.get("test_only", False) for item in state["items"].values()
-    ):
-        raise ValueError("SYNTHETIC_MIX_WITH_PRODUCTION_STORE")
+    with write_transaction(conn):
+        state = project_internal(conn)
+        proposal = state["proposals"].get(proposal_id)
+        if proposal is None:
+            raise ValueError("UNKNOWN_PROPOSAL")
+        if proposal["apply"] is not None:
+            raise ValueError("ALREADY_APPLIED")
+        if proposal["status"] != "APPROVED":
+            raise ValueError(f"PROPOSAL_NOT_APPROVED {proposal['status']}")
+        effective_policy = _effective_policy(proposal, policy)
+        review = proposal.get("review") or {}
+        required_role = _required_review_role(proposal["delta"]["items"], effective_policy)
+        if required_role == "HUMAN_APPROVER" and review.get("reviewer_role") != "HUMAN_APPROVER":
+            raise ValueError("HUMAN_APPROVER_REQUIRED")
+        if effective_policy.get("require_independent_review"):
+            reviewer_name = (review.get("reviewer") or "").strip().casefold()
+            proposer_name = (proposal.get("proposed_by") or "").strip().casefold()
+            if not reviewer_name or reviewer_name == proposer_name:
+                raise ValueError("INDEPENDENT_REVIEW_REQUIRED")
+        if review.get("reviewed_delta_sha256") != proposal["delta_sha256"]:
+            raise ValueError("REVIEW_DELTA_SHA_MISMATCH")
+        allow_synthetic = proposal["allowed_synthetic"]
+        errors, _ = ks.validate_delta(
+            proposal["delta"], root, policy=effective_policy, allow_synthetic=allow_synthetic, today=today
+        )
+        if errors:
+            raise ValueError("APPLY_VALIDATION_FAILED " + "; ".join(errors))
+        isolation_reasons = _isolation_reasons(proposal["delta"], state["items"])
+        if isolation_reasons:
+            raise ValueError(isolation_reasons[0])
 
-    plans_by_id = {item["id"]: item for item in proposal["items"]}
-    committed = []
-    skipped = []
-    for item in proposal["delta"]["items"]:
-        plan = plans_by_id.get(item["id"])
-        if plan is None:
-            raise ValueError("PROPOSAL_PLAN_MISSING_ITEM " + item["id"])
-        reasons, _ = ks.promotion_eligibility(
-            proposal["delta"], item, policy, allow_synthetic, today
-        )
-        if reasons:
-            raise ValueError("PROPOSAL_STALE_ELIGIBILITY " + item["id"] + ":" + ",".join(reasons))
-        digest = ks.item_digest(item)
-        key = item["canonical_key"]
-        existing = state["items"].get(key)
-        original_action = plan["computed_action"]
-        if original_action == "NO_CHANGE":
-            if existing is None or existing["digest"] != digest:
-                raise ValueError("PROPOSAL_STALE " + item["id"])
-            skipped.append({"canonical_key": key, "reason": "NO_CHANGE"})
-            continue
-        if original_action == "ADD":
-            if existing is None:
-                action, version, previous_version = "ADD", 1, None
-            elif existing["digest"] == digest:
-                skipped.append({"canonical_key": key, "reason": "ALREADY_PRESENT"})
+        plans_by_id = {item["id"]: item for item in proposal["items"]}
+        committed = []
+        skipped = []
+        for item in proposal["delta"]["items"]:
+            plan = plans_by_id.get(item["id"])
+            if plan is None:
+                raise ValueError("PROPOSAL_PLAN_MISSING_ITEM " + item["id"])
+            reasons, _ = ks.promotion_eligibility(
+                proposal["delta"], item, effective_policy, allow_synthetic, today
+            )
+            if reasons:
+                raise ValueError("PROPOSAL_STALE_ELIGIBILITY " + item["id"] + ":" + ",".join(reasons))
+            digest = ks.item_digest(item)
+            key = item["canonical_key"]
+            existing = state["items"].get(key)
+            original_action = plan["computed_action"]
+            if original_action == "NO_CHANGE":
+                if existing is None or existing["digest"] != digest:
+                    raise ValueError("PROPOSAL_STALE " + item["id"])
+                skipped.append({"canonical_key": key, "reason": "NO_CHANGE"})
                 continue
+            if original_action == "ADD":
+                if existing is None:
+                    action, version, previous_version = "ADD", 1, None
+                elif existing["digest"] == digest:
+                    skipped.append({"canonical_key": key, "reason": "ALREADY_PRESENT"})
+                    continue
+                else:
+                    raise ValueError("PROPOSAL_STALE " + item["id"])
+            elif original_action == "SUPERSEDE":
+                if (
+                    existing is None
+                    or existing["version"] != plan["base_version"]
+                    or existing["digest"] != plan["base_digest"]
+                ):
+                    raise ValueError("PROPOSAL_STALE " + item["id"])
+                if existing["digest"] == digest:
+                    skipped.append({"canonical_key": key, "reason": "ALREADY_PRESENT"})
+                    continue
+                action, version, previous_version = "SUPERSEDE", existing["version"] + 1, existing["version"]
             else:
-                raise ValueError("PROPOSAL_STALE " + item["id"])
-        elif original_action == "SUPERSEDE":
-            if (
-                existing is None
-                or existing["version"] != plan["base_version"]
-                or existing["digest"] != plan["base_digest"]
-            ):
-                raise ValueError("PROPOSAL_STALE " + item["id"])
-            if existing["digest"] == digest:
-                skipped.append({"canonical_key": key, "reason": "ALREADY_PRESENT"})
-                continue
-            action, version, previous_version = "SUPERSEDE", existing["version"] + 1, existing["version"]
-        else:
-            raise ValueError("PROPOSAL_NOT_APPLICABLE " + item["id"])
-        synthetic = ks.item_is_synthetic(proposal["delta"], item)
-        if existing is not None and not existing.get("test_only", False) and synthetic:
-            raise ValueError("SYNTHETIC_CANNOT_SUPERSEDE_PRODUCTION")
-        committed.append(
-            {
-                "canonical_key": key,
-                "action": action,
-                "version": version,
-                "previous_version": previous_version,
-                "digest": digest,
-                "test_only": synthetic,
-                "review_id": proposal["review"]["review_id"],
-                "item": copy.deepcopy(item),
-            }
+                raise ValueError("PROPOSAL_NOT_APPLICABLE " + item["id"])
+            synthetic = ks.item_is_synthetic(proposal["delta"], item)
+            if existing is not None and not existing.get("test_only", False) and synthetic:
+                raise ValueError("SYNTHETIC_CANNOT_SUPERSEDE_PRODUCTION")
+            if existing is not None and existing.get("test_only", False) and not synthetic:
+                raise ValueError("TEST_ITEM_CANNOT_BECOME_PRODUCTION")
+            committed.append(
+                {
+                    "canonical_key": key,
+                    "action": action,
+                    "version": version,
+                    "previous_version": previous_version,
+                    "digest": digest,
+                    "test_only": synthetic,
+                    "review_id": proposal["review"]["review_id"],
+                    "item": copy.deepcopy(item),
+                }
+            )
+        store_revision = state["revision"] + (1 if committed else 0)
+        payload = {
+            "review_id": proposal["review"]["review_id"],
+            "reviewer": proposal["review"]["reviewer"],
+            "delta_sha256": proposal["delta_sha256"],
+            "policy_sha256": ks.sha256_text(ks.canonical_json(effective_policy)),
+            "store_revision": store_revision,
+            "committed": committed,
+            "skipped": skipped,
+        }
+        _append_event(
+            conn, "PROMOTION_APPLIED", payload,
+            proposal_id=proposal_id,
+            actor=proposal["review"]["reviewer"],
+            occurred_at=occurred_at,
         )
-    store_revision = state["revision"] + (1 if committed else 0)
-    payload = {
-        "review_id": proposal["review"]["review_id"],
-        "reviewer": proposal["review"]["reviewer"],
-        "delta_sha256": proposal["delta_sha256"],
-        "store_revision": store_revision,
-        "committed": committed,
-        "skipped": skipped,
-    }
-    _append_event(
-        conn, "PROMOTION_APPLIED", payload,
-        proposal_id=proposal_id,
-        actor=proposal["review"]["reviewer"],
-        occurred_at=occurred_at,
-    )
     return {
         "proposal_id": proposal_id,
         "status": "APPLIED",

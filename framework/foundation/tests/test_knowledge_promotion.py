@@ -8,6 +8,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -87,16 +88,37 @@ class KnowledgePromotionTests(unittest.TestCase):
         result.update(overrides)
         return result
 
-    def propose(self, delta, *, allow_synthetic=True, proposed_by="worker-agent", ledger_path=None):
+    def policy_with(self, **overrides):
+        policy = copy.deepcopy(self.policy)
+        for key, value in overrides.items():
+            if key == "min_confidence":
+                policy["min_confidence_by_authority"].update(value)
+            else:
+                policy[key] = value
+        return policy
+
+    def official_item(self, item_id="KN-040", canonical_key="std.example.official", **overrides):
+        defaults = {
+            "authority": "STUDY",
+            "confidence": 72,
+            "sources": [self.source(self.evidence_2, source_type="OFFICIAL_TEXT", version="2026")],
+        }
+        defaults.update(overrides)
+        return self.item(item_id=item_id, canonical_key=canonical_key, **defaults)
+
+    def propose(self, delta, *, allow_synthetic=True, proposed_by="worker-agent", ledger_path=None,
+                policy=None):
         return promo.propose_delta(
             self.conn, delta, self.root, proposed_by,
-            policy=self.policy, allow_synthetic=allow_synthetic, ledger_path=ledger_path,
+            policy=policy if policy is not None else self.policy,
+            allow_synthetic=allow_synthetic, ledger_path=ledger_path,
         )
 
-    def approve(self, proposal_id, *, reviewer="independent-reviewer", role="INDEPENDENT_REVIEWER", decision="APPROVE"):
+    def approve(self, proposal_id, *, reviewer="independent-reviewer", role="INDEPENDENT_REVIEWER",
+                decision="APPROVE", policy=None):
         return promo.review_proposal(
             self.conn, proposal_id, reviewer, decision, "Reviewed synthetic evidence and scope.",
-            role=role, policy=self.policy,
+            role=role, policy=policy if policy is not None else self.policy,
         )
 
     def promote(self, delta, *, allow_synthetic=True):
@@ -341,6 +363,393 @@ class KnowledgePromotionTests(unittest.TestCase):
         )
         self.assertEqual(blocked["status"], "BLOCKED")
         self.assertTrue(any("TEST_STORE_REQUIRES_SYNTHETIC" in reason for reason in blocked["blocked_reasons"]))
+
+    def test_policy_cannot_be_weakened_below_baseline(self):
+        weak_variants = [
+            self.policy_with(require_independent_review=False),
+            self.policy_with(human_approver_authorities=[]),
+            self.policy_with(human_approver_authorities=["STANDARD"]),
+            self.policy_with(min_confidence={"STUDY": 59}),
+            self.policy_with(min_search_rounds=1),
+            self.policy_with(require_evidence_status="CANDIDATE"),
+            self.policy_with(synthetic_requires_flag=False),
+        ]
+        delta = self.delta()
+        for index, weak in enumerate(weak_variants):
+            weak_path = self.root / f"weak-policy-{index}.json"
+            weak_path.write_text(json.dumps(weak), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "POLICY_BELOW_BASELINE"):
+                ks.load_policy(weak_path)
+            errors, _ = ks.validate_delta(delta, self.root, policy=weak, allow_synthetic=True)
+            self.assertTrue(any("POLICY_BELOW_BASELINE" in error for error in errors))
+            with self.assertRaisesRegex(ValueError, "POLICY_BELOW_BASELINE"):
+                promo.propose_delta(
+                    self.conn, delta, self.root, "worker-agent", policy=weak, allow_synthetic=True
+                )
+        self.assertEqual(promo.load_events(self.conn), [])
+
+        proposed = self.propose(delta)
+        with self.assertRaisesRegex(ValueError, "POLICY_BELOW_BASELINE"):
+            self.approve(proposed["proposal_id"], policy=weak_variants[0])
+        self.approve(proposed["proposal_id"])
+        with self.assertRaisesRegex(ValueError, "POLICY_BELOW_BASELINE"):
+            promo.apply_proposal(
+                self.conn, proposed["proposal_id"], self.root, policy=weak_variants[0]
+            )
+        self.assertEqual(promo.project_internal(self.conn)["items"], {})
+
+    def test_policy_tightening_and_drift_are_enforced(self):
+        strict_threshold = self.policy_with(min_confidence={"STUDY": 80})
+        delta = self.delta(delta_id="KD-SIM-20261224-401")
+        proposed = self.propose(delta)
+        with self.assertRaisesRegex(ValueError, "POLICY_DRIFT_ELIGIBILITY"):
+            self.approve(proposed["proposal_id"], policy=strict_threshold)
+        self.approve(proposed["proposal_id"])
+        reviewed_record = promo.project_internal(self.conn)["proposals"][proposed["proposal_id"]]
+        self.assertEqual(reviewed_record["review"]["policy_sha256"], proposed["policy_sha256"])
+        with self.assertRaisesRegex(ValueError, "PROPOSAL_STALE_ELIGIBILITY"):
+            promo.apply_proposal(self.conn, proposed["proposal_id"], self.root, policy=strict_threshold)
+        applied = promo.apply_proposal(self.conn, proposed["proposal_id"], self.root, policy=self.policy)
+        self.assertEqual(applied["status"], "APPLIED")
+
+        human_study = self.policy_with(human_approver_authorities=["STUDY", "STANDARD", "CONTRACT"])
+        tight_item = self.item(item_id="KN-030", canonical_key="sim.study.human", confidence=85)
+        tight = self.propose(
+            self.delta(items=[tight_item], delta_id="KD-SIM-20261224-402"),
+            policy=human_study,
+        )
+        self.assertEqual(tight["required_review_role"], "HUMAN_APPROVER")
+        self.assertEqual(tight["policy_sha256"], ks.sha256_text(ks.canonical_json(human_study)))
+        record = promo.project_internal(self.conn)["proposals"][tight["proposal_id"]]
+        self.assertEqual(
+            record["policy_sha256"], ks.sha256_text(ks.canonical_json(record["policy"]))
+        )
+        with self.assertRaisesRegex(ValueError, "HUMAN_APPROVER_REQUIRED"):
+            self.approve(tight["proposal_id"], policy=self.policy)
+        self.approve(tight["proposal_id"], reviewer="human-approver", role="HUMAN_APPROVER", policy=self.policy)
+        applied_tight = promo.apply_proposal(
+            self.conn, tight["proposal_id"], self.root, policy=self.policy
+        )
+        self.assertEqual(applied_tight["status"], "APPLIED")
+        self.assertEqual(applied_tight["committed"][0]["canonical_key"], "sim.study.human")
+
+        role_item = self.item(item_id="KN-031", canonical_key="sim.study.role", confidence=85)
+        by_independent = self.propose(
+            self.delta(items=[role_item], delta_id="KD-SIM-20261224-403")
+        )
+        self.assertEqual(by_independent["required_review_role"], "INDEPENDENT_REVIEWER")
+        self.approve(by_independent["proposal_id"])
+        with self.assertRaisesRegex(ValueError, "HUMAN_APPROVER_REQUIRED"):
+            promo.apply_proposal(
+                self.conn, by_independent["proposal_id"], self.root, policy=human_study
+            )
+        self.assertEqual(len(promo.current_store(promo.project_internal(self.conn))["items"]), 2)
+
+        review_drift_item = self.item(item_id="KN-032", canonical_key="sim.study.role2", confidence=85)
+        review_drift = self.propose(
+            self.delta(items=[review_drift_item], delta_id="KD-SIM-20261224-404")
+        )
+        with self.assertRaisesRegex(ValueError, "HUMAN_APPROVER_REQUIRED"):
+            self.approve(review_drift["proposal_id"], policy=human_study)
+
+    def test_ledger_policy_sha_mismatch_is_rejected(self):
+        conn = promo.connect(self.root / "policy-tamper.sqlite")
+        self.addCleanup(conn.close)
+        delta = self.delta(delta_id="KD-SIM-20261224-405")
+        payload = {
+            "proposed_by": "worker-agent",
+            "delta_sha256": ks.delta_sha256(delta),
+            "policy": self.policy_with(min_confidence={"STUDY": 80}),
+            "policy_sha256": ks.sha256_text(ks.canonical_json(self.policy)),
+            "delta": delta,
+            "items": [],
+            "status": "PENDING_REVIEW",
+            "test_only": True,
+            "allowed_synthetic": True,
+            "required_review_role": "INDEPENDENT_REVIEWER",
+        }
+        body = ks.canonical_json(payload)
+        conn.execute(
+            """INSERT INTO events
+            (occurred_at, event_type, proposal_id, review_id, canonical_key, actor, payload_json, receipt_sha)
+            VALUES (?, 'PROPOSAL_CREATED', ?, NULL, NULL, 'worker-agent', ?, ?)""",
+            ("2026-12-25T00:00:00+00:00", "PR-KD-SIM-20261224-405-R1", body, ks.sha256_text(body)),
+        )
+        with self.assertRaisesRegex(ValueError, "LEDGER_POLICY_SHA_MISMATCH"):
+            promo.project_internal(conn)
+
+    def test_mixed_synthetic_and_nonsynthetic_delta_is_rejected(self):
+        mixed = self.delta(
+            items=[self.item(item_id="KN-001"), self.official_item(item_id="KN-002")],
+            delta_id="KD-SIM-20261224-501",
+            test_only=False,
+        )
+        errors, _ = ks.validate_delta(mixed, self.root, policy=self.policy, allow_synthetic=True)
+        self.assertIn("MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS", errors)
+        with self.assertRaisesRegex(ValueError, "MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS"):
+            self.propose(mixed, allow_synthetic=True)
+        self.assertEqual(promo.load_events(self.conn), [])
+
+        mixed_without_flag = copy.deepcopy(mixed)
+        mixed_without_flag.pop("test_only")
+        errors, _ = ks.validate_delta(mixed_without_flag, self.root, policy=self.policy, allow_synthetic=True)
+        self.assertIn("MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS", errors)
+        with self.assertRaisesRegex(ValueError, "MIXED_SYNTHETIC_AND_NONSYNTHETIC_ITEMS"):
+            self.propose(mixed_without_flag, allow_synthetic=True)
+        self.assertEqual(promo.load_events(self.conn), [])
+
+    def test_interleaved_apply_enforces_bidirectional_isolation(self):
+        synthetic_delta = self.delta(
+            items=[self.item(item_id="KN-050", canonical_key="sim.iso.synthetic")],
+            delta_id="KD-SIM-20261224-510",
+        )
+        official_delta = self.delta(
+            items=[self.official_item(item_id="KN-051", canonical_key="std.iso.official")],
+            delta_id="KD-SIM-20261224-511",
+            test_only=False,
+        )
+
+        test_first_syn = self.propose(synthetic_delta, allow_synthetic=True)
+        test_first_off = self.propose(official_delta, allow_synthetic=False)
+        self.assertEqual(test_first_syn["status"], "PENDING_REVIEW")
+        self.assertEqual(test_first_off["status"], "PENDING_REVIEW")
+        self.approve(test_first_syn["proposal_id"])
+        self.approve(test_first_off["proposal_id"])
+        promo.apply_proposal(self.conn, test_first_syn["proposal_id"], self.root, policy=self.policy)
+        with self.assertRaisesRegex(ValueError, "TEST_STORE_REQUIRES_SYNTHETIC"):
+            promo.apply_proposal(self.conn, test_first_off["proposal_id"], self.root, policy=self.policy)
+        state = promo.project_internal(self.conn)
+        self.assertEqual(state["revision"], 1)
+        self.assertEqual(list(state["items"]), ["sim.iso.synthetic"])
+        self.assertTrue(state["items"]["sim.iso.synthetic"]["test_only"])
+
+        conn2 = promo.connect(self.root / "reverse-isolation.sqlite")
+        self.addCleanup(conn2.close)
+        prod_first_syn = promo.propose_delta(
+            conn2, synthetic_delta, self.root, "worker-agent",
+            policy=self.policy, allow_synthetic=True,
+        )
+        prod_first_off = promo.propose_delta(
+            conn2, official_delta, self.root, "worker-agent",
+            policy=self.policy, allow_synthetic=False,
+        )
+        self.assertEqual(prod_first_syn["status"], "PENDING_REVIEW")
+        self.assertEqual(prod_first_off["status"], "PENDING_REVIEW")
+        for result in (prod_first_syn, prod_first_off):
+            promo.review_proposal(
+                conn2, result["proposal_id"], "independent-reviewer", "APPROVE",
+                "Reviewed synthetic evidence and scope.", policy=self.policy,
+            )
+        promo.apply_proposal(conn2, prod_first_off["proposal_id"], self.root, policy=self.policy)
+        with self.assertRaisesRegex(ValueError, "SYNTHETIC_MIX_WITH_PRODUCTION_STORE"):
+            promo.apply_proposal(conn2, prod_first_syn["proposal_id"], self.root, policy=self.policy)
+        state2 = promo.project_internal(conn2)
+        self.assertEqual(state2["revision"], 1)
+        self.assertEqual(list(state2["items"]), ["std.iso.official"])
+        self.assertFalse(state2["items"]["std.iso.official"]["test_only"])
+
+    def test_concurrent_apply_same_proposal_applies_once(self):
+        proposed = self.propose(self.delta(delta_id="KD-SIM-20261224-601"))
+        self.approve(proposed["proposal_id"])
+        barrier = threading.Barrier(2)
+        outcomes, errors, unexpected = [], [], []
+        lock = threading.Lock()
+
+        def worker():
+            conn = None
+            try:
+                conn = promo.connect(self.db)
+                barrier.wait(timeout=10)
+                result = promo.apply_proposal(
+                    conn, proposed["proposal_id"], self.root, policy=self.policy
+                )
+                with lock:
+                    outcomes.append(result)
+            except ValueError as exc:
+                with lock:
+                    errors.append(str(exc))
+            except Exception as exc:
+                with lock:
+                    unexpected.append(repr(exc))
+            finally:
+                if conn is not None:
+                    conn.close()
+
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=30)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(unexpected, [])
+        self.assertEqual(len(outcomes), 1, (outcomes, errors))
+        self.assertEqual(len(errors), 1, (outcomes, errors))
+        self.assertRegex(errors[0], r"ALREADY_APPLIED|PROMOTION_DB_BUSY")
+        self.assertEqual(outcomes[0]["status"], "APPLIED")
+        state = promo.project_internal(self.conn)
+        self.assertEqual(state["revision"], 1)
+        self.assertEqual(len(state["items"]), 1)
+        self.assertEqual(
+            [event["event_type"] for event in state["events"]],
+            ["PROPOSAL_CREATED", "PROPOSAL_REVIEWED", "PROMOTION_APPLIED"],
+        )
+
+    def test_concurrent_propose_creates_distinct_proposal_ids(self):
+        delta = self.delta(delta_id="KD-SIM-20261224-602")
+        barrier = threading.Barrier(2)
+        results, unexpected = [], []
+        lock = threading.Lock()
+
+        def worker():
+            conn = None
+            try:
+                conn = promo.connect(self.db)
+                barrier.wait(timeout=10)
+                result = promo.propose_delta(
+                    conn, delta, self.root, "worker-agent",
+                    policy=self.policy, allow_synthetic=True,
+                )
+                with lock:
+                    results.append(result)
+            except Exception as exc:
+                with lock:
+                    unexpected.append(repr(exc))
+            finally:
+                if conn is not None:
+                    conn.close()
+
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=30)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(unexpected, [])
+        self.assertEqual(
+            sorted(result["proposal_id"] for result in results),
+            ["PR-KD-SIM-20261224-602-R1", "PR-KD-SIM-20261224-602-R2"],
+        )
+        self.assertTrue(all(result["status"] == "PENDING_REVIEW" for result in results))
+        self.assertEqual(len(promo.load_events(self.conn)), 2)
+
+    def test_event_ledger_enforces_uniqueness_constraints(self):
+        proposed = self.propose(self.delta(delta_id="KD-SIM-20261224-603"))
+        self.approve(proposed["proposal_id"])
+        promo.apply_proposal(self.conn, proposed["proposal_id"], self.root, policy=self.policy)
+        events = promo.load_events(self.conn)
+        created, reviewed = events[0], events[1]
+        body = ks.canonical_json({"duplicate": True})
+        receipt = ks.sha256_text(body)
+        insert_sql = """INSERT INTO events
+            (occurred_at, event_type, proposal_id, review_id, canonical_key, actor, payload_json, receipt_sha)
+            VALUES (?, ?, ?, ?, NULL, 'attacker', ?, ?)"""
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute(
+                insert_sql,
+                ("2026-12-25T00:00:00+00:00", "PROPOSAL_CREATED", created["proposal_id"], None, body, receipt),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute(
+                insert_sql,
+                ("2026-12-25T00:00:00+00:00", "PROMOTION_APPLIED", created["proposal_id"], None, body, receipt),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute(
+                insert_sql,
+                ("2026-12-25T00:00:00+00:00", "PROPOSAL_REVIEWED", created["proposal_id"], reviewed["review_id"], body, receipt),
+            )
+        self.assertEqual(len(promo.load_events(self.conn)), 3)
+
+    def test_bad_input_structures_return_structured_errors(self):
+        baseline = self.delta()
+        cases = []
+        sources_null = copy.deepcopy(baseline)
+        sources_null["items"][0]["sources"] = None
+        cases.append((sources_null, "SOURCES_MUST_BE_NONEMPTY_LIST"))
+        items_null = copy.deepcopy(baseline)
+        items_null["items"] = None
+        cases.append((items_null, "ITEMS_MUST_BE_NONEMPTY_LIST"))
+        items_string = copy.deepcopy(baseline)
+        items_string["items"] = "not-a-list"
+        cases.append((items_string, "ITEMS_MUST_BE_NONEMPTY_LIST"))
+        bad_items = copy.deepcopy(baseline)
+        bad_items["items"] = [None, 7]
+        cases.append((bad_items, "NOT_OBJECT"))
+        bad_sources = copy.deepcopy(baseline)
+        bad_sources["items"][0]["sources"] = [None, "x"]
+        cases.append((bad_sources, "NOT_OBJECT"))
+        bad_layer = copy.deepcopy(baseline)
+        bad_layer["items"][0]["layer"] = ["METHOD"]
+        cases.append((bad_layer, "BAD_LAYER"))
+        for bad, expected in cases:
+            errors, _ = ks.validate_delta(bad, self.root, policy=self.policy, allow_synthetic=True)
+            self.assertTrue(any(expected in error for error in errors), (expected, errors))
+            info = ks.summary(bad)
+            self.assertIn("items", info)
+            self.assertIn("synthetic_items", info)
+        errors, _ = ks.validate_delta(["not-an-object"], self.root, policy=self.policy)
+        self.assertIn("TOP_NOT_OBJECT", errors)
+        self.assertEqual(ks.summary(["not-an-object"])["items"], 0)
+
+    def test_cli_bad_inputs_and_weakened_policy_exit_cleanly(self):
+        validate_script = ROOT / "knowledge" / "validate_delta.py"
+        promotion_script = ROOT / "knowledge" / "promotion.py"
+        bad = self.delta()
+        bad["items"][0]["sources"] = None
+        bad_path = self.root / "bad-delta.json"
+        bad_path.write_text(json.dumps(bad), encoding="utf-8")
+
+        validation = subprocess.run(
+            [sys.executable, "-IB", str(validate_script), str(bad_path), "--root", str(self.root), "--allow-synthetic"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(validation.returncode, 1, validation.stderr)
+        self.assertIn("RESULT FAIL", validation.stdout)
+        self.assertIn("SOURCES_MUST_BE_NONEMPTY_LIST", validation.stdout)
+        self.assertNotIn("Traceback", validation.stderr)
+
+        missing = subprocess.run(
+            [sys.executable, "-IB", str(validate_script), str(self.root / "missing.json"), "--root", str(self.root)],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("INPUT_ERROR", missing.stderr)
+        self.assertNotIn("Traceback", missing.stderr)
+
+        cli_db = self.root / "bad-input.sqlite"
+        init = subprocess.run(
+            [sys.executable, "-IB", str(promotion_script), "--db", str(cli_db), "init"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(init.returncode, 0, init.stderr)
+        proposed = subprocess.run(
+            [sys.executable, "-IB", str(promotion_script), "--db", str(cli_db), "propose",
+             "--delta", str(bad_path), "--root", str(self.root),
+             "--proposed-by", "cli-worker", "--allow-synthetic"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(proposed.returncode, 1, proposed.stderr)
+        self.assertIn("PROMOTION_ERROR DELTA_INVALID", proposed.stderr)
+        self.assertIn("SOURCES_MUST_BE_NONEMPTY_LIST", proposed.stderr)
+        self.assertNotIn("Traceback", proposed.stderr)
+
+        weak_policy = self.policy_with(require_independent_review=False, human_approver_authorities=[])
+        weak_path = self.root / "weak-policy.json"
+        weak_path.write_text(json.dumps(weak_policy), encoding="utf-8")
+        valid_delta_path = self.root / "valid-delta.json"
+        valid_delta_path.write_text(json.dumps(self.delta(delta_id="KD-SIM-20261224-701")), encoding="utf-8")
+        weak_proposal = subprocess.run(
+            [sys.executable, "-IB", str(promotion_script), "--db", str(cli_db), "propose",
+             "--delta", str(valid_delta_path), "--root", str(self.root),
+             "--proposed-by", "cli-worker", "--policy", str(weak_path), "--allow-synthetic"],
+            text=True, capture_output=True,
+        )
+        self.assertEqual(weak_proposal.returncode, 1, weak_proposal.stderr)
+        self.assertIn("POLICY_BELOW_BASELINE", weak_proposal.stderr)
+        self.assertNotIn("Traceback", weak_proposal.stderr)
+        conn = promo.connect(cli_db)
+        self.addCleanup(conn.close)
+        self.assertEqual(promo.load_events(conn), [])
 
     def test_cli_validate_and_promotion_end_to_end(self):
         delta_path = self.root / "knowledge-delta.json"

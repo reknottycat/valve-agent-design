@@ -23,10 +23,15 @@ def main(argv=None):
     except ValueError as exc:
         print(f"INPUT_ERROR {exc}", file=sys.stderr)
         return 2
-    errors, warnings = ks.validate_delta(
-        delta, args.root, policy=policy, allow_synthetic=args.allow_synthetic
-    )
-    info = ks.summary(delta)
+    try:
+        errors, warnings = ks.validate_delta(
+            delta, args.root, policy=policy, allow_synthetic=args.allow_synthetic
+        )
+        info = ks.summary(delta)
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        errors = [f"UNEXPECTED_STRUCTURE {type(exc).__name__}: {exc}"]
+        warnings = []
+        info = {"items": 0, "layers": {}, "evidence_statuses": {}}
     lines = [
         f"DELTA {delta.get('delta_id') if isinstance(delta, dict) else '?'}",
         f"ITEMS {info['items']}",
