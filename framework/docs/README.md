@@ -5,6 +5,9 @@ Status: tested foundation, not a completed CAD/CFD agent or manufacturing releas
 ## Start here
 - [DN200 product-specific build plan and evidence status](../../CURRENT_PLAN.md)
 - [Reusable R&D foundation: architecture, stages and new-task data flow](rd-foundation/README.md)
+- [Task/iteration event ledger and frontend contract](rd-foundation/task-iteration-ledger.md)
+- [Environment capabilities, MCP registry and command bridge](rd-foundation/environment-capabilities.md)
+- [Model routing and Codex-hosted gateway](rd-foundation/model-routing.md)
 - [Foundation graph schema, validators and synthetic tests](../foundation/README.md)
 - [Recovered methods, evidence matrix and ten lessons](../../research/reusable-framework-20261022/README.md)
 - [Ontology and three-layer architecture](../../research/reusable-framework-20261022/framework/ARCHITECTURE.md)

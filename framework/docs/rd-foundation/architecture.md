@@ -228,6 +228,10 @@ promoted only after review.
 ## 10. Related files
 
 - [Stage-2 minimal work package](stage2-foundation.md)
+- [Task/iteration event ledger](task-iteration-ledger.md)
+- [Environment capabilities and MCP registry](environment-capabilities.md)
+- [Model routing](model-routing.md)
 - [Editable Draw.io overview](architecture.drawio)
 - [Foundation engine README](../../foundation/README.md)
 - [Engineering research skill](../../../.agents/skills/engineering-research/SKILL.md)
+- [Knowledge-base builder skill](../../../.agents/skills/knowledge-base-builder/SKILL.md)

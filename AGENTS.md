@@ -7,6 +7,7 @@
 自动研发是主线。产品案例、旧解答与通用方法分开。新会话先读 [WF-001](framework/docs/engineering-workflow.md)。隔离评测严格服从该轮允许的资料和封存次序，不把案例、后给证据或答案送入首稿。若独立更新只允许追加原始观察，保管人按[追加资料交接](framework/docs/staged-investigation.md#只允许追加原始观察的评测)隔离主答和反方。分发规则有冲突时停止投递，核清之前不得按较宽口径发资料。
 
 - 遇到没接触过的行业、材料、标准、工具、机理、证据缺口或多路径技术选型时，先读[工程研究技能](.agents/skills/engineering-research/SKILL.md)：先过研究闸、写边界卡、至少两轮检索、至少三条原理不同的方案择优、置信度不足再搜或保留未决项。研究规则不替代本仓库原有 WF-001、独立审图、签审或实测要求；项目当前状态与通用规则分开记录。
+- 建立/补齐知识或本体底座时读[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)；任务与迭代使用[任务/迭代事件账本](framework/docs/rd-foundation/task-iteration-ledger.md)的结构化编号，阻断项不占用任务号（旧 B1–B5 只作历史别名）。模型分工按[模型路由](framework/docs/rd-foundation/model-routing.md)：强模型负责规划/设计/复核，经济档执行环境/批量校验并由强模型或确定性测试监督，人工签审不外包。
 
 接到产品设计任务、改变要求、结构、材料、接口、工况，制定或沿用会影响选择的判据，或发现异常、反例、跨版本差异、长期未达时，**无需等用户点名**。先把原委托及当轮允许的原始输入写到独立目录之外的输入文件，使用普通入口 `python3 -IB framework/tools/engineering_workflow.py start 新目录 委托.md [前版 后版 原始依据…] --decision 产品与决策号`。文件路径按实替换。仅排版、改错字等不触及工程语义的改动可直接处理。遇到混合任务时分出工程部分。
 
