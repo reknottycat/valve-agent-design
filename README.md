@@ -35,6 +35,12 @@
 
 进入新领域或现有方法无法满足计算要求时，先用[工程工具发现与比选](.agents/skills/engineering-tool-discovery/SKILL.md)核对可复用证据。计算密集任务优先检索 GPU 实现，按同条件误差和完整任务成本决定取舍。直接给出目标、工况和精度即可，无需指定软件名。
 
+## 研发底座与研究技能
+
+遇到没接触过的对象、行业、材料、标准、工具、机理或证据缺口，先读[工程研究技能](.agents/skills/engineering-research/SKILL.md)：先过研究闸，写清边界与任务来源，至少两轮检索、至少三条原理不同的候选路线择优，置信度不足再搜或保留未决项。
+
+通用研发底座架构与阶段 2 最小工作包见 [framework/docs/rd-foundation/README.md](framework/docs/rd-foundation/README.md)，可执行 schema、四个只读校验器和合成夹具测试见 [framework/foundation/README.md](framework/foundation/README.md)。
+
 ## 目录结构
 
 ```

@@ -1,0 +1,207 @@
+<mxfile host="app.diagrams.net" modified="2026-12-24T00:00:00.000Z" agent="Codex" version="24.0.0" type="device">
+  <diagram id="overview" name="01 通用总体架构">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" value="可复用研发底座 · 通用总体架构" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="软件无关 · 研究前置 · 至少两轮检索 · 至少三案 · 单一事实源 · 人工签审 · 项目状态与通用规则分开" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1400" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" value="边界、入口与知识" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="370" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="left_task" value="&lt;b&gt;TaskOrigin + DecisionBoundary&lt;/b&gt;&lt;br&gt;• USER_MANDATE / DELIVERY_GAP / NEW_EVIDENCE&lt;br&gt;• 阶段 · 决定 · 固定基线 · 可变项 · 待证项&lt;br&gt;• 验收判据 · 深度上限/停止条件 · 重开条件&lt;br&gt;• 其他好奇/候选 → 可选池，不进关键路径" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="40" y="130" width="370" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" value="&lt;b&gt;三种入口模式&lt;/b&gt;&lt;br&gt;• 冷启动：粗糙图/要求 → 3 候选 + 优先取证 + 未决&lt;br&gt;• 中途接入/报告倒推：已有报告/旧版/已选型 → 倒推方法与剩余任务，不重跑已关闭项&lt;br&gt;• 固定基线快通道：只核标准版本/接口/相容性/验证；新证据才重开" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="40" y="270" width="370" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="left_roles" value="&lt;b&gt;角色分离&lt;/b&gt;&lt;br&gt;检索角色/子 agent/独立工具轮次 → 查询日志、来源、原文&lt;br&gt;整合/反证者 → 证据账本、置信度&lt;br&gt;主 Agent → 定义问题、整合与裁决&lt;br&gt;独立复核 + 人工签审 → 不能以自查/代签替代" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="40" y="420" width="370" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" value="&lt;b&gt;软件环境由 agent 自主探测&lt;/b&gt;&lt;br&gt;在授权范围内只读查已装软件/版本/接口/许可/权限；必要时再接适配器&lt;br&gt;本机可回滚→本机；其他主机→授权远程通道；新装/冲突→隔离 VM/容器&lt;br&gt;不预设任何特定软件" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="40" y="570" width="370" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="b6" value="&lt;b&gt;知识库从零积累（任务驱动）&lt;/b&gt;&lt;br&gt;原始来源与证据 → 行业事实/参数/标准 → 方法与算法 → 软件/适配器 → 问题/失败案例&lt;br&gt;每条带版本/适用域/置信度/复查触发；不先建空的大百科" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="40" y="710" width="370" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="inp" value="&lt;b&gt;① 输入 / 需求来源&lt;/b&gt;&lt;br&gt;粗糙图 / 工程图 / 样件 ｜ 合同/必须达到的要求 ｜ 相似产品参数表 ｜ 标准/法规 ｜ 历史/旧版" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=9;fontSize=12;fontColor=#1b2430;fillColor=#eaf2fb;strokeColor=#bfd4e8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="110" width="710" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="task" value="&lt;b&gt;② 任务界定 · 先过研究闸&lt;/b&gt;&lt;br&gt;决定与对象/版本/工况 → 固定基线 / 可变 / 待证 → 验收判据 → 停止条件；只有未决且会影响决定的问题才深研" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=9;fontSize=12;fontColor=#1b2430;fillColor=#f1ebfa;strokeColor=#d8c9ec;" vertex="1" parent="1">
+          <mxGeometry x="450" y="205" width="710" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7a8698;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="inp" target="task">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" value="③ 自适应研究（至少 2 轮；关键项不足按需第 3 轮；检索执行与主 Agent 裁决分离）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="450" y="296" width="710" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="b9" value="&lt;b&gt;第 1 轮 · 宽搜&lt;/b&gt;&lt;br&gt;本地 → 标准/手册 → 相似产品参数表 → 算法/开源/闭源/原生插件 → 初步候选与缺口" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="450" y="328" width="226" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="b10" value="&lt;b&gt;第 2 轮 · 深挖核验&lt;/b&gt;&lt;br&gt;打开一手原文/源码/实例；核版本/单位/工况/适用域/反例；两独立来源或原件+复算" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="692" y="328" width="226" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="b11" value="&lt;b&gt;第 3 轮 · 定点补查&lt;/b&gt;&lt;br&gt;只补关键低置信度/冲突/版本变化；仍无证保留未决项与恢复条件" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="934" y="328" width="226" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="t12" value="证据账本 + 置信度(0–100) + 覆盖图 + 候选生态池 ｜ 置信度不足 → 再搜或补证" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="450" y="414" width="710" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;dashed=1;dashPattern=6 4;strokeColor=#8e9aab;strokeWidth=1.5;" edge="1" parent="1" source="task" target="b10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="back" value="&lt;b&gt;④ 从结果反推&lt;/b&gt;&lt;br&gt;结果指标 ↔ 功能/载荷/物理量 ↔ 参数/公差/接口 ↔ 验证判据/交付物" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=9;fontSize=12;fontColor=#1b2430;fillColor=#eef3fb;strokeColor=#c4d2e6;" vertex="1" parent="1">
+          <mxGeometry x="450" y="462" width="345" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="compare" value="&lt;b&gt;⑤ 方案比选（≥3）&lt;/b&gt;&lt;br&gt;≥3 个原理不同方案（含补证/保持未决退路）→ 评分 → 1 个 PRIMARY + 未选理由 + 翻盘证据" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=9;fontSize=12;fontColor=#1b2430;fillColor=#eef3fb;strokeColor=#c4d2e6;" vertex="1" parent="1">
+          <mxGeometry x="815" y="462" width="345" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7a8698;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="back" target="compare">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;dashed=1;dashPattern=6 4;strokeColor=#8e9aab;strokeWidth=1.5;" edge="1" parent="1" source="b10" target="back">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ssot" value="&lt;b&gt;⑥ 单一事实源（对象图）&lt;/b&gt;&lt;br&gt;Product/规格 · Configuration · Parameter · Rule · PartRevision · AssemblyOccurrence&lt;br&gt;DrawingLink · BOMRow · ProcessInspectionLink · Issue · DrawingTemplate · Evidence&lt;br&gt;改一处 → 沿依赖传播 → 旧对象 STALE → 只重开受影响项；数据根由 --root 显式指定" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=9;fontSize=12;fontColor=#1b2430;fillColor=#eef3fb;strokeColor=#c4d2e6;" vertex="1" parent="1">
+          <mxGeometry x="450" y="576" width="710" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;dashed=1;dashPattern=6 4;strokeColor=#8e9aab;strokeWidth=1.5;" edge="1" parent="1" source="back" target="ssot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t17" value="⑦ 执行适配器（能力接口统一，软件可替换；核心不调用任何 CAD/EDA 专有 API）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="450" y="698" width="710" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="b18" value="&lt;b&gt;ModelPort&lt;/b&gt;&lt;br&gt;建模/参数重建" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=5;fontSize=11;fontColor=#1b2430;fillColor=#fff5dd;strokeColor=#ecd8a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="450" y="728" width="113" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="b19" value="&lt;b&gt;DrawingPort&lt;/b&gt;&lt;br&gt;出图/模板" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=5;fontSize=11;fontColor=#1b2430;fillColor=#fff5dd;strokeColor=#ecd8a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="569" y="728" width="113" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="b20" value="&lt;b&gt;AnalysisPort&lt;/b&gt;&lt;br&gt;CFD/FEA/EDA" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=5;fontSize=11;fontColor=#1b2430;fillColor=#fff5dd;strokeColor=#ecd8a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="688" y="728" width="113" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="b21" value="&lt;b&gt;BomPort&lt;/b&gt;&lt;br&gt;BOM/PDM/PLM" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=5;fontSize=11;fontColor=#1b2430;fillColor=#fff5dd;strokeColor=#ecd8a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="807" y="728" width="113" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="b22" value="&lt;b&gt;KnowledgePort&lt;/b&gt;&lt;br&gt;标准/检索/OCR" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=5;fontSize=11;fontColor=#1b2430;fillColor=#fff5dd;strokeColor=#ecd8a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="926" y="728" width="113" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="b23" value="&lt;b&gt;ReviewPort&lt;/b&gt;&lt;br&gt;冻结/审图/签审" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacing=5;fontSize=11;fontColor=#1b2430;fillColor=#fff5dd;strokeColor=#ecd8a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1045" y="728" width="113" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="gate" value="&lt;b&gt;⑧ 验证、冻结与人工放行&lt;/b&gt;&lt;br&gt;规则/尺寸/干涉/引用/SHA/BOM闭合 → 冻结 → 独立评审 → 人工签审发布&lt;br&gt;未决 = 显式保留；Agent 不代签、不自动批准；最高自动化到 READY_FOR_HUMAN_SIGNOFF" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=9;fontSize=12;fontColor=#1b2430;fillColor=#fdecec;strokeColor=#ecc0c0;" vertex="1" parent="1">
+          <mxGeometry x="450" y="825" width="710" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7a8698;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ssot" target="gate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t25" value="横向支撑：证据版本与置信度 ｜ 权限/许可/审计 ｜ 方法与技能库（engineering-research） ｜ 变更影响/STALE" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="450" y="930" width="710" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="t26" value="置信度、复用、边界" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="96" width="360" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="right_conf" value="&lt;b&gt;置信度（0–100，证据充分性 ≠ 正确率/验收）&lt;/b&gt;&lt;br&gt;0–29 无依据：不得决策&lt;br&gt;30–59 目录/单源：只作线索&lt;br&gt;60–74 一手/初交叉：探索、取证&lt;br&gt;75–89 受控原文或两源/原件+复算：设计候选&lt;br&gt;90–100 同版原件+复算/试验/独立复核：冻结/审签输入&lt;br&gt;默认门槛：探索 60 / 设计 75 / 安全放行另需实测+签审" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="130" width="360" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="b27" value="&lt;b&gt;现成方案与知识复用&lt;/b&gt;&lt;br&gt;每次至少 2 轮、3 案、1 首选、写明翻盘证据&lt;br&gt;开源/闭源/商业/原生插件/模型库都进候选；不因许可先排除&lt;br&gt;官网/仓库存在 ≠ 能力验证；同口径小场景实测后才采用&lt;br&gt;证据不足 → 再搜或保留未决" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fffdf5;strokeColor=#c8ba98;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="320" width="360" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="b28" value="&lt;b&gt;通用红线（不绑定项目状态）&lt;/b&gt;&lt;br&gt;未决项不自动传值、不代签&lt;br&gt;演示/研究/阶段种子不自动成为产品放行&lt;br&gt;不把未知写成确定值，不擅自改正式状态&lt;br&gt;项目当前状态见项目台账，不写进通用规则" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fdecec;strokeColor=#ecc0c0;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="472" width="360" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="b29" value="&lt;b&gt;新任务 → 任务级数据底座&lt;/b&gt;&lt;br&gt;先过研究闸与边界卡 → 盘点已有知识 → 缺什么就建任务级数据包：来源卡/版本/工况/置信度/覆盖缺口/搜索日志&lt;br&gt;验证后经控制步骤晋升共享知识；不静默重写正式数据库&lt;br&gt;当前实现：schema+校验器+技能契约；后台自动迁移服务未实现" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fff5db;strokeColor=#ead297;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="602" width="360" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="b30" value="&lt;b&gt;阶段（通用）&lt;/b&gt;&lt;br&gt;1 参考闭环可复现&lt;br&gt;2 抽底座并以第二规格/零件族/状态 + 最小第二软件适配器冒烟验证复用&lt;br&gt;3 底座稳定后再产品化" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#eef3fb;strokeColor=#c4d2e6;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="767" width="360" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="t31" value="依据：framework/docs/rd-foundation/architecture.md ｜ 执行：framework/foundation ｜ 研究：.agents/skills/engineering-research ｜ 本图不含任何项目当前状态" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1000" width="1520" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="e32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;dashed=1;dashPattern=6 4;strokeColor=#8e9aab;strokeWidth=1.5;" edge="1" parent="1" source="left_task" target="task">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;dashed=1;dashPattern=6 4;strokeColor=#8e9aab;strokeWidth=1.5;" edge="1" parent="1" source="left_roles" target="b10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;dashed=1;dashPattern=6 4;strokeColor=#8e9aab;strokeWidth=1.5;" edge="1" parent="1" source="right_conf" target="b10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="stage2" name="02 阶段2底座与新任务数据流">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" value="阶段 2 最小底座 · 新任务数据流" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="通用 schema + 4 个只读校验器 + 合成夹具测试；领域种子/原始证据在受控数据根，不在公共仓库" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="40" y="58" width="1400" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" value="&lt;b&gt;1 · 新任务入口&lt;/b&gt;&lt;br&gt;用户要求/交付文件/工作区&lt;br&gt;→ 研究闸&lt;br&gt;→ TaskOrigin + DecisionBoundary&lt;br&gt;→ 盘点已有知识与资产" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#f1ebfa;strokeColor=#d8c9ec;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="350" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" value="&lt;b&gt;2 · 任务级数据底座（缺则建）&lt;/b&gt;&lt;br&gt;在受控数据根建立：术语/单位、来源卡（版本/SHA/工况/置信度）、临时参数字段/schema、覆盖与缺口、搜索日志&lt;br&gt;标为 provisional，不冒充正式库" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="420" y="110" width="380" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" value="&lt;b&gt;3 · 检索与三案&lt;/b&gt;&lt;br&gt;至少 2 轮检索（宽搜→深挖；按需第 3 轮）&lt;br&gt;≥3 个原理不同方案 → 1 个 PRIMARY&lt;br&gt;低置信 → 再搜或保留未决" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="830" y="110" width="350" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="b6" value="&lt;b&gt;4 · 受控晋升&lt;/b&gt;&lt;br&gt;已验证的数据/schema/方法经人工/控制步骤进入共享知识&lt;br&gt;不静默重写正式数据库，不改产品状态&lt;br&gt;候选/失败记录保留" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e3f2ec;strokeColor=#bfe0cf;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="110" width="350" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7a8698;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b3" target="b4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7a8698;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b4" target="b5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7a8698;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b5" target="b6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" value="仓库内可执行底座（framework/foundation）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1b2430;" vertex="1" parent="1">
+          <mxGeometry x="40" y="285" width="1000" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="b11" value="&lt;b&gt;schema/foundation-graph.schema.json&lt;/b&gt;&lt;br&gt;12 类节点：Product · Configuration · PartRevision · Parameter · Rule · Evidence&lt;br&gt;AssemblyOccurrence · DrawingLink · BOMRow · ProcessInspectionLink · Issue · DrawingTemplate&lt;br&gt;结构校验 + Python 验证器（拒绝未知字段）" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#eef3fb;strokeColor=#c4d2e6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="320" width="740" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="b12" value="&lt;b&gt;tests/test_foundation.py（自包含合成夹具）&lt;/b&gt;&lt;br&gt;11 项：有效图、双规格改参隔离、证据 SHA、BOM 数量/质量、HOLD 传值、重复参数/ID、未知字段、模板 SHA、同名不同 SHA&lt;br&gt;不依赖 outputs/CAD 文件，可直接在 CI 运行" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e3f2ec;strokeColor=#bfe0cf;" vertex="1" parent="1">
+          <mxGeometry x="820" y="320" width="740" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="b13" value="&lt;b&gt;validate_identity.py&lt;/b&gt;&lt;br&gt;证据路径/root + SHA；引用；同名不同 SHA" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="40" y="460" width="350" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="b14" value="&lt;b&gt;validate_configuration.py&lt;/b&gt;&lt;br&gt;实例/BOM 数量/单位/材料/质量口径" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="420" y="460" width="350" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="b15" value="&lt;b&gt;validate_semantics.py&lt;/b&gt;&lt;br&gt;参数 uses/状态/HOLD；Rule/Template 置信度" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="800" y="460" width="350" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="b16" value="&lt;b&gt;validate_change.py&lt;/b&gt;&lt;br&gt;改参/改件依赖传播；只读报告，不传值" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#e7f5f3;strokeColor=#b8ded9;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="460" width="350" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="b17" value="&lt;b&gt;领域种子 / 证据边界（控制）&lt;/b&gt;&lt;br&gt;• 受控数据根：graph.json + 实物/原生证据路径与 SHA&lt;br&gt;• 运行：validate_all.py graph.json --root /data/path&lt;br&gt;• 研究种子保持 NO_TRANSFER；材料/质量/产品族未知保持可见&lt;br&gt;• 公共仓只提交 schema、校验器、合成夹具与通用文档；不提交 CAD/客户资料" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fff5db;strokeColor=#ead297;" vertex="1" parent="1">
+          <mxGeometry x="40" y="590" width="740" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="b18" value="&lt;b&gt;当前边界（不冒充完成）&lt;/b&gt;&lt;br&gt;• 尚无后台服务自动迁移/重建正式数据库&lt;br&gt;• 尚无特定 CAD/CAE/EDA 适配器实现；适配器是接口设计，实际环境探测后再测&lt;br&gt;• standards 数据库的 confidence 批量回填尚未实现&lt;br&gt;• 项目状态/审图/签核不写进通用架构文档" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fontSize=11;fontColor=#1b2430;fillColor=#fdecec;strokeColor=#ecc0c0;" vertex="1" parent="1">
+          <mxGeometry x="820" y="590" width="740" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="t19" value="下一步（真实任务触发）：边界卡 → 任务级 provisional 数据包 → 校验/测试 → 受控晋升；不自动改正式数据库。" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=13;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="40" y="785" width="1520" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="t20" value="相关文件：framework/docs/rd-foundation/README.md · framework/docs/rd-foundation/architecture.md · framework/foundation/README.md · .agents/skills/engineering-research/SKILL.md" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontColor=#586273;" vertex="1" parent="1">
+          <mxGeometry x="40" y="835" width="1520" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
