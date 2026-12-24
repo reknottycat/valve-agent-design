@@ -52,8 +52,23 @@ The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
 - `validate_change.py`: read-only dependency and change-impact paths. It can
   simulate a parameter value change in memory and write an affected-object TSV;
   it never writes a value into a product or source file.
-- `validate_all.py`: runs structure, identity, configuration and semantics.
-  Exit `0` = no validation errors, `1` = validation errors, `2` = input error.
+- `validate_all.py`: dispatches by the top-level envelope, then runs structure,
+  identity, configuration and semantics for `rd-foundation/0.1`. Legacy
+  `configuration-graph/v1` (`version: 1`) is reported as `NOT_APPLICABLE`
+  (outside `SUPPORTED_SCHEMA` scope) and is not rewritten, migrated or
+  validated as `rd-foundation/0.1`; its report shows the envelope revision and
+  node count only, without aggregating unvalidated node contents. The v1
+  revision must satisfy the v1 text rule (no edge whitespace or control
+  characters). Missing, conflicting or unknown envelopes fail closed with
+  `UNSUPPORTED_SCHEMA_VERSION`. `--out` must not alias the input file
+  (including relative paths, symlinks and hard links). The check is repeated
+  after the report parent directory exists, and an existing report is opened
+  without truncation so its device/inode can be compared with the input before
+  writing. A collision or unverifiable target is an input error (exit `2`,
+  empty stdout, input untouched). Exit `0` = rd-foundation validation passed,
+  or a recognised v1 graph was explicitly reported `NOT_APPLICABLE`; `1` =
+  validation/envelope errors; `2` = input error. Check `RESULT` and
+  `APPLICABILITY`, not only the exit code, when validation is required.
 - `workflow/task_ledger.py`: append-only task/iteration/run/blocker events,
   deterministic task breakdown, current-vs-history iterations, project and flow
   projections (`framework/foundation/tests/test_workflow_ledger.py`).
@@ -63,7 +78,7 @@ The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
 - `routing/model_router.py`: role/tier selection, escalation and human-only
   approval boundary; no provider calls or stored credentials.
 
-The self-contained test suite currently has 25 synthetic tests and runs without
+The self-contained test suite currently has 49 synthetic tests and runs without
 any CAD, network or domain data.
 
 ## Run
