@@ -150,6 +150,13 @@ before building. License is recorded, not used as a blanket exclusion; a
 website/repository existing is not evidence of capability—validate on a small
 same-condition case.
 
+Stage-2 implements task-driven accumulation with a controlled promotion gate:
+task-scoped `knowledge-delta` records carry provenance, scope, confidence and
+recheck triggers; an append-only promotion ledger accepts only validated items
+after independent or human review, keeps superseded versions, blocks conflicts
+and exports a versioned shared snapshot. See
+[Knowledge increment and controlled promotion](knowledge-promotion.md).
+
 ## 7. Core objects and adapters
 
 The single-source object graph has 12 kinds:
@@ -219,16 +226,20 @@ substantial change):
    promotion/review step. The agent does not silently recreate or overwrite a
    formal database or product state.
 
-Current implementation level: this repository supplies the schema/validators
-and the research skill contract. A background service that automatically
-migrates and republishes a database on every new task is not implemented; the
-task-scoped data pack is created by the agent under the controlled workflow and
-promoted only after review.
+Current implementation level: this repository supplies the schema/validators,
+the research skill contract, and a task-scoped knowledge-delta plus append-only
+controlled promotion ledger. Promotion is explicit (`validate -> propose ->
+independent/human review -> apply`) and writes only a versioned snapshot under
+a controlled data root. A background service that automatically migrates and
+republishes a database on every new task is not implemented; the task-scoped
+data pack is created by the agent under the controlled workflow and promoted
+only after review.
 
 ## 10. Related files
 
 - [Stage-2 minimal work package](stage2-foundation.md)
 - [Task/iteration event ledger](task-iteration-ledger.md)
+- [Knowledge increment and controlled promotion](knowledge-promotion.md)
 - [Environment capabilities and MCP registry](environment-capabilities.md)
 - [Model routing](model-routing.md)
 - [Editable Draw.io overview](architecture.drawio)

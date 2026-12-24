@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RD Foundation Knowledge Delta v0.1",
+  "description": "Task-scoped candidate knowledge. No promotion or approval is implied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "delta_id",
+    "project_id",
+    "iteration_id",
+    "source_task",
+    "source_run",
+    "created_at",
+    "usage",
+    "items"
+  ],
+  "properties": {
+    "schema": {"const": "rd-foundation-knowledge-delta/0.1"},
+    "delta_id": {"type": "string", "pattern": "^KD-[A-Z0-9][A-Z0-9._-]{2,}$"},
+    "project_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{1,7}$"},
+    "iteration_id": {"type": "string", "pattern": "^IT-[A-Z][A-Z0-9]{1,7}-[0-9]{8}-[0-9]{2,}$"},
+    "source_task": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{1,7}-E[0-3]-[A-Z]{2,8}-[0-9]{3}$"},
+    "source_run": {"type": "string", "pattern": "^.+?#R[1-9][0-9]*$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "usage": {"type": "string", "minLength": 1},
+    "test_only": {"type": "boolean"},
+    "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/item"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "source_type",
+        "locator",
+        "version",
+        "evidence_path",
+        "sha256",
+        "retrieved_at"
+      ],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/text"},
+        "source_type": {
+          "enum": [
+            "LOCAL_ORIGINAL",
+            "OFFICIAL_TEXT",
+            "OFFICIAL_CATALOG",
+            "VENDOR_MANUAL",
+            "PUBLIC_REPO",
+            "SECONDARY",
+            "TEST_MEASUREMENT",
+            "INTERNAL_VERIFIED",
+            "SYNTHETIC_TEST"
+          ]
+        },
+        "locator": {"$ref": "#/$defs/text"},
+        "version": {"$ref": "#/$defs/text"},
+        "evidence_path": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\u0000).+$"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "retrieved_at": {"type": "string", "format": "date"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "canonical_key",
+        "layer",
+        "claim",
+        "scope",
+        "sources",
+        "search_rounds",
+        "confidence",
+        "confidence_basis",
+        "evidence_status",
+        "authority",
+        "recheck_trigger",
+        "last_checked",
+        "proposed_action"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^KN-[A-Z0-9][A-Z0-9._-]{1,}$"},
+        "canonical_key": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z0-9][a-z0-9_-]*)+$"},
+        "layer": {"enum": ["SOURCE", "FACT", "METHOD", "ADAPTER", "FAILURE"]},
+        "claim": {"$ref": "#/$defs/text"},
+        "scope": {"$ref": "#/$defs/text"},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+        "search_rounds": {"type": "integer", "minimum": 2},
+        "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+        "confidence_basis": {"$ref": "#/$defs/text"},
+        "evidence_status": {"enum": ["VERIFIED", "CANDIDATE", "HOLD", "CONFLICT", "STALE"]},
+        "authority": {"enum": ["STUDY", "INTERNAL", "STANDARD", "CONTRACT"]},
+        "recheck_trigger": {"$ref": "#/$defs/text"},
+        "last_checked": {"type": "string", "format": "date"},
+        "recheck_after": {"type": "string", "format": "date"},
+        "proposed_action": {"enum": ["ADD", "SUPERSEDE"]}
+      }
+    }
+  }
+}

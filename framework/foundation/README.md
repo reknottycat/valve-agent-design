@@ -1,16 +1,19 @@
 # RD Foundation Graph · Stage-2 minimal slice
 
 Generic, software-agnostic foundation for the R&D workflow. It defines a typed
-object graph, four read-only validators and synthetic regression tests. It does
-not contain product CAD data, proprietary evidence, approvals or release
-authority.
+object graph, four read-only validators, a controlled knowledge-promotion
+ledger and synthetic regression tests. It does not contain product CAD data,
+proprietary evidence, approvals or release authority.
 
 ## What is in this directory
 
 ```text
 framework/foundation/
 ├── README.md
-├── schema/foundation-graph.schema.json
+├── schema/
+│   ├── foundation-graph.schema.json
+│   ├── knowledge-delta.schema.json
+│   └── knowledge-store.schema.json
 ├── tools/
 │   ├── foundation_schema.py
 │   ├── validate_identity.py
@@ -27,11 +30,17 @@ framework/foundation/
 ├── routing/
 │   ├── model_router.py
 │   └── model_policy.json
+├── knowledge/
+│   ├── knowledge_schema.py
+│   ├── validate_delta.py
+│   ├── promotion.py
+│   └── promotion_policy.json
 └── tests/
     ├── test_foundation.py
     ├── test_workflow_ledger.py
     ├── test_env_registry.py
-    └── test_model_routing.py
+    ├── test_model_routing.py
+    └── test_knowledge_promotion.py
 ```
 
 The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
@@ -77,8 +86,18 @@ The schema has 12 node kinds: `Product`, `Configuration`, `PartRevision`,
   no automatic install or Codex config edits.
 - `routing/model_router.py`: role/tier selection, escalation and human-only
   approval boundary; no provider calls or stored credentials.
+- `knowledge/validate_delta.py`: validates a task-scoped knowledge delta,
+  evidence paths/SHA-256, search rounds, confidence basis and promotion policy.
+- `knowledge/promotion.py`: append-only proposal/review/apply ledger for
+  versioned knowledge snapshots; blocks conflicts, unapproved changes, stale
+  proposals, unreviewed items, policy weakening/drift and unlabelled or mixed
+  synthetic data. Each proposal records its policy hash, review/apply recompute
+  requirements under the stricter of pinned and current policy while historical
+  ledgers stay readable when the baseline tightens, and read-decide-append runs
+  under a SQLite write lock with unique event guards. See
+  `framework/docs/rd-foundation/knowledge-promotion.md`.
 
-The self-contained test suite currently has 49 synthetic tests and runs without
+The self-contained test suite currently has 68 synthetic tests and runs without
 any CAD, network or domain data.
 
 ## Run
@@ -90,15 +109,19 @@ python3 -IB -m unittest discover -s framework/foundation/tests -v
 python3 -IB framework/foundation/tools/validate_all.py /path/to/graph.json --root /path/to/evidence/root
 python3 -IB framework/foundation/tools/validate_change.py /path/to/graph.json \
   --param-change ID=VALUE --out /tmp/impact.tsv
+python3 -IB framework/foundation/knowledge/validate_delta.py /path/to/delta.json \
+  --root /path/to/evidence/root
+python3 -IB framework/foundation/knowledge/promotion.py --db /path/to/promotion.sqlite init
 ```
 
 `--root` is the directory against which all `Evidence.path` values are resolved.
 It defaults to the current directory; pass it explicitly in CI and scripts.
 
-Task ledger and environment live databases should also be placed under a
-controlled data root, not committed here. See
+Task ledger, promotion ledger, environment and knowledge-store live databases
+should also be placed under a controlled data root, not committed here. See
 `framework/docs/rd-foundation/task-iteration-ledger.md` and
-`framework/docs/rd-foundation/environment-capabilities.md`.
+`framework/docs/rd-foundation/environment-capabilities.md` and
+`framework/docs/rd-foundation/knowledge-promotion.md`.
 
 ## Data roots and repository boundary
 
@@ -113,9 +136,11 @@ That separation is deliberate:
 - a seed is always validated against an explicit `--root`, not an assumed
   checkout depth.
 
-The current generic schema does not migrate or overwrite a formal knowledge
-database. It records confidence on decisions, rules and templates; mapping
-confidence into a separate standards database is a later integration step.
+The current generic schema does not automatically migrate or overwrite a
+formal knowledge database. Knowledge promotion is an explicit append-only
+ledger with review/apply gates and versioned exports; mapping a promoted
+snapshot into a separate standards or product database remains a controlled
+integration step.
 
 ## New task behaviour
 
@@ -130,12 +155,13 @@ When a new task arrives, the `engineering-research` skill is the required entry:
 3. Use that pack for at least three candidate routes and a single primary
    decision; low confidence triggers another search or an explicit unresolved
    item.
-4. Promote validated data/schemas to shared knowledge only through a controlled
-   review step; do not silently rewrite the shared database or product state.
+4. Write a task-scoped `knowledge-delta.json`, validate it, propose it, obtain
+   independent/human review and apply it into the versioned promotion snapshot;
+   do not silently rewrite the shared database or product state.
 
 The skill and validators make this contract visible and checkable. A background
-orchestrator that automatically creates/migrates a new database for every task
-is not implemented in this slice.
+orchestrator that automatically extracts deltas, creates proposals or migrates
+a database for every task is not implemented in this slice.
 
 See [foundation architecture](../docs/rd-foundation/architecture.md) and the
 [engineering research skill](../../.agents/skills/engineering-research/SKILL.md).

@@ -67,6 +67,8 @@ python3 -I scripts/check_options.py <研究目录>/research-options.tsv
 
 把验证过的来源、方法、软件探测结果、反例和覆盖缺口回写知识库/方法库，至少带：`claim`、`scope`（对象/版本/工况/单位）、`sources`、`source_type`、`search_rounds`、`confidence`、`confidence_basis`、`evidence_status`、`last_checked`、`recheck_trigger`。任务驱动积累，不先建空的大百科；未验证内容只作候选。
 
+需要进入共享知识快照时，转 `knowledge-base-builder` 的知识增量与受控晋升流程：先写任务级 `knowledge-delta.json`，运行 `validate_delta.py`，再 `promotion.py propose` → 独立/人工 `review` → `apply`；HOLD、冲突、未核、低置信度和未许可的合成数据不得晋升，不直接写正式库。
+
 ## 7. 与现有技能衔接
 
 - 标准、公式、材料数据与条款核验：`standards-kb-builder`、仓库 `standards-kb` 与 `param_query.py`。

@@ -1,0 +1,15 @@
+{
+  "schema": "rd-foundation-promotion-policy/0.1",
+  "description": "Generic controlled-promotion thresholds. Domain workflows may raise but not silently lower them.",
+  "min_confidence_by_authority": {
+    "STUDY": 60,
+    "INTERNAL": 75,
+    "STANDARD": 90,
+    "CONTRACT": 90
+  },
+  "human_approver_authorities": ["STANDARD", "CONTRACT"],
+  "require_independent_review": true,
+  "require_evidence_status": "VERIFIED",
+  "min_search_rounds": 2,
+  "synthetic_requires_flag": true
+}
