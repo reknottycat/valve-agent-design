@@ -210,6 +210,11 @@ def audit(folder, revision=None, *, root=None, previous=None, changed=(), out=No
     seeds = set(changed) | {key for code, key, _ in issues if code in drift}
     seeds.update(n["id"] for n in graph["nodes"] if n["status"] == "STALE")
     stale = config_impact.impact((old or graph)["nodes"], graph["nodes"], seeds)
+    current = {n["id"] for n in graph["nodes"]}
+    blocked = {key: path for key, path in blocked.items() if key in current}
+    for key, path in stale.items():
+        if key in current:
+            blocked.setdefault(key, path)
     if out:
         _report(out, graph, issues, stale, blocked, pins)
     print("CONFIGURATION_CHECK", graph["revision"], "OBJECTS", len(graph["nodes"]),
