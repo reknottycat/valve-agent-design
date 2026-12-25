@@ -27,6 +27,7 @@
 | `teams/README.md` | Ensemble 字段隐喻、无法表达约束及通用协定补足方式、公开仓库落点建议 |
 | `validation-output.log` | `selfcheck.py` 的实际运行日志（相对路径与固定结果，不含绝对路径） |
 | `SHA256SUMS` | 本目录文件的 SHA-256 清单（不包含 `SHA256SUMS` 自身） |
+| `examples/registry.json` | 派单去重登记表示例（JSON/JSONL 格式，用于 `--registry` 参数） |
 
 ## 快速校验
 
@@ -52,6 +53,14 @@ python3 -B validate.py --kind handoff --q-map examples/q-map.fixture.tsv example
 
 预期：第一条退出 0，第二条退出 1 并给出 `Q_REF_NOT_MAPPED`。
 
+可选派单去重检查（需要登记表）：
+
+```sh
+python3 -B validate.py --kind handoff --registry examples/registry.json examples/valid/handoff.valid.json
+```
+
+登记表中存在相同 ID 或活动键（from_role/to_role/work_package/parent_item）时退出 1 并给出 `DUPLICATE_HANDOFF_ID` 或 `DUPLICATE_DISPATCH`。不传 `--registry` 时维持离线校验语义。
+
 旧散文只读兼容：
 
 ```sh
@@ -74,9 +83,11 @@ python3 -B validate.py --kind handoff --strict-legacy examples/valid/legacy-pros
 
 - 新记录写入 `schema_version: "1.0"` 与 `contract_type`；旧 Markdown/文本或缺少 `schema_version` 的旧 JSON 默认只读识别，不阻断读取。
 - 旧记录不做批量迁移，不补字段、不改历史散文、不修改引用到的旧文件。
+- `contract_type` 支持 `pr_gate`（新规范）与 `review_decision`（旧别名）；读入时旧名自动归一化为 `pr_gate`，输出始终为 `pr_gate`。
 - 校验器只核对控制面字段、角色权限、迁移图与 PR 合并前置条件；不证明工程计算、图纸、模型或技术结论正确，也不替代独立复核、工程签审或产品放行。
 - 校验器核对输入/产物的 SHA-256 字段格式与非空；不自动读取或重算被引用文件本体。需要时由执行方在自检脚本或独立复核中实算摘要。
 - `--q-map` 为可选控制面检查：确认 `work_package` 与 `q_refs` 在给定桥接表中存在；不修改桥接表。
+- `--registry` 为可选派单去重：读取登记表（JSON/JSONL 或目录），检测 `handoff_id` 重复或活动 dispatch 键碰撞。不传时无跨记录保证。
 
 ## 契约要点
 
@@ -89,7 +100,7 @@ python3 -B validate.py --kind handoff --strict-legacy examples/valid/legacy-pros
 - 只有研发管家、主线或议题分诊可发出交接；议题分诊只能交研发管家，主线只交回研发管家，研发管家不得指派事件驱动的议题分诊。
 - `authority.allowed_actions` 与 `forbidden` 不得矛盾；`SELF_REVIEW`、`UNVERIFIED_RETRY`、`RELEASE_SIGNOFF`、`MODEL_OR_DRAWING_WITHOUT_MAINLINE` 必须始终列为禁止。
 - 合并动作只可用于 PR 评审；产品台账写入只可用于主线；建模/出图动作只可授予主线；对外发送、付费、删除、改写历史、改运行配置、改 issue/PR 等需要明确 `owner_approval_ref`。
-- 重复 `handoff_id` 可由接入方登记表配合拦截；本校验器先校验单条记录，不维护跨文件台账。
+- 重复 `handoff_id` 或活动 dispatch 键（from_role/to_role/work_package/parent_item）可由 `--registry` 登记表配合拦截；本校验器先校验单条记录，不维护跨文件台账。
 
 ### `receipt`
 
