@@ -358,6 +358,52 @@ class ConfigGraphEntryTests(unittest.TestCase):
         (case / "configuration.pin").write_text(current, encoding="utf-8")
         config_graph.recheck(case)
 
+    def test_previous_removed_node_not_blocked_but_impact_historical(self):
+        self.graph["nodes"].append(dict(
+            id="balance", kind="Issue", config="rotor", status="HOLD",
+            evidence=["register"], depends=[], affected=["span"], owner="design",
+            disposition="verify span", reopen="new tip reading"))
+        previous_graph = deepcopy(self.graph)
+        legacy = deepcopy(self.nodes["hub-view"])
+        legacy.update(id="hub-legacy-view", view="legacy")
+        previous_graph["nodes"].append(legacy)
+        previous = self.work / "previous.json"
+        previous.write_text(json.dumps(previous_graph, ensure_ascii=False), encoding="utf-8")
+
+        data = b"corrected hub page"
+        (self.root / "hub.pdf").write_bytes(data)
+        self.nodes["hub-pdf"]["sha256"] = sha256(data).hexdigest()
+        self.write_graph()
+        self.freeze_plan()
+
+        out = self.work / "report"
+        run = subprocess.run(
+            [sys.executable, "-IB", TOOLS / "engineering_workflow.py", "config-check",
+             self.root, "--revision", "FAN-B", "--previous", previous, "--out", out],
+            cwd=self.work, capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+
+        def rows(name):
+            with (out / name).open(encoding="utf-8-sig", newline="") as stream:
+                return list(csv.DictReader(stream, delimiter="\t"))
+
+        status = {row["id"]: row["effective"] for row in rows("status.tsv")}
+        blocked = {row["id"]: row for row in rows("blocked.tsv")}
+        impacted = {row["id"]: row for row in rows("impact.tsv")}
+        expected = {
+            "balance": "BLOCKED",
+            "span": "BLOCKED",
+            "hub-pdf": "STALE",
+            "hub-view": "STALE",
+            "blade-view": "STALE",
+            "blade-check": "STALE",
+        }
+        self.assertEqual({key: status[key] for key in expected}, expected)
+        self.assertNotIn("hub-legacy-view", blocked)
+        self.assertEqual(impacted["hub-legacy-view"]["present"], "0")
+        self.assertEqual(set(blocked), {key for key, value in status.items()
+                                       if value in {"BLOCKED", "STALE"}})
+
 
 if __name__ == "__main__":
     unittest.main()
