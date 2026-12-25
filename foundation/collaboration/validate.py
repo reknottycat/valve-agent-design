@@ -6,7 +6,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
+import stat
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -80,6 +82,9 @@ ALWAYS_FORBIDDEN = {
     "RELEASE_SIGNOFF",
     "MODEL_OR_DRAWING_WITHOUT_MAINLINE",
 }
+
+REGISTRY_SUFFIXES = (".json", ".jsonl", ".ndjson")
+JSONL_SUFFIXES = (".jsonl", ".ndjson")
 
 READ_ONLY_ALLOWED = {
     "READ_REPO",
@@ -384,12 +389,33 @@ def load_q_map(path: Path) -> tuple[set[str], set[tuple[str, str]], set[tuple[st
     return work_packages, parents, subitems
 
 
+def collect_registry_paths(directory: Path) -> list[Path]:
+    """List registry files and report directory enumeration failures."""
+    try:
+        with os.scandir(directory) as entries:
+            names = []
+            for entry in entries:
+                if not entry.name.endswith(REGISTRY_SUFFIXES):
+                    continue
+                try:
+                    mode = entry.stat().st_mode
+                except OSError as exc:
+                    raise SchemaLoadError(f"cannot stat registry entry {entry.path}: {exc}") from exc
+                if stat.S_ISREG(mode):
+                    names.append(entry.name)
+    except OSError as exc:
+        raise SchemaLoadError(f"cannot read registry directory {directory}: {exc}") from exc
+    return [directory / name for name in sorted(names)]
+
+
 def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple[set[str], set[tuple[str, str, str, str]]]:
     """Load handoff registry (IDs and active dispatch keys).
 
     Args:
         path: Path to registry file or directory
-        require_success: If True, raise SchemaLoadError on any error; otherwise skip unreadable files
+        require_success: If True, raise SchemaLoadError on any error; otherwise skip unreadable files.
+            Directory enumeration failures always raise, because an unreadable
+            directory cannot be told apart from an empty one.
 
     Returns:
         tuple of (handoff_ids_set, active_dispatch_keys_set)
@@ -406,8 +432,7 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
     if path.is_file():
         paths_to_process.append(path)
     elif path.is_dir():
-        for ext in ("*.json", "*.jsonl"):
-            paths_to_process.extend(path.glob(ext))
+        paths_to_process.extend(collect_registry_paths(path))
 
     def validate_registry_item(item: Any, source_path: Path) -> None:
         """Validate a single registry item has correct types."""
@@ -427,6 +452,12 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
 
         # Collect active dispatch keys
         status = item.get("status", "")
+        if not isinstance(status, str):
+            if require_success:
+                raise SchemaLoadError(
+                    f"invalid status in {source_path}: expected string, got {type(status).__name__}"
+                )
+            return
         if (
             isinstance(item.get("from_role"), str)
             and isinstance(item.get("to_role"), str)
@@ -447,7 +478,7 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
             content = reg_path.read_text(encoding="utf-8").strip()
             if not content:
                 continue
-            if reg_path.suffix.lower() == ".jsonl":
+            if reg_path.suffix.lower() in JSONL_SUFFIXES:
                 # JSONL: one JSON object per line
                 for line in content.splitlines():
                     if line.strip():
@@ -492,6 +523,10 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
         except OSError as e:
             if require_success:
                 raise SchemaLoadError(f"cannot read {reg_path}: {e}")
+            continue
+        except UnicodeDecodeError as e:
+            if require_success:
+                raise SchemaLoadError(f"cannot decode {reg_path} as UTF-8: {e}")
             continue
 
     return all_ids, active_keys

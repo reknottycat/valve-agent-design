@@ -1,0 +1,20 @@
+[
+  {
+    "handoff_id": "H-20261225-001",
+    "from_role": "research_manager",
+    "to_role": "general_architecture",
+    "work_package": "WP-P1-CONTRACT",
+    "parent_item": "ITEM-EXAMPLE-01",
+    "status": [
+      "OPEN"
+    ]
+  },
+  {
+    "handoff_id": "H-20261225-002",
+    "from_role": "research_manager",
+    "to_role": "mainline",
+    "work_package": "WP-P1-TEST",
+    "parent_item": "ITEM-EXAMPLE-02",
+    "status": "CLOSED"
+  }
+]
