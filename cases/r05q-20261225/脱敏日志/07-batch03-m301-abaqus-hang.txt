@@ -1,0 +1,71 @@
+PID 39796 BIRTH 1798098980628000
+GUARD guard04_f85ee701a.py f85ee701ae4e97ccaa9054180e84ca139ea84e1669f612ae62440e76aab5eff6 Budget(available_mb=2048, commit_free_mb=2048, threads=768, handles=16000, gui_count=7000, retained_threads=192, retained_handles=3000, retained_mb=2048, retained_gui=1200, next_threads=32)
+RESOURCE BEFORE Resources(pid=39796, birth=1798098980628000, desktop=1, available_mb=25226, commit_free_mb=27492, private_mb=2768, resident_mb=752, threads=152, handles=3452, gdi=3383, user=1900)
+IDLE_MS 674484
+PRE_DOCS [["Heat639337247451538229.SLDPRT", false, true, ".SLDPRT"]]
+PRE_HASH 6dd7f0cfb46109e8216a34de58a04eeb4cdc4a46899600271a21928d77f31105
+COSMOS 891107
+SIM_INIT 0.008648700080811977
+UNIT m301_cb1 4.54 1 1798145885.7533972
+OPEN S03_m301_cb1.SLDPRT 0 0
+STAGE m301_cb1 open 1.8135478999465704 1.8135478999465704
+RELIEF_BEFORE 9.47
+DRIVER 4.54 9.46 0
+PLANE_T [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+SECTOR 5193.469329744564 0 8
+STAGE m301_cb1 geometry 0.673020200105384 2.4865681000519544
+ASSIGN 1 1.0
+MAT_RC 0
+MAT REFERENCE_ONLY_M1 0 [1000000.0, 0.49, 1020.0]
+PLANE 26.0 538.5602833617852 (0.0, 0.0, 1.0)
+PLANE 12.35 301.691069515045 (-0.0, -0.0, -1.0)
+PLANE 21.46 236.8692138467407 (-0.0, -0.0, -1.0)
+WALL_PLANE <COMObject <unknown>>
+WALL_XFORM [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0123, 1.0, 0.0, 0.0, 0.0]
+WALL_FEATURE 基准面1 RefPlane
+WALL_CREATE 0 0 True
+WALL 0 0 0.0 1
+RADIAL_SYM 0 (0.0, -1.0, 0.0)
+RADIAL_SYM 0 (-0.2588190451025207, 0.9659258262890683, 0.0)
+RESTRAINT 26.0 0 True
+EDIT 0
+TRANSLATION 26.0 0 [True, True, True, 0.0, 0.0, -0.15000000000000002]
+RESTRAINT 21.46 0 True
+EDIT 0
+TRANSLATION 21.46 0 [False, False, True, 0.0, 0.0, -0.10999999999999999]
+FOLDER <workspace>\work\m301_cb1
+MESH_DEFAULT_SIZE_ERR com_error(-2147352571, '类型不匹配。', None, 2)
+MESH_DEFAULT_MAXMIN_ERR com_error(-2147352571, '类型不匹配。', None, 2)
+MESH_BEFORE {"MesherType": 2, "Quality": 1, "MeshState": 0, "NodeCount": 0, "ElementCount": 0, "ElementSize": 0.0, "Tolerance": 0.0, "MaxElementSize": 0.0, "MinElementSize": 0.0, "MinElementsInCircle": 8, "GrowthRatio": 1.4, "Unit": -1, "AutomaticTransition": false, "SmoothSurface": true, "AutomaticLooping": false, "NumberOfLoops": 3, "UseJacobianCheckForSolids": 2, "MeshControlCount": 0, "MaxAspectRatio": 0.0, "TimeToCompleteMesh": 0, "IsMeshFailed": false, "IsMeshFailed2": false, "WorstJacobianRatio": -1.0, "NoOfFailedComponents": 0}
+MESH_SET Unit 0 0
+MESH_SET MesherType 2 2
+MESH_SET Quality 1 1
+MESH_SET MaxElementSize 2.4 2.4
+MESH_SET MinElementSize 0.6 0.6
+MESH_SET MinElementsInCircle 8 8
+MESH_AFTER {"MesherType": 2, "Quality": 1, "MeshState": 0, "NodeCount": 0, "ElementCount": 0, "ElementSize": 0.0, "Tolerance": 0.0, "MaxElementSize": 2.4, "MinElementSize": 0.6, "MinElementsInCircle": 8, "GrowthRatio": 1.4, "Unit": 0, "AutomaticTransition": false, "SmoothSurface": true, "AutomaticLooping": false, "NumberOfLoops": 3, "UseJacobianCheckForSolids": 2, "MeshControlCount": 0, "MaxAspectRatio": 0.0, "TimeToCompleteMesh": 0, "IsMeshFailed": false, "IsMeshFailed2": false, "WorstJacobianRatio": -1.0, "NoOfFailedComponents": 0}
+MESH_REGISTER m301_cb1 curvature-based automatic mesh test; M1; max2.4 min0.6 minElemsInCircle8 quality1 mesher2 no local control f8faf2ed9e2731d22b9ae93fc956630726acf7a887ce1ac25fd3f7c2f4fd87db ['2.4', '0.49', '0.1']
+STAGE m301_cb1 setup 1.6049577000085264 4.091525800060481
+MESH 0 5060 3129 1 2
+STAGE m301_cb1 mesh 1.1279255000408739 5.219451300101355
+MESH_QUALITY {"MesherType": 2, "Quality": 1, "MeshState": 1, "NodeCount": 5060, "ElementCount": 3129, "ElementSize": 0.0024, "Tolerance": 0.00012, "MaxElementSize": 0.0024, "MinElementSize": 0.00012, "MinElementsInCircle": 8, "GrowthRatio": 1.4, "Unit": 0, "AutomaticTransition": false, "SmoothSurface": true, "AutomaticLooping": false, "NumberOfLoops": 3, "UseJacobianCheckForSolids": 2, "MeshControlCount": 0, "MaxAspectRatio": 2.8750779735444962, "TimeToCompleteMesh": 1, "IsMeshFailed": false, "IsMeshFailed2": false, "WorstJacobianRatio": 1.029238224029541, "NoOfFailedComponents": 0}
+MESH_ARRAY 20240 50064 AR_MIN 1.0390752502457867 AR_MEAN 1.7132850675128588 AR_MAX 2.8750779735444962 PCT_GT3 0.0 PCT_GT10 0.0
+MESH_DATA_SHA nodes 8062fa6e27d654ee94fd6b69b9d61ccdccc31d746952f44eb1bd112246e5fb73 elements f6a7f24f62b5b243adc8c8ee53f2d9cef72d708e1153e9c9360c01796793b252
+MESH_CONNECTIVITY 0 tuple 3392 (3, 327, 345, 338, 3, 269, 278, 279, 3, 30, 51, 31)
+MESH_CONTROL_COUNT 0
+CASE m301_cb1 1 1798145891.2120306
+STATE pre <workspace>\work\S03_m301_cb1.SLDPRT <workspace>\work\m301_cb1 2 5060 3129 1000000.0  False
+STAGE m301_cb1 save 0.9441201000008732 6.163571400102228
+PRE_DIR <workspace>\work\m301_cb1\PRE
+PRE_SAVE3 True 0 0 False
+PRE_PART S03_m301_cb1.SLDPRT 108790 882e06bf74c36cc7b34f53bfe71d8aafd76709ab1e5df24081cb9ebe2500d8e9 882e06bf74c36cc7b34f53bfe71d8aafd76709ab1e5df24081cb9ebe2500d8e9
+PRE_NODES tuple 20240 161920
+PRE_ELEMENTS tuple 50064 400512
+PRE_ARR nodes 20240 161920 8062fa6e27d654ee94fd6b69b9d61ccdccc31d746952f44eb1bd112246e5fb73
+PRE_ARR elements 50064 400512 f6a7f24f62b5b243adc8c8ee53f2d9cef72d708e1153e9c9360c01796793b252
+PRE_COPY S03_m301_cb1-Elasticm301_cb1.CWR 753664 0ab2b0c846e1dc5a495aaf1c1d2c797cec4c0a80be6aeb459c52cebb8850f448 0ab2b0c846e1dc5a495aaf1c1d2c797cec4c0a80be6aeb459c52cebb8850f448
+PRE_COPY S03_m301_cb1-Elasticm301_cb1.GEN 702520 a2b6bda86224edc26c5a5e248e36cf2e5384508bb9182dc29b366a060eaa975b a2b6bda86224edc26c5a5e248e36cf2e5384508bb9182dc29b366a060eaa975b
+PRE_COPY S03_m301_cb1-Elasticm301_cb1.MAS 28416 b2f117bdd1d3d04ebdfe162c76667fc14c38f5fa7a79690e2830a01a57ade7d1 b2f117bdd1d3d04ebdfe162c76667fc14c38f5fa7a79690e2830a01a57ade7d1
+PRE_MESH_VERIFY 5060 3129
+STAGE m301_cb1 freeze 1.093713599955663 7.257285000057891
+EXPORT_BEGIN <workspace>\work\m301_cb1\EXPORT

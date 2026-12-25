@@ -1,5 +1,6 @@
 """Public rule and lookup regressions, using the actual WF tools in a disposable git ledger."""
 import contextlib
+import csv
 import io
 from pathlib import Path
 import shutil
@@ -46,14 +47,14 @@ class Research(unittest.TestCase):
     def table(self, path, header, rows):
         path.write_text("\t".join(header.split()) + "\n" + "".join("\t".join(r)+"\n" for r in rows))
 
-    def start(self, rules=None, requests=None, mode="auto"):
+    def start(self, rules=None, requests=None, mode="auto", decision="public-test"):
         self.table(self.criteria, sr.RULES, rules or [self.rule])
         self.table(self.index, sr.INDEX, requests or [self.request])
         with contextlib.redirect_stdout(io.StringIO()):
             order = self.work/"order.md"
             order.write_text(("本次关闭额外咨询。\n" if mode=="off" else "")+(DEMO/"change.md").read_text())
             WF.intake(self.folder, order, [self.criteria, self.index, self.ref],
-                      mode, "public-test", "")
+                      mode, decision, "")
             for f in ("first.tsv", "tasks.tsv"):
                 shutil.copyfile(DEMO/"records"/f, self.folder/"case"/f)
             WF.advance(self.folder, False, None)
@@ -71,6 +72,13 @@ class Research(unittest.TestCase):
 
     def lookup(self, key, search, **opts):
         return sr.lookup(self.folder, self.index, key, self.work, 1, search=search, **opts)
+
+    def ledger(self):
+        key = WF.consult.info(self.folder)["key"]
+        directory = self.repo / ".git/wf001-consult" / key
+        rows = list(csv.DictReader((directory / "consult-budget.tsv").read_text().splitlines(),
+                                   delimiter="\t"))
+        return directory, rows
 
     def test_intake_locates_only_supplied_evidence_without_retrieval(self):
         self.start(requests=[["prior",*self.request[1:6],"covered",*self.request[7:]],
@@ -206,6 +214,86 @@ class Research(unittest.TestCase):
     def test_no_unpinned_formula_inventory(self):
         with self.assertRaises(ValueError):
             sr.inventory(self.work)
+
+    def test_lookup_consumes_reservation_and_verifies_original_and_line(self):
+        cards = [self.request,
+                 ["status clear", *self.request[1:9], "status clear", self.request[-1]],
+                 ["another phrase", *self.request[1:9], "another phrase", self.request[-1]]]
+        self.start(requests=cards)
+        directory, rows = self.ledger()
+        self.assertEqual((rows[0]["state"], rows[0]["lookup_used"]), ("AWAITING_PREVIOUS", "0"))
+        search = Mock(side_effect=sr.local_search)
+        state, citation = self.lookup("Basis", search)
+        self.assertEqual(state, "CANDIDATE")
+        self.assertEqual(search.call_count, 1)
+        # The real-search entry consumed LOOKUP_RESERVED and verified the locked
+        # original sha and the 1-based line before returning the candidate lead.
+        ticket = directory / "r1.lookup1"
+        query = (self.folder / "lookup-1-1.txt").read_text().strip()
+        self.assertTrue(ticket.is_file())
+        self.assertEqual(ticket.read_text(), WF.digest(query.encode()))
+        self.assertEqual(citation[4:7], (self.sha, 1, "Design screen <2"))
+        self.assertTrue(citation[-1].startswith("LOOKUP_RESERVED "))
+        rows = self.ledger()[1]
+        self.assertEqual((rows[0]["state"], rows[0]["lookup_used"]), ("AWAITING_PREVIOUS", "1"))
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
+        # Re-asking the same query is REUSE_LOOKUP: no search, no new ticket and
+        # never SEARCHED_NO_NEW.
+        state, fields = self.lookup("Basis", search)
+        self.assertEqual((state, fields), ("REUSE_LOOKUP", ()))
+        self.assertEqual(search.call_count, 1)
+        self.assertEqual(self.ledger()[1][0]["state"], "AWAITING_PREVIOUS")
+        self.assertEqual(self.ledger()[1][0]["lookup_used"], "1")
+        # The second distinct query consumes the last ticket; the third is
+        # LOOKUP_LIMIT, filed as QUOTA_EXHAUSTED rather than no-new.
+        self.assertEqual(self.lookup("status clear", search)[0], "CANDIDATE")
+        self.assertEqual(self.lookup("another phrase", search)[0], "LOOKUP_LIMIT")
+        row = self.ledger()[1][0]
+        self.assertEqual((row["state"], row["lookup_used"]), ("QUOTA_EXHAUSTED", "2"))
+        self.assertNotIn("NO_NEW_BASIS", row["history"])
+
+    def test_lookup_failure_and_closed_mode_never_write_searched_no_new(self):
+        self.start()
+        directory, rows = self.ledger()
+        self.ref.write_text("changed")
+        spy = Mock()
+        with self.assertRaisesRegex(ValueError, "SOURCE_DRIFT"):
+            self.lookup("Basis", spy)
+        spy.assert_not_called()
+        rows = self.ledger()[1]
+        self.assertEqual((rows[0]["state"], rows[0]["lookup_used"]), ("AWAITING_PREVIOUS", "1"))
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
+        # The booked query is not retried automatically; re-asking is REUSE_LOOKUP.
+        self.ref.write_text("Design screen <2\nstatus clear\n")
+        self.assertEqual(self.lookup("Basis", spy)[0], "REUSE_LOOKUP")
+        spy.assert_not_called()
+        self.assertEqual(self.ledger()[1][0]["state"], "AWAITING_PREVIOUS")
+        # A wrong or missing line is rejected, never filed as a hit or no-new.
+        self.folder = self.work / "badline"
+        self.start(decision="badline")
+        with self.assertRaisesRegex(ValueError, "INVALID_CITATION"):
+            self.lookup("Basis", lambda text, term: 2)
+        self.assertEqual(self.ledger()[1][0]["state"], "AWAITING_PREVIOUS")
+        self.assertNotIn("NO_NEW_BASIS", (self.ledger()[0] / "consult-budget.tsv").read_text())
+        # A non-REQUESTED intake returns its state and reserves no lookup.
+        self.folder = self.work / "not-requested"
+        self.start(decision="not-requested")
+        cfg = self.folder / "consult.tsv"
+        lines = cfg.read_text().splitlines()
+        fields = lines[1].split("\t")
+        fields[1] = "NO_NEW_BASIS_REQUEST"
+        cfg.write_text(lines[0] + "\n" + "\t".join(fields) + "\n")
+        (self.folder / "start.sha256").write_text(WF.manifest(self.folder))
+        self.assertEqual(self.lookup("Basis", Mock())[0], "NO_NEW_BASIS_REQUEST")
+        self.assertFalse(list(self.folder.glob("lookup-*.txt")))
+        self.assertEqual(self.ledger()[1][0]["lookup_used"], "0")
+        # Mode off is NOT_CONSULTED and books no ticket.
+        self.folder = self.work / "off"
+        self.start(mode="off", decision="off")
+        self.assertEqual(self.lookup("Basis", Mock())[0], "NOT_CONSULTED")
+        self.assertFalse(list(self.folder.glob("lookup-*.txt")))
+        key = WF.consult.info(self.folder)["key"]
+        self.assertFalse((self.repo / ".git/wf001-consult" / key).exists())
 
 
 if __name__ == "__main__":

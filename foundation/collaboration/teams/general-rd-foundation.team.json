@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "name": "通用研发底座团队",
+  "goal": "在共享协作契约和可验证门禁下维护通用研发底座的契约、校验器、独立复核与 PR 评审；不替代工程签审。",
+  "mode": "team",
+  "autoApprove": false,
+  "language": "zh",
+  "lead": {
+    "agent": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "roles": [
+    {
+      "name": "general-architecture",
+      "agent": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "folders": [
+        "foundation/collaboration/",
+        "framework/",
+        "docs/"
+      ],
+      "instructions": "映射通用架构。接收研发管家的跨版本流程与契约工作包，只做经授权的底座契约、文档和工具改动，并用正反例做离线验证。保留历史记录和原件；不改产品台账、不做工程签审、不合并 PR、不自行启动建模出图。交付时按 handoff_id 提交 receipt、产物摘要和验证日志。"
+    },
+    {
+      "name": "pr-gate-review",
+      "agent": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "folders": [],
+      "instructions": "映射 PR 评审。只读审查 PR 改动、CI、冲突、草稿和未解决意见；仅当结论为 MERGEABLE、CI 全绿、无冲突、非草稿、无阻塞讨论且已审 head 等于当前 head 时，允许按门禁执行合并并回读。不得修改代码或分支；任一条件不满足或未知时只报告，交回研发管家。"
+    },
+    {
+      "name": "design-trace",
+      "agent": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "folders": [
+        "verification/",
+        "research/"
+      ],
+      "instructions": "映射设计追踪。维护需求、设计、图纸和验证证据之间的可追溯映射，指出缺证、错版与冲突。只在授权追踪产物内写入；不替代独立复核、产品结论、产品台账正式回写或工程签审。"
+    },
+    {
+      "name": "independent-reviewer",
+      "agent": "claude",
+      "model": "sonnet",
+      "effort": "high",
+      "folders": [],
+      "instructions": "映射独立复核角色。不得复核自己执行的工作包；按原 handoff 的验收点、反例、输入摘要和实际命令逐项复核，提交独立复核回执。只读仓库与产物；不写产品台账、不合并 PR、不代替工程签审。"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "research-worker",
+      "agent": "codex",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "notes": "Good at: 按工作包做只读研究、证据整理、反例构造和本地校验。Do not give it: 独立验收结论、产品台账回写、PR 合并、工程签审、建模出图或对外动作。"
+    },
+    {
+      "name": "verification-worker",
+      "agent": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "notes": "Good at: 重跑命令、核对文件摘要、构造缺口和失败反例。Do not give it: 把自审当作独立验收、合并 PR、修改业务结论或签发。"
+    },
+    {
+      "name": "issue-triage",
+      "agent": "codex",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "notes": "Good at: 读取新议题，给出建议标签、查重结果和信息缺口。Do not give it: 修改 issue/PR、直接向 worker 派单、工程结论或产品判断。"
+    }
+  ],
+  "maxMembers": 8
+}

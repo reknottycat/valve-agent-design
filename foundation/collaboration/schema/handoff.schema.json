@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Coordination Handoff v1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "contract_type",
+    "handoff_id",
+    "created_at",
+    "from_role",
+    "to_role",
+    "work_package",
+    "q_refs",
+    "subject",
+    "objective",
+    "inputs",
+    "scope_in",
+    "scope_out",
+    "done_means",
+    "acceptance",
+    "authority",
+    "forbidden",
+    "stop_conditions",
+    "reply_to",
+    "parent_item"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "contract_type": {
+      "const": "handoff"
+    },
+    "handoff_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "from_role": {
+      "$ref": "common.schema.json#/$defs/role_id"
+    },
+    "to_role": {
+      "$ref": "common.schema.json#/$defs/role_id"
+    },
+    "work_package": {
+      "$ref": "common.schema.json#/$defs/work_package"
+    },
+    "q_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/q_ref"
+      }
+    },
+    "subject": {
+      "$ref": "common.schema.json#/$defs/non_empty_string"
+    },
+    "objective": {
+      "$ref": "common.schema.json#/$defs/non_empty_string"
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "common.schema.json#/$defs/input_ref"
+      }
+    },
+    "scope_in": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "scope_out": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "done_means": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "common.schema.json#/$defs/acceptance_item"
+      }
+    },
+    "authority": {
+      "type": "object",
+      "required": [
+        "scope",
+        "allowed_actions",
+        "owner_approval_ref"
+      ],
+      "properties": {
+        "scope": {
+          "enum": [
+            "READ_ONLY",
+            "EDIT_IN_SCOPE",
+            "DISPATCH_ONLY",
+            "GATE_AND_MERGE",
+            "PRODUCT_WRITEBACK"
+          ]
+        },
+        "allowed_actions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/action_code"
+          }
+        },
+        "owner_approval_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "forbidden": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/action_code"
+      }
+    },
+    "stop_conditions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "reply_to": {
+      "type": "object",
+      "required": [
+        "role",
+        "ref"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "common.schema.json#/$defs/role_id"
+        },
+        "ref": {
+          "$ref": "common.schema.json#/$defs/identifier"
+        }
+      },
+      "additionalProperties": false
+    },
+    "parent_item": {
+      "type": "string",
+      "minLength": 1
+    },
+    "supersedes": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    }
+  },
+  "additionalProperties": false
+}

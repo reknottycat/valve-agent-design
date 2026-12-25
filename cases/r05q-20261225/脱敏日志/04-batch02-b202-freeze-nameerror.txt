@@ -1,0 +1,80 @@
+PID 39796 BIRTH 1798098980628000
+GUARD guard04_f85ee701a.py f85ee701ae4e97ccaa9054180e84ca139ea84e1669f612ae62440e76aab5eff6 Budget(available_mb=2048, commit_free_mb=2048, threads=768, handles=16000, gui_count=7000, retained_threads=192, retained_handles=3000, retained_mb=2048, retained_gui=1200, next_threads=32)
+RESOURCE BEFORE Resources(pid=39796, birth=1798098980628000, desktop=1, available_mb=24292, commit_free_mb=26731, private_mb=2733, resident_mb=548, threads=149, handles=3220, gdi=3366, user=1901)
+IDLE_MS 656
+IDLE_MS 515
+IDLE_MS 1562
+IDLE_MS 2593
+IDLE_MS 3640
+IDLE_MS 4687
+IDLE_MS 5734
+IDLE_MS 6781
+IDLE_MS 7828
+IDLE_MS 8859
+IDLE_MS 9906
+IDLE_MS 10953
+IDLE_MS 12000
+IDLE_MS 13047
+IDLE_MS 14078
+IDLE_MS 15125
+PRE_DOCS [["Heat639337247451538229.SLDPRT", false, true, ".SLDPRT"]]
+PRE_HASH 6dd7f0cfb46109e8216a34de58a04eeb4cdc4a46899600271a21928d77f31105
+COSMOS 891107
+SIM_INIT 0.013534400146454573
+UNIT b202_bc1 4.54 [1] 1798144597.845672
+OPEN S03_b202_bc1.SLDPRT 0 0
+STAGE b202_bc1 open 2.9309570000041276 2.9309570000041276
+RELIEF_BEFORE 9.47
+DRIVER 4.54 9.46 0
+PLANE_T [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]
+SECTOR 5193.469329744564 0 8
+STAGE b202_bc1 geometry 1.0822741000447422 4.01323110004887
+ASSIGN 1 1.0
+MAT_RC 0
+MAT REFERENCE_ONLY_M1 0 [1000000.0, 0.49, 1020.0]
+PLANE 26.0 538.5602833617852 (0.0, 0.0, 1.0)
+PLANE 12.35 301.691069515045 (-0.0, -0.0, -1.0)
+PLANE 21.46 236.8692138467407 (-0.0, -0.0, -1.0)
+WALL_PLANE <COMObject <unknown>>
+WALL_XFORM [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0123, 1.0, 0.0, 0.0, 0.0]
+WALL_FEATURE 基准面1 RefPlane
+WALL_CREATE 0 0 True
+WALL 0 0 0.0 1
+RADIAL_SYM 0 (0.0, -1.0, 0.0)
+RADIAL_SYM 0 (-0.2588190451025207, 0.9659258262890683, 0.0)
+RESTRAINT 26.0 0 True
+EDIT 0
+TRANSLATION 26.0 0 [True, True, True, 0.0, 0.0, -0.15000000000000002]
+RESTRAINT 21.46 0 True
+EDIT 0
+TRANSLATION 21.46 0 [False, False, True, 0.0, 0.0, -0.10999999999999999]
+FOLDER <workspace>\work\b202_bc1
+MESH_REGISTER b202_bc1 15 deg symmetry sector new document, linear reference tied back, lip prescribed, RIGID WALL at seat f8faf2ed9e2731d22b9ae93fc956630726acf7a887ce1ac25fd3f7c2f4fd87db ['2.4', '0.49', '0.1', 'bc1']
+STAGE b202_bc1 setup 2.1357452999800444 6.148976400028914
+MESH 0 4522 2762 1
+STAGE b202_bc1 mesh 0.44246429996564984 6.591440699994564
+CASE b202_bc1 1 1798144604.4506402
+STATE pre <workspace>\work\S03_b202_bc1.SLDPRT <workspace>\work\b202_bc1 2 4522 2762 1000000.0  False [('S03_b202_bc1-Elasticb202_bc1.CWR', 675840, '121c76705a8fed7bfc1aade656bc13dca4d2e84866880a045208cca8a6c4a380'), ('S03_b202_bc1-Elasticb202_bc1.GEN', 623164, '784f2b08ee7540af422e2a9e0e566cf276aaa7d5fdfaf6f5479f9f6c6635dd6b'), ('S03_b202_bc1-Elasticb202_bc1.MAS', 28416, '65986e0d5040c8a19b19ae2bd34fd99ea4690a1612ee67e5e95086180209b0ae')]
+STAGE b202_bc1 save 0.6668718999717385 7.2583125999663025
+PRE_DIR <workspace>\work\b202_bc1\PRE
+PRE_SAVE3 True 0 0 False
+PRE_PART S03_b202_bc1.SLDPRT 109499 f0dc802ce60ef2524f4252c0b0b948fc24c74d5ecea108af4ec09e96ed47f971 f0dc802ce60ef2524f4252c0b0b948fc24c74d5ecea108af4ec09e96ed47f971
+PRE_NODES tuple 18088 144704
+PRE_ELEMENTS tuple 44192 353536
+PRE_ARR nodes 18088 144704 56b133ec50afc8f3d7fc115202bbcd431e3ef76fe744e4c57f631e3d1139af14
+PRE_ARR elements 44192 353536 8ea64f15cbf5f4019db1c53081ecbcf6d8fff3bf1fa898d4b19a93581d61fb26
+RESOURCE ENDPOINT Resources(pid=39796, birth=1798098980628000, desktop=1, available_mb=24113, commit_free_mb=26847, private_mb=2804, resident_mb=744, threads=154, handles=3301, gdi=3368, user=1904)
+Traceback (most recent call last):
+  File "<workspace>\b202.py", line 562, in main
+    run()
+  File "<workspace>\b202.py", line 543, in run
+    rc=unit(cw,job)
+       ^^^^^^^^^^^^
+  File "<workspace>\b202.py", line 479, in unit
+    pre=freeze_pre(folder,out,mesh,d,p,planes,sides,tr,cs,ct,lr,st,sb,count)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>\b202.py", line 358, in freeze_pre
+    er2=_bi();c=lr.GetLoadsAndRestraints(i,er2)
+        ^^^
+NameError: name '_bi' is not defined
+END

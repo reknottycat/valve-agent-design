@@ -12,8 +12,19 @@ BRIEF = """
 单个能改变设计的可验证问题，按 framework/docs/design-questions.md 填 case/design.tsv。
 首稿封存后读 design-first.tsv，与实际输出核对。无清单或证据时仅相关项待查。NO_TRANSFER。
 """
+PRECISION = (r"公差|形位|位置度|垂直度|平面度|同轴度|粗糙度|未注尺寸|极限偏差|配合等级|配合间隙|量规|"
+             r"螺纹精度|配合代号|toleranc|geometric control|surface finish|dimensional inspection|"
+             r"(?<![a-z])IT\d{1,2}\b|[Hh]\d{1,2}/[a-z]\d{1,2}|"
+             r"±\s*\d+(?:\.\d+)?\s*(?:mm|μm|µm|毫米|微米)|"
+             r"(?:孔径|尺寸|直径|轴径|[Ø⌀Φ])\s*\d+(?:\.\d+)?\s*±\s*\d")
+TOL_BRIEF = """
+精度取值先核受控原图、合同及强制条件，再查产品标准正文、引用版次及例外，区分要求和推荐。
+按材料、工况及成形方式查通用表，另验极限组合和量测。按特征提出 precision 问题。
+首稿封存后按 design-questions.md 交 tolerance.tsv，引用前与交付前分别跑 standards。
+"""
 # Hypotheses, never component names, values or acceptance limits.
 CUES = (
+    ("precision", PRECISION, "哪项专注或产品条款适用，配对件在极限与测量误差下还能满足功能吗？"),
     ("duty", r"工况|载荷|压力|承压|承载|转矩|受力|支承|载重|\bload", "哪种载荷组合决定传力路径和局部失效？"),
     ("environment", r"温度|海水|腐蚀|介质|温升|冷热|temperature", "环境、温度和材料状态能否改变允许范围或尺寸？"),
     ("interface", r"配合|接口|连接|装配|轴承|紧固|联接|assembly|bearing", "两侧基准、约束方向与装拆顺序是否相容？"),
@@ -51,7 +62,17 @@ def evidence(folder, result):
         return False
     # An exact location and literal are necessary, not sufficient for semantics.
     value = result["value"]
-    return value not in UNKNOWN and re.search(r"(?<![0-9.])" + re.escape(value) + r"(?![0-9.])", lines[i-1])
+    if value in UNKNOWN:
+        return False
+    line = lines[i-1]
+    # A sign or exponent belongs to its number, even with a spaced typographic minus.
+    number = r"[+−±-]?\s*(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?"
+    if re.fullmatch(number, value):
+        def literal(text):
+            return re.sub(r"\s+", "", text).replace("−", "-")
+        tokens = re.findall(r"(?<![\d.])" + number + r"(?![\d.])", line)
+        return any(literal(token) == literal(value) for token in tokens)
+    return bool(re.search(r"(?<![0-9.])" + re.escape(value) + r"(?![0-9.])", line))
 
 
 def check(folder, q, r, norms, on):
@@ -90,6 +111,103 @@ def check(folder, q, r, norms, on):
     return issues
 
 
+TOLERANCE = "id revision control product ref choice rationale stack inspection"
+TOL_FILE = "tolerance.tsv"
+
+
+def precision(q):
+    return ("precision" in rc.ids(q["topic"]) or
+            bool(re.search(PRECISION, " ".join(q[k] for k in
+                           ("question", "feature", "quantity", "target")), re.I)))
+
+
+def tolerance_checks(raw, questions, rows, norms, on, *, handoff):
+    """Check product-specific precedence before a general table can be used."""
+    findings = {}
+    keys = {key for key,q in questions.items() if precision(q)}
+    if re.search(PRECISION, raw, re.I) and not keys:
+        findings["?precision"] = ["MISSING_PRECISION_QUESTION"]
+    for key in sorted(rows.keys() - keys):
+        findings[key] = ["UNKNOWN_PRECISION_QUESTION"]
+    for key in sorted(keys):
+        q, row = questions[key], rows.get(key)
+        gaps = findings[key] = []
+        if not row:
+            gaps.append("MISSING_PRECISION_BASIS")
+            continue
+        if row["revision"] != q["revision"] or row["revision"] in UNKNOWN:
+            gaps.append("CHECK_PRECISION_REVISION")
+        if row["control"] in UNKNOWN or q["control"] not in {"FIXED","VARIABLE"}:
+            gaps.append("CHECK_CONTROLLED_INPUT")
+        product, choice = row["product"], row["choice"]
+        if product not in {"REQUIRED","DEFAULT","RECOMMENDED","EXCLUDED","NO_MATCH"}:
+            gaps.append("CHECK_PRODUCT_RULE")
+        if choice not in {"INPUT","PRODUCT","GENERAL","DERIVED","EXCLUDED"}:
+            gaps.append("UNRESOLVED_CHOICE")
+        if any(q[k] in UNKNOWN for k in SCOPE.split()):
+            gaps.append("MISSING_PRECISION_SCOPE")
+        if row["rationale"] in UNKNOWN:
+            gaps.append("MISSING_RATIONALE")
+        if (choice == "INPUT" and q["basis"] != "INPUT") or (
+                choice == "EXCLUDED") != (q["basis"] == "EXCLUDED"):
+            gaps.append("CHECK_PRECISION_BASIS")
+        if q["control"] == "FIXED" and (q["target"] in UNKNOWN or (choice != "INPUT" and q["basis"] == "INPUT")):
+            gaps.append("CHECK_FIXED_VALUE")
+        if choice == "DERIVED" and q["basis"] not in {"DERIVED","TEST","PROCESS"}:
+            gaps.append("CHECK_PRECISION_BASIS")
+        if product == "REQUIRED" and choice not in {"OPEN","PRODUCT"}:
+            gaps.append("RESOLVE_PRODUCT_CONFLICT")
+        if product == "DEFAULT" and choice not in {"OPEN","PRODUCT"} and (
+                choice != "INPUT" or q["control"] != "FIXED" or q["target"] in UNKNOWN):
+            gaps.append("CHECK_SPECIAL_REQUIREMENT")
+        if product in {"EXCLUDED","NO_MATCH"} and choice == "PRODUCT":
+            gaps.append("PRODUCT_NOT_APPLICABLE")
+        if choice in {"PRODUCT","GENERAL"} and q["basis"] != "STANDARD":
+            gaps.append("CHECK_PRECISION_BASIS")
+        if choice == "PRODUCT" and q["norm"] != row["ref"]:
+            gaps.append("WRONG_PRODUCT_CLAUSE")
+        if choice == "GENERAL" and row["ref"] in norms and q["norm"] in norms:
+            def identity(key):
+                return tuple(re.sub(r"\s+", "", norms[key][k]).casefold()
+                             for k in ("code", "edition", "locator"))
+            if identity(row["ref"]) == identity(q["norm"]):
+                gaps.append("CHECK_GENERAL_SOURCE")
+        if product == "NO_MATCH" and (row["ref"] != "-" or row["rationale"] in UNKNOWN):
+            gaps.append("CHECK_PRODUCT_SEARCH")
+        # An excluded product scope must itself be read. A catalog is not proof.
+        references = []
+        if product != "NO_MATCH":
+            references.append((row["ref"], product == "EXCLUDED"))
+        if q["basis"] == "STANDARD":
+            references.append((q["norm"], False))
+        for ref, excluded in dict.fromkeys(references):
+            n = norms.get(ref)
+            if not n:
+                gaps.append("NO_PRECISION_SOURCE")
+                continue
+            if any(n[field].upper() in UNKNOWN for field in ("code", "edition", "locator")):
+                gaps.append("CHECK_PRECISION_SOURCE")
+            if not excluded and n["binding"].upper() in UNKNOWN:
+                gaps.append("CONFIRM_CONTRACT")
+            current, problems = rc.standard(n, on=on)
+            gaps.extend(problems)
+            if current != "CURRENT" or n["text"] != "READ" or key not in rc.ids(n["affected"]):
+                gaps.append("CHECK_PRECISION_SOURCE")
+            if excluded:
+                if n["application"] != "EXCLUDED":
+                    gaps.append("CHECK_EXCLUSION")
+            elif n["use"] == "CONTEXT" or n["application"] != "IN_SCOPE":
+                gaps.append("UNCONFIRMED_APPLICATION")
+            if ref == q["norm"] and (n["edition"], n["locator"]) != (q["edition"], q["clause"]):
+                gaps.append("CHECK_CITATION")
+        if handoff and choice != "EXCLUDED":
+            if row["stack"] in UNKNOWN:
+                gaps.append("CHECK_LIMIT_STACK")
+            if row["inspection"] in UNKNOWN:
+                gaps.append("CHECK_MEASUREMENT")
+    return {k: list(dict.fromkeys(v)) for k,v in findings.items()}
+
+
 def report(folder, stage, on):
     case = folder / "case"
     raw = (case / "main.md").read_text()
@@ -101,6 +219,8 @@ def report(folder, stage, on):
     later = stage != "first"
     results = read("design-results.tsv", RESULTS) if later else {}
     norms = read("standards.tsv", rc.NORMS) if later else {}
+    limits = tolerance_checks(raw, qs, read(TOL_FILE, TOLERANCE), norms, on,
+                              handoff=stage=="update") if later else {}
     nodes = initial((case / "first.tsv").read_text(), raw)
     tasks = read("tasks.tsv", TASKS)
     checks = {k for k,(kind,_) in nodes.items() if kind in {"risk","link","check"}}
@@ -126,6 +246,7 @@ def report(folder, stage, on):
                 flags.append("CHECK_CONSTRAINT")
             if later:
                 flags += check(folder, q, r, norms, on)
+                flags.extend(f for f in limits.get(key, ()) if f not in flags)
         else:
             flags.append("UNPLANNED_OUTPUT" if r else "NO_SOURCE_QUESTION")
         if key not in checks:
@@ -142,6 +263,11 @@ def report(folder, stage, on):
                      r.get("value","-"), ",".join(parents) or "-", source, finding, r.get("next",q.get("method","补源项")),
                      q.get("owner","-"), "NO_TRANSFER"])
     topics = {t for q in qs.values() for t in rc.ids(q["topic"])}
+    if any(precision(q) for q in qs.values()):
+        topics.add("precision")
+    for key in sorted(limits.keys() - qs.keys() - {"?precision"}):
+        rows.append([key, "precision", "无对应精度问题", *(["-"]*8),
+                     ";".join(limits[key]), "核对原问题号", "-", "NO_TRANSFER"])
     for topic, question in prompts(raw):
         if topic not in topics:
             rows.append(["?"+topic, topic, question, *(["-"]*8), "CHECK_INTAKE",

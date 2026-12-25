@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "contract_type": "state_transition",
+  "transition_id": "T-20261225-902",
+  "created_at": "2026-12-25T11:00:00+08:00",
+  "entity_type": "work_package",
+  "entity_id": "WP-P1-CONTRACT",
+  "from_state": "IN_REVIEW",
+  "to_state": "ACCEPTED",
+  "actor_role": "research_worker",
+  "reason": "反例：执行 worker 越权接收工作包。",
+  "evidence_refs": [
+    {
+      "ref": "R-20261225-001",
+      "kind": "receipt"
+    }
+  ],
+  "gate_result": {
+    "status": "PASSED",
+    "checks": [
+      {
+        "name": "independent_review",
+        "status": "PASSED"
+      }
+    ]
+  },
+  "prev_version": 3,
+  "new_version": 4
+}

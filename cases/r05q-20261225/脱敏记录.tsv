@@ -1,0 +1,16 @@
+序号	原文件	脱敏后文件	替换规则/替换内容	替换次数	日志内容说明
+1	outputs/r05q-batch01-20261223/现场/bs004.txt	脱敏日志/01-batch01-bs004-rc24.txt	Windows 工作区绝对路径前缀 → <workspace>（5 次）	5	batch01 冷开 A2：SOLVE_RC 24 / AssertionError 中断
+2	outputs/r05q-batch01-20261223/现场/bs013.txt	脱敏日志/02-batch01-bs013-warm-a-success.txt	Windows 工作区绝对路径前缀 → <workspace>（13 次）	13	batch01 同会话暖算 A1+A2 成功
+3	outputs/r05q-batch02-20261225/现场/b201.txt	脱敏日志/03-batch02-b201-user-not-idle.txt	Windows 工作区绝对路径前缀 → <workspace>（2 次）	2	batch02 b201：USER_NOT_IDLE，未建件/未求解
+4	outputs/r05q-batch02-20261225/现场/b202.txt	脱敏日志/04-batch02-b202-freeze-nameerror.txt	Windows 工作区绝对路径前缀 → <workspace>（8 次）	8	batch02 b202：求解前冻结 NameError _bi，未 RunAnalysis
+5	outputs/r05q-batch02-20261225/现场/b204.txt	脱敏日志/05-batch02-b204-b1-success.txt	Windows 工作区绝对路径前缀 → <workspace>（4 次）	4	batch02 B1 冷解成功
+6	outputs/r05q-batch02-20261225/现场/b206.txt	脱敏日志/06-batch02-b206-b2-success.txt	Windows 工作区绝对路径前缀 → <workspace>（4 次）	4	batch02 B2 冷解成功
+7	outputs/r05q-batch03-mesh-20261225/现场/m301.txt	脱敏日志/07-batch03-m301-abaqus-hang.txt	Windows 工作区绝对路径前缀 → <workspace>（5 次）	5	batch03 曲率网格 + Abaqus 导出挂起
+8	outputs/r05q-batch03-mesh-20261225/现场/m305.txt	脱敏日志/08-batch03-m305-curvature-solve.txt	Windows 工作区绝对路径前缀 → <workspace>（1 次）	1	batch03 曲率网格 M1 求解成功
+9	outputs/r05q-batch03-mesh-20261225/现场/m306.txt	脱敏日志/09-batch03-m306-nastran-empty.txt	Windows 工作区绝对路径前缀 → <workspace>（2 次）	2	batch03 Nastran 导出返回 0 但 DAT 空壳
+10	outputs/r05q-batch04-external-20261225/外部/m1_b03_runner.log	脱敏日志/10-batch04-m1-b03-runner.log	macOS 工作区绝对路径前缀 → <workspace>（3 次）	3	batch04 外部 CalculiX M1 b03 runner 日志
+11	outputs/r05q-batch04-external-20261225/外部/m2_b03_runner.log	脱敏日志/11-batch04-m2-b03-runner.log	macOS 工作区绝对路径前缀 → <workspace>（3 次）	3	batch04 外部 CalculiX M2 b03 runner 日志
+12	outputs/r05q-batch04-external-20261225/结果/native_batch03_verify.txt	脱敏日志/12-batch04-native-batch03-verify.txt	无敏感命中（扫描 0 替换）	0	batch04 回原生离线复核：batch03 原生结果核对
+13	outputs/r05q-batch02-20261225/复核/batch01复核.txt	脱敏日志/13-batch02-batch01-reverify.txt	无敏感命中（扫描 0 替换）	0	batch02 复跑旧 batch01 verify：INCOMPLETE 6/8 + 7 中断
+14	outputs/r05q-gapfill-merged-20261225/复核/config-check-新配置.log	脱敏日志/14-gapfill-merged-config-check.log	无敏感命中（扫描 0 替换）	0	gapfill #47 合并候选 config-check：147 对象、15 issues
+15	outputs/r05q-whole29-thermal-design-20261224/复算/复核结果.txt	脱敏日志/15-wh29-design-review-result.txt	无敏感命中（扫描 0 替换）	0	WH29 设计热分析离线复核结果

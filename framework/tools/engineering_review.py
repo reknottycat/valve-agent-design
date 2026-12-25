@@ -45,12 +45,32 @@ def plan(triggers):
 def inspect(folder,stage):
     """A dated comparison. OPEN allows research; it makes no engineering acceptance claim."""
     now=datetime.now(timezone(timedelta(hours=8)))
-    records=rc.table(folder/"standards.tsv",rc.NORMS)
+    import design_questions as dq
+    def read(name, schema):
+        path = folder / name
+        rc.require(not path.is_symlink(), "REDIRECTED_FILE " + name)
+        return rc.table(path, schema) if path.exists() else {}
+    questions = read("design.tsv", dq.QUESTIONS)
+    limits = read(dq.TOL_FILE, dq.TOLERANCE)
+    main = folder / "main.md"
+    rc.require(not main.is_symlink(), "REDIRECTED_FILE main.md")
+    raw = main.read_text() if main.exists() else ""
+    records = read("standards.tsv",rc.NORMS)
+    checks = dq.tolerance_checks(raw, questions, limits, records, now.date(), handoff=stage=="handoff")
+    rc.require(records or checks, "MISSING_STANDARDS")
     issues=0
     for item in records.values():
         currency,gaps=rc.standard(item,on=now.date())
-        print(item["id"],currency,",".join(gaps) or "CONTEXT_OR_CHECKED",item["affected"],sep="\t")
+        label = "CONTEXT_ONLY" if item["use"] == "CONTEXT" else "CHECKED_FOR_REVIEW"
+        print(item["id"],currency,",".join(gaps) or label,item["affected"],sep="\t")
         issues+=bool(gaps)
+    for key, flags in checks.items():
+        print("PRECISION_BASIS",key,",".join(flags) or "FOR_REVIEW",sep="\t")
+        issues += bool(flags)
+    if checks:
+        for name in ("main.md","design.tsv",dq.TOL_FILE):
+            path = folder / name
+            print("PRECISION_INPUT",name,rc.digest(path) if path.exists() else "-",sep="\t")
     print("STANDARD_REVIEW",stage,now.isoformat(timespec="seconds"),"SOURCES",len(records),
-          "OPEN",issues,"NO_TRANSFER",rc.digest(folder/"standards.tsv"))
+          "OPEN",issues,"NO_TRANSFER",rc.digest(folder/"standards.tsv") if records else "-")
     return 2 if issues else 0

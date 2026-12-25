@@ -1,0 +1,45 @@
+PID 39796 BIRTH 1798098980628000
+GUARD guard04_f85ee701a.py f85ee701ae4e97ccaa9054180e84ca139ea84e1669f612ae62440e76aab5eff6 Budget(available_mb=2048, commit_free_mb=2048, threads=768, handles=16000, gui_count=7000, retained_threads=192, retained_handles=3000, retained_mb=2048, retained_gui=1200, next_threads=32)
+RESOURCE BEFORE Resources(pid=39796, birth=1798098980628000, desktop=1, available_mb=24082, commit_free_mb=27191, private_mb=2733, resident_mb=581, threads=149, handles=3220, gdi=3366, user=1901)
+IDLE_MS 1282
+IDLE_MS 110
+IDLE_MS 1156
+IDLE_MS 0
+IDLE_MS 750
+IDLE_MS 1796
+IDLE_MS 2843
+IDLE_MS 3890
+IDLE_MS 4937
+IDLE_MS 5984
+IDLE_MS 688
+IDLE_MS 1719
+IDLE_MS 2766
+IDLE_MS 3813
+IDLE_MS 4860
+IDLE_MS 5907
+IDLE_MS 140
+IDLE_MS 1172
+IDLE_MS 2219
+IDLE_MS 3265
+IDLE_MS 625
+IDLE_MS 1672
+IDLE_MS 2719
+IDLE_MS 468
+IDLE_MS 187
+IDLE_MS 0
+IDLE_MS 906
+IDLE_MS 1953
+IDLE_MS 735
+IDLE_MS 47
+IDLE_MS 1031
+IDLE_MS 2078
+IDLE_MS 563
+IDLE_MS 1609
+RESOURCE ENDPOINT Resources(pid=39796, birth=1798098980628000, desktop=1, available_mb=23535, commit_free_mb=26507, private_mb=2733, resident_mb=581, threads=149, handles=3220, gdi=3366, user=1901)
+Traceback (most recent call last):
+  File "<workspace>\b201.py", line 561, in main
+    wait_user_idle()
+  File "<workspace>\b201.py", line 239, in wait_user_idle
+    raise RuntimeError("USER_NOT_IDLE")
+RuntimeError: USER_NOT_IDLE
+END

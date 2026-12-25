@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "team_files": {
+    "general-rd-foundation.team.json": {
+      "current_name": "通用研发底座团队",
+      "lead": {
+        "role_id": "research_manager",
+        "current_role": "研发管家"
+      },
+      "roles": {
+        "general-architecture": {
+          "role_id": "general_architecture",
+          "current_role": "通用架构"
+        },
+        "pr-gate-review": {
+          "role_id": "pr_review",
+          "current_role": "PR 评审"
+        },
+        "design-trace": {
+          "role_id": "design_trace",
+          "current_role": "设计追踪"
+        },
+        "independent-reviewer": {
+          "role_id": "review_worker",
+          "current_role": "独立复核 worker"
+        }
+      },
+      "candidates": {
+        "research-worker": {
+          "role_id": "research_worker",
+          "current_role": "研究 worker"
+        },
+        "verification-worker": {
+          "role_id": "engineering_worker",
+          "current_role": "验证/工程 worker"
+        },
+        "issue-triage": {
+          "role_id": "issue_triage",
+          "current_role": "议题分诊"
+        }
+      }
+    },
+    "valve-case-execution.team.json": {
+      "current_name": "阀门案例执行团队",
+      "lead": {
+        "role_id": "research_manager",
+        "current_role": "研发管家"
+      },
+      "roles": {
+        "mainline": {
+          "role_id": "mainline",
+          "current_role": "主线"
+        },
+        "design-trace": {
+          "role_id": "design_trace",
+          "current_role": "设计追踪"
+        },
+        "research-calc-worker": {
+          "role_id": "research_worker",
+          "current_role": "研究/计算 worker"
+        },
+        "independent-reviewer": {
+          "role_id": "review_worker",
+          "current_role": "独立复核 worker"
+        }
+      },
+      "candidates": {
+        "pr-gate-review": {
+          "role_id": "pr_review",
+          "current_role": "PR 评审"
+        },
+        "standards-lookup": {
+          "role_id": "research_worker",
+          "current_role": "标准/资料研究 worker"
+        },
+        "documentation-worker": {
+          "role_id": "worker:documentation",
+          "current_role": "文档执行 worker"
+        }
+      }
+    }
+  }
+}

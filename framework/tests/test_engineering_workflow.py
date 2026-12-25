@@ -1,6 +1,9 @@
 """Exercise the normal entry. These public cases do not assess discovery or product safety."""
 from pathlib import Path
+import contextlib
+import csv
 import hashlib
+import io
 import os
 import shutil
 import subprocess
@@ -22,7 +25,7 @@ class Routing(unittest.TestCase):
         self.repo = self.tmp / "repo"
         self.script = self.repo / TOOL.relative_to(ROOT)
         self.script.parent.mkdir(parents=True)
-        for n in ("research_trace", "research_preflight", "engineering_workflow",
+        for n in ("research_trace", "research_preflight", "engineering_workflow", "drawing_gate",
                   "research_consult", "association_study", "next_action", "failure_review",
                   "consult_budget", "research_sources", "research_providers"):
             shutil.copyfile(TOOL.with_name(n+".py"), self.script.with_name(n+".py"))
@@ -44,6 +47,23 @@ class Routing(unittest.TestCase):
     def supply(self, *names):
         for name in names:
             shutil.copyfile(DEMO / "records" / name, self.case / name)
+
+    def ledger(self, key):
+        directory = self.repo / ".git/wf001-consult" / key
+        rows = list(csv.DictReader((directory / "consult-budget.tsv").read_text().splitlines(),
+                                   delimiter="\t"))
+        return directory, rows
+
+    def consult_row(self, job=None):
+        lines = ((job or self.job) / "consult.tsv").read_text().splitlines()
+        return dict(zip(lines[0].split("\t"), lines[1].split("\t")))
+
+    def workflow(self):
+        tools = str(ROOT / "framework/tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import engineering_workflow
+        return engineering_workflow
 
     def start(self):
         result = self.go("start", DEMO / "change.md")
@@ -245,14 +265,160 @@ class Routing(unittest.TestCase):
     def test_unchanged_and_additional_evidence(self):
         self.start()
         self.go("reply", DEMO/"records/later.md", "--round", "1", "--author", "self")
-        self.assertIn("NO_NEW_BASIS", self.go("more", "--evidence", DEMO/"change.md",
-                                              "--why", "再次提交", status=2))
+        self.assertIn("EVIDENCE_UNCHANGED", self.go("more", "--evidence", DEMO/"change.md",
+                                                    "--why", "再次提交", status=2))
         fresh = self.tmp/"additional.txt"
         fresh.write_text("new measurement for the second bearing")
         self.assertIn("REQUESTED 2", self.go("more", "--evidence", fresh, "--why", "复核受力位置"))
         other = self.tmp/"renamed.txt"
         shutil.copyfile(fresh, other)
         self.assertIn("REUSE 2", self.go("more", "--evidence", other, "--why", "换路径", status=2))
+
+    def test_more_without_why_checks_previous_receipt_first(self):
+        self.start()
+        key = self.consult_row()["key"]
+        directory, rows = self.ledger(key)
+        # r1 has not returned: even a more request lacking --why reports the wait.
+        out = self.go("more", "--issue", "Seat", "--why", "", status=2)
+        self.assertIn("AWAIT_PREVIOUS 1", out)
+        self.assertNotIn("NO_NEW_BASIS", out)
+        self.assertEqual(self.ledger(key)[1][0]["state"], "AWAITING_PREVIOUS")
+        self.assertFalse((directory / "r2.tsv").exists())
+        # Once r1 has returned, the same request is refused for its missing --why.
+        self.assertIn("OPINION_RECORDED",
+                      self.go("reply", DEMO / "records/later.md", "--round", "1", "--author", "self"))
+        before = (directory / "consult-budget.tsv").read_bytes()
+        out = self.go("more", "--issue", "Seat", "--why", "", status=2)
+        self.assertIn("NO_NEW_BASIS_REQUEST", out)
+        self.assertEqual((directory / "consult-budget.tsv").read_bytes(), before)
+        self.assertEqual(self.ledger(key)[1][0]["state"], "ANSWERED")
+        self.assertFalse((directory / "r2.tsv").exists())
+        # Empty evidence and an absent trade-off are named, not folded to a no-basis receipt.
+        empty = self.tmp / "empty.txt"
+        empty.write_text("")
+        self.assertIn("EMPTY_EVIDENCE", self.go("more", "--evidence", empty, "--why", "补观测", status=2))
+        self.assertIn("NO_TRADEOFF_RECORDED",
+                      self.go("more", "--issue", "Seat", "--why", "核对约束", status=2))
+        self.assertEqual((directory / "consult-budget.tsv").read_bytes(), before)
+        self.assertEqual(self.ledger(key)[1][0]["state"], "ANSWERED")
+
+    def test_wh14_unreturned_round_is_awaited_not_no_new_basis(self):
+        first = self.tmp / "wh14-first.md"
+        first.write_text("沿用原设计判据。")
+        self.assertIn("REQUESTED 1", self.go("start", first, "--decision", "R17-wh14"))
+        owner = self.consult_row()
+        # Same decision_key, r1 has not returned, a new version arrives without --why.
+        revision = self.tmp / "wh14-second.md"
+        revision.write_text("沿用原设计判据。工况改为 60 ℃。")
+        self.job = self.tmp / "wh14-next"
+        out = self.go("start", revision, "--decision", "R17-wh14")
+        self.assertIn("AWAIT_PREVIOUS", out)
+        self.assertNotIn("NO_NEW_BASIS", out)
+        consult = self.consult_row()
+        self.assertEqual(consult["state"], "AWAIT_PREVIOUS")
+        self.assertEqual(consult["round"], "1")
+        self.assertEqual(consult["key"], owner["key"])
+        instructions = (self.job / "instructions.md").read_text()
+        self.assertIn("尚未返回可核回执", instructions)
+        self.assertNotIn("NO_NEW_BASIS", instructions)
+        self.assertNotIn("不做额外咨询或检索", instructions)
+        directory, rows = self.ledger(consult["key"])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["state"], "AWAITING_PREVIOUS")
+        self.assertEqual(rows[0]["history"], "AWAITING_PREVIOUS")
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertEqual(sorted(p.name for p in directory.glob("r*.tsv")), ["r1.tsv"])
+
+    def test_wait_branch_names_a_damaged_receipt_and_keeps_it(self):
+        first = self.tmp / "damaged-first.md"
+        first.write_text("沿用原设计判据。")
+        self.assertIn("REQUESTED 1", self.go("start", first, "--decision", "R17-damaged"))
+        key = self.consult_row()["key"]
+        directory, _ = self.ledger(key)
+        (directory / "r1.research").write_text("f" * 64)
+        revision = self.tmp / "damaged-second.md"
+        revision.write_text("沿用原设计判据。工况改为 60 ℃。")
+        self.job = self.tmp / "damaged-next"
+        out = self.go("start", revision, "--decision", "R17-damaged")
+        self.assertIn("AWAIT_PREVIOUS", out)
+        self.assertNotIn("NO_NEW_BASIS", out)
+        consult = self.consult_row()
+        self.assertEqual(consult["state"], "AWAIT_PREVIOUS")
+        instructions = (self.job / "instructions.md").read_text()
+        self.assertIn("NO_ORIGINAL", instructions)
+        self.assertNotIn("不做额外咨询或检索", instructions)
+        directory, rows = self.ledger(key)
+        self.assertEqual(rows[0]["state"], "NO_ORIGINAL")
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_answer_without_stated_change_opens_no_round(self):
+        first = self.tmp / "stated-first.md"
+        first.write_text("沿用原设计判据。")
+        self.assertIn("REQUESTED 1", self.go("start", first, "--decision", "R17-stated"))
+        owner = self.job
+        self.assertIn("OPINION_RECORDED",
+                      self.go("reply", DEMO / "records/later.md", "--round", "1", "--author", "self"))
+        key = self.consult_row(owner)["key"]
+        directory, rows = self.ledger(key)
+        self.assertEqual(rows[0]["state"], "ANSWERED")
+        before = (directory / "consult-budget.tsv").read_bytes()
+        revision = self.tmp / "stated-second.md"
+        revision.write_text("沿用原设计判据。工况改为 60 ℃。")
+        self.job = self.tmp / "stated-next"
+        out = self.go("start", revision, "--decision", "R17-stated")
+        self.assertIn("NO_NEW_BASIS_REQUEST", out)
+        consult = self.consult_row()
+        self.assertEqual(consult["state"], "NO_NEW_BASIS_REQUEST")
+        self.assertEqual(consult["round"], "1")
+        instructions = (self.job / "instructions.md").read_text()
+        self.assertIn("NO_NEW_BASIS_REQUEST", instructions)
+        self.assertIn("--why", instructions)
+        self.assertNotIn("不做额外咨询或检索", instructions)
+        self.assertEqual((directory / "consult-budget.tsv").read_bytes(), before)
+        self.assertFalse((directory / "r2.tsv").exists())
+        # The same consult state tells research to ask for the stated change, not to go quiet.
+        notice = io.StringIO()
+        with contextlib.redirect_stdout(notice):
+            self.workflow().research(self.job, "auto")
+        self.assertIn("RESEARCH_NEEDS_BASIS", notice.getvalue())
+        # A stated change with a verified prior receipt opens round 2.
+        third = self.tmp / "stated-third.md"
+        third.write_text("沿用原设计判据。工况改为 80 ℃。")
+        self.job = self.tmp / "stated-third"
+        out = self.go("start", third, "--decision", "R17-stated", "--why", "工况提高会改变判据")
+        self.assertIn("REQUESTED 2", out)
+        consult = self.consult_row()
+        self.assertEqual((consult["state"], consult["round"]), ("REQUESTED", "2"))
+        directory, rows = self.ledger(key)
+        self.assertEqual(rows[0]["state"], "ANSWERED")
+        self.assertEqual(rows[1]["round"], "2")
+        self.assertEqual(rows[1]["state"], "AWAITING_PREVIOUS")
+
+    def test_research_reports_real_state_and_blocks_before_first_seal(self):
+        wf = self.workflow()
+        first = self.tmp / "not-sealed.md"
+        first.write_text("沿用原设计判据。")
+        self.assertIn("REQUESTED 1", self.go("start", first, "--decision", "R17-unsealed"))
+        owner = self.job
+        directory, rows = self.ledger(self.consult_row(owner)["key"])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            wf.research(owner, "auto")
+        self.assertIn("FIRST_DRAFT_NOT_SEALED", out.getvalue())
+        self.assertFalse((owner / "research-1").exists())
+        self.assertFalse((directory / "r1.attempt").exists())
+        self.assertEqual(self.ledger(self.consult_row(owner)["key"])[1][0]["state"], "AWAITING_PREVIOUS")
+        # A waiting state is reported as waiting, not as a silent skip.
+        revision = self.tmp / "not-sealed-next.md"
+        revision.write_text("沿用原设计判据。工况改为 60 ℃。")
+        self.job = self.tmp / "not-sealed-next"
+        self.go("start", revision, "--decision", "R17-unsealed")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            wf.research(self.job, "auto")
+        self.assertIn("RESEARCH_WAIT_PREVIOUS", out.getvalue())
+        self.assertNotIn("RESEARCH_SKIPPED", out.getvalue())
 
     def test_three_round_limit_across_revisions_and_folders(self):
         for index in range(1,5):

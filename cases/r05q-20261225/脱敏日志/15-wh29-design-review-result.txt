@@ -1,0 +1,12 @@
+PASS 同版来源副本 SHA256 一致（28 项）
+PASS WH29 plan 29行（25 design + 4 physical）；25项设计输入锚点/哈希/范围合法；all_k physical锚定WH25 README
+PASS WF 分支核验：design DESIGN_ONLY exit0；physical BLOCKED exit2（25项ASSUMPTION_NOT_EVIDENCE）
+PASS 假设台账 96行：all_k 25 / boundary 40 / contact 10 / R10 15 / solid_nodes_Q 6；状态仅 DESIGN_ONLY 或 HOLD；无 MEASURED/放行
+PASS 温度场表：90区/23角色/164界面/31边界项；水侧-190.76W=空气112.97W+辐射77.79W；已指派面积17,535.55cm²
+PASS 敏感性：12主热算例 E01全部通过，最大|resid|=0.0179 W；排序 空气h 6.52K > 辐射 4.02K > C95800 2.35K
+PASS R10：T0=20/50 vm_max 60.15/34.72 MPa；等温对照均0；两探针径向位移符号反转；场npz可读
+PASS 热点：120/120行；三级60,811/62,036/65,061节点；最大ΔT=0.086K、Δvm=1.895MPa（最近节点采样，非网格无关）
+PASS 门禁实际状态 21行：E01/E05通过，E02/E03/E04/E06未核，E07带过冲，E08/Q11 120行，Q09绝热漏面，Q12部分
+PASS 实例96（84建模/12未建模F07+WP）；接触10族全UNKNOWN/HOLD；材料卡核对36行均非材料卡；未决16项；同版输入28项
+离线复核通过 · WH29 DESIGN_ONLY 整阀设计热分析 · HOLD / NO_TRANSFER
+本复核只验证包内来源哈希、输入声明、假设台账、结果表与门禁状态一致；不表示物理门禁通过、工程验收、签审或制造批准。

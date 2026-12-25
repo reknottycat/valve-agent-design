@@ -19,7 +19,7 @@ def names(case, stage):
     extra = ('trials.tsv',) if stage == 'first' else ('trials.tsv', 'readings.tsv')
     extra += ('quantities.tsv','assumptions.sha256','conditions.tsv','design.tsv','delivery-goals.tsv')
     if stage != 'first':
-        extra += ('observations.tsv', 'measurement-notes.md', 'quantities-later.tsv','assessment.tsv','usage.tsv','design-results.tsv','standards.tsv')
+        extra += ('observations.tsv', 'measurement-notes.md', 'quantities-later.tsv','assessment.tsv','usage.tsv','design-results.tsv','standards.tsv','tolerance.tsv')
     if stage == 'update':
         extra += ('options.tsv','delivery-sources.tsv')
     return FILES[stage] + tuple(n for n in extra if (case / n).exists())

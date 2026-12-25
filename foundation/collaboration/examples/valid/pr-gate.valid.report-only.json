@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "contract_type": "pr_gate",
+  "decision_id": "PRG-20261225-002",
+  "created_at": "2026-12-25T12:10:00+08:00",
+  "target": {
+    "repo": "example/public-project",
+    "pr_number": 8,
+    "reviewed_head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "observed_head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pr_state": "OPEN"
+  },
+  "author_role": "engineering_worker",
+  "reviewer_role": "pr_review",
+  "actor_role": "pr_review",
+  "requested_by_role": "research_manager",
+  "conclusion": "CHANGES_REQUIRED",
+  "findings": [
+    {
+      "severity": "BLOCKING",
+      "description": "示例阻塞项：缺少回归证据。",
+      "location": "verification/example.tsv:12"
+    }
+  ],
+  "ci_status": "FAILED",
+  "mergeable": false,
+  "is_draft": false,
+  "unresolved_blocking_threads": 1,
+  "action": "REPORT_ONLY",
+  "merge_method": "NONE",
+  "post_action_state": "OPEN",
+  "evidence_refs": [
+    {
+      "ref": "ci:build:8",
+      "kind": "test_log",
+      "sha256": "c39fa6b3170b1844c95897da07bc31f394a413feeb35ce9d16f6eda2ebad190d"
+    }
+  ],
+  "summary": "门禁未通过，只报告问题并交回研发管家安排修复，不执行合并。"
+}

@@ -16,6 +16,7 @@ ROOT=Path(__file__).resolve().parents[2]
 DEMO=ROOT/"research/wf-001/entry"
 sys.path.insert(0,str(ROOT/"framework/tools"))
 import engineering_workflow as wf
+import drawing_gate
 import engineering_lessons as lessons
 import manufacturing_review as process
 import research_sources as sources
@@ -75,10 +76,22 @@ class Trial(unittest.TestCase):
         f.write_bytes(data)
         return f
 
-    def start(self,prefix="",files=(),name="job",mode="off"):
+    def reviewed_fixture(self):
+        # Exercise the real gate with the two-round offline drawing evidence.
+        # Only the site identity and verdict are test doubles.
+        with patch.object(sys,'path',[str(Path(__file__).parent),*sys.path]):
+            from test_drawing_gate import Draw
+        fixture=Draw()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        return dict(drawing_review=fixture.root,drawing_revision='V1')
+
+    def start(self,prefix="",files=(),name="job",mode="off",*,reviewed=False):
         self.fixture.write_text(prefix+"\n"+(DEMO/"change.md").read_text())
         self.job=self.w/name
-        self.assertEqual(wf.intake(self.job,self.fixture,files,mode,"demo",""),0)
+        opts=self.reviewed_fixture() if reviewed else {}
+        self.assertEqual(wf.intake(self.job,self.fixture,files,mode,"demo","",**opts),0)
+        if reviewed:self.assertTrue((self.job/drawing_gate.PIN).is_file())
         self.case=self.job/"case"
         self.assertTrue(self.case.is_dir())
 
@@ -144,7 +157,7 @@ class Trial(unittest.TestCase):
                 self.assertEqual(sum(r["status"]=="USER_DISABLED" for r in self.results),2-int(p)-int(m))
 
     def test_user_off_keeps_manufacturing_and_recheck_without_adapters(self):
-        self.start("本次关闭额外咨询。请制定加工工序。",[self.write("motion.tsv",path_data())],mode="auto")
+        self.start("本次关闭额外咨询。请制定加工工序。",[self.write("motion.tsv",path_data())],mode="auto",reviewed=True)
         self.record(0,1,2)
         wf.advance(self.job,True,None)
         self.assertIn("GEOMETRIC_CONFLICT",(self.job/"process.tsv").read_text())
@@ -261,7 +274,7 @@ class Trial(unittest.TestCase):
 
     def test_missing_adapter_does_not_stop_internal_safety(self):
         (self.repo/"framework/tools/research_providers.py").unlink()
-        self.start("制定工序，安排机加工。",[self.write("motion.tsv",path_data())])
+        self.start("制定工序，安排机加工。",[self.write("motion.tsv",path_data())],reviewed=True)
         self.record(0,1,2)
         wf.advance(self.job,True,None)
         self.assertIn("RESEARCH_BLOCKED",self.log.getvalue())
@@ -315,7 +328,7 @@ class Trial(unittest.TestCase):
         self.assertFalse((self.job/"research-4").exists())
 
     def test_issue_tracks_its_sealed_motion_question_not_parent_tooling(self):
-        self.start("另核对制造工艺、刀具、装夹、材料和进退路径。")
+        self.start("另核对制造工艺、刀具、装夹、材料和进退路径。",reviewed=True)
         for name in wf.DRAFTS[0]:
             target=self.case/name
             shutil.copyfile(DEMO/"records"/name,target)
@@ -347,7 +360,7 @@ class Trial(unittest.TestCase):
         self.assertEqual(scope.topics("",[("A","check screw mate travel")])[0],"screw_motion")
 
     def test_issue_keeps_parent_channel_controls(self):
-        self.start("本次不要联网查询。另查切削。")
+        self.start("本次不要联网查询。另查切削。",reviewed=True)
         self.record(0)
         self.assertEqual(worker.operate(self.repo,self.job,1,"more",why="check support",issue="Seat",evidence=None),
                          "REQUESTED 2")
@@ -466,7 +479,7 @@ class Trial(unittest.TestCase):
         self.assertEqual(signature,lessons.register(self.repo,method,controls,source,[]))
         order=self.write("new.md","试制导套，安排机加工。".encode())
         dest=self.w/"later"
-        wf.intake(dest,order,[self.write("stroke.tsv",path_data())],None,"independent-example","")
+        wf.intake(dest,order,[self.write("stroke.tsv",path_data())],None,"independent-example","",**self.reviewed_fixture())
         self.assertFalse((dest/"method-checks.tsv").exists())
         wf.process_review(dest,False)
         check,=worker.table(dest/"method-checks.tsv")
@@ -480,6 +493,35 @@ class Trial(unittest.TestCase):
         self.assertIn("BLOCKED_SOURCE_CHANGED",self.log.getvalue())
         self.assertIn("NO_TRANSFER",self.log.getvalue())
 
+
+    def test_public_miss_requires_same_ticket_and_decoded_original(self):
+        page = b"<p>Green violet lavender apricot.</p>"
+        self.public.side_effect = lambda tags: (*provider.select(tags), page)
+        self.start("流体残差和流量是否满足设计要求？")
+        self.record(0)
+        row, = [r for r in self.results if r["method"] == "public"]
+        self.assertEqual(row["status"], "NO_MATCH")
+        out = self.job / "research-1"
+        directory = self.home / wf.consult.info(self.job)["key"]
+        worker.check_item(row, out, set(), directory=directory, i=1)
+        with self.assertRaisesRegex(ValueError, "MISSING_RECEIPT"):
+            worker.check_item(row, out, set(), directory=directory, i=2)
+        (out / "public.raw").write_bytes(page + b"changed")
+        with self.assertRaisesRegex(ValueError, "SOURCE_DRIFT"):
+            worker.check_item(row, out, set(), directory=directory, i=1)
+        self.assertEqual(worker.ledger.previous_return(directory, 1)[1], "SUMMARY_DRIFT")
+        self.public.assert_called_once()
+
+    def test_unbooked_snapshot_miss_is_not_a_new_search(self):
+        page = b"<p>Green violet lavender apricot.</p>"
+        local = self.write("notes.html", page)
+        originals.register(self.home, provider.ITERATION, local, sources.sha(page), "approved-v1")
+        self.start("流体残差和流量是否满足设计要求？")
+        self.record(0)
+        self.assertIn("CACHE_ONLY_MISS", [r["status"] for r in self.results])
+        self.assertFalse(list(self.job.glob("lookup-*.txt")))
+        self.assertNotEqual(worker.ledger.previous_return(self.home / wf.consult.info(self.job)["key"], 1)[1], "SEARCHED_NO_NEW")
+        self.public.assert_not_called()
 
     def test_sourced_text_reused_without_repeat_web_query(self):
         page=b"<p>Iterative convergence pressure flow turbulence residual deflection load bearing</p>"
@@ -501,7 +543,7 @@ class Trial(unittest.TestCase):
             originals.retrieve(self.home,provider.ITERATION)
 
     def test_trigger_tool_selection_readback_and_bounded_software_claim(self):
-        self.start("安排工装与镗削工序，暂不进行试制。")
+        self.start("安排工装与镗削工序，暂不进行试制。",reviewed=True)
         plan=worker.table(self.job/"selection.tsv")
         self.assertEqual([p["item"] for p in plan if p["item"] in planning.TIERS],list(planning.TIERS))
         self.assertTrue(any(p["item"]=="source" for p in plan))
@@ -771,6 +813,187 @@ class ConsultLedger(unittest.TestCase):
     def states(self):
         budget,directory=self.ledger()
         return [row["state"] for row in budget.read(directory)]
+
+    NEUTRAL_ORDER = ("请核对这个反例。原记录说甲，后来报告说乙。本件外形不变。"
+                     "位置需要调整。方案甲先保留。方案乙也可行。最后需要取舍。")
+    NEUTRAL_FIRST = ("id\tkind\tneeds\tanchor\tclaim\n"
+                     "Datum\tbase\t-\t本件外形不变\t现物外形保持原样，只核对记录里的说法。\n"
+                     "Bend\trisk\tDatum\t后来报告说乙\t后来说法不同，需要核对。\n"
+                     "Seat\tlink\tBend\t原记录说甲\t原来说法要放在一起看。\n"
+                     "Place\tcheck\tDatum\t位置需要调整\t先确认是否真的需要改动。\n"
+                     "Brace\toption\tPlace\t方案甲先保留\t保留原来的做法作为备选。\n"
+                     "Access\toption\tPlace\t方案乙也可行\t另一个备选做法。\n"
+                     "Choice\tpick\tBrace,Access\t最后需要取舍\t两者之间需要作出选择。\n")
+    NEUTRAL_TASKS = ("id\tpriority\tcondition\tobservation\texpected\topposite\tdecision\n"
+                     "Bend\tP0\t日常情况\t观察实际报告\t说法一致\t说法不同\t需要核对\n"
+                     "Seat\tP0\t日常情况\t观察实际记录\t记录一致\t记录不同\t需要并看\n"
+                     "Place\tP0\t日常情况\t观察实际位置\t不用改动\t需要改动\t先确认是否需要改动\n")
+
+    def start_neutral(self, tamper=False, *, body="unrelated neutral notice text", name="doc.txt"):
+        """A sealed-question fixture whose text selects no public search topic."""
+        self.fixture.write_text(self.NEUTRAL_ORDER)
+        self.job = self.w / "neutral"
+        self.case = self.job / "case"
+        self.assertEqual(wf.intake(self.job, self.fixture, [], "auto", "neutral", ""), 0)
+        (self.case / "first.tsv").write_text(self.NEUTRAL_FIRST)
+        (self.case / "tasks.tsv").write_text(self.NEUTRAL_TASKS)
+        local = self.w / "neutral-library"
+        local.mkdir()
+        (local / name).write_text(body)
+        sources.register(self.home / "library.tsv", [(local, "R1", None)])
+        if tamper:
+            (local / "doc.txt").write_text("changed after registration")
+        wf.advance(self.job, False, "off")
+
+    def test_a_lookup_booking_is_not_a_search_receipt(self):
+        self.start()
+        budget, directory = self.ledger()
+        self.assertEqual(budget.read(directory)[0]["state"], "AWAITING_PREVIOUS")
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "lookup", query="neutral sample query"),
+                         "LOOKUP_RESERVED 1/2")
+        row = budget.read(directory)[0]
+        self.assertEqual((row["state"], row["lookup_used"]), ("AWAITING_PREVIOUS", "1"))
+        self.assertEqual(worker.ledger.previous_return(directory, 1)[1], "AWAITING_PREVIOUS")
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "lookup", query="neutral sample query"),
+                         "REUSE_LOOKUP")
+        row = budget.read(directory)[0]
+        self.assertEqual((row["state"], row["lookup_used"]), ("AWAITING_PREVIOUS", "1"))
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "lookup", query="another query"),
+                         "LOOKUP_RESERVED 2/2")
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "lookup", query="third query"),
+                         "LOOKUP_LIMIT")
+        row = budget.read(directory)[0]
+        self.assertEqual((row["state"], row["lookup_used"]), ("QUOTA_EXHAUSTED", "2"))
+        self.assertNotIn("NO_NEW_BASIS", row["history"])
+        limits = budget.limits(self.repo, wf.consult.info(self.job)["key"])
+        self.assertEqual((limits["rounds_used"], limits["lookups_left"]), (1, 0))
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_real_search_without_hit_is_searched_no_new_after_reservation(self):
+        self.start_neutral()
+        budget, directory = self.ledger()
+        row = budget.read(directory)[0]
+        self.assertEqual((row["state"], row["lookup_used"]), ("SEARCHED_NO_NEW", "1"))
+        self.assertEqual(row["history"], "AWAITING_PREVIOUS>SEARCHED_NO_NEW")
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
+        self.public.assert_not_called()
+        self.model.assert_not_called()
+        # The real search consumed LOOKUP_RESERVED and recorded its query.
+        ticket = directory / "r1.lookup1"
+        query = (self.job / "lookup-1-1.txt").read_text().strip()
+        self.assertTrue(ticket.is_file())
+        self.assertEqual(ticket.read_text(), sources.sha(query.encode()))
+        self.assertIn("R1-E1/local=NO_MATCH", self.log.getvalue())
+        results = worker.table(self.job / "research-1/results.tsv")
+        self.assertEqual([r["status"] for r in results],
+                         ["NO_MATCH", "NO_SAFE_QUERY", "NO_SAFE_QUERY"])
+        answered, state, _, _ = worker.ledger.previous_return(directory, 1)
+        self.assertFalse(answered)
+        self.assertEqual(state, "SEARCHED_NO_NEW")
+        # Without a stated change no new round or lookup opens; the receipt stays.
+        before = budget.read(directory)
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "more", why="", issue=None,
+                                        evidence=None), "NO_NEW_BASIS_REQUEST")
+        self.assertEqual(budget.read(directory), before)
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertEqual(budget.limits(self.repo, wf.consult.info(self.job)["key"])["rounds_used"], 1)
+        # A stated change opens round 2 in the same decision without resetting the quota.
+        evidence = self.write("observation.tsv", seq())
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "more", why="new observations",
+                                        issue=None, evidence=evidence), "REQUESTED 2")
+        self.assertTrue((directory / "r2.tsv").is_file())
+        self.assertEqual(budget.read(directory)[0]["state"], "SEARCHED_NO_NEW")
+        limits = budget.limits(self.repo, wf.consult.info(self.job)["key"])
+        self.assertEqual((limits["rounds_used"], limits["rounds_left"]), (2, worker.ledger.CAP - 2))
+
+    def test_only_table_header_cannot_certify_a_search(self):
+        self.start_neutral(body="parameter\tvalue\tunit\n", name="ref.tsv")
+        budget, directory = self.ledger()
+        self.assertEqual(budget.read(directory)[0]["state"], "NO_ORIGINAL")
+        self.assertEqual(worker.table(self.job/"research-1/results.tsv")[0]["status"], "BLOCKED")
+        self.assertEqual(worker.ledger.previous_return(directory, 1)[1], "NO_ORIGINAL")
+
+    def test_blank_source_is_not_a_search(self):
+        self.start_neutral(body="  \t\n  ")
+        self.assertNotIn("NO_MATCH", [row["status"] for row in worker.table(self.job/"research-1/results.tsv")])
+        self.assertEqual(worker.ledger.previous_return(self.ledger()[1], 1)[1], "NO_ORIGINAL")
+
+    def test_miss_rechecks_every_document_and_bound_ticket_without_rebooking(self):
+        self.start_neutral()
+        budget, directory = self.ledger()
+        item = self.w / "neutral-library/doc.txt"
+        ticket = directory / "r1.lookup1"
+        query = self.job / "lookup-1-1.txt"
+        original = {path: path.read_bytes() for path in (ticket, query, item)}
+        before = budget.read(directory)
+        def check(state):
+            self.assertEqual(worker.ledger.previous_return(directory, 1)[1], state)
+            self.assertEqual(budget.read(directory), before)
+            self.assertFalse((directory / "r1.lookup2").exists())
+        for path in original:
+            path.unlink()
+            check("NO_ORIGINAL")
+            path.write_bytes(original[path])
+        item.write_text("changed original")
+        check("SUMMARY_DRIFT")
+        item.write_bytes(original[item])
+        query.write_text("another lookup\n")
+        ticket.write_text(sources.sha(b"another lookup"))
+        check("SUMMARY_DRIFT")
+        ticket.unlink()
+        query.unlink()
+        check("NO_ORIGINAL")
+        for path, data in original.items():
+            path.write_bytes(data)
+        check("SEARCHED_NO_NEW")
+        self.public.assert_not_called()
+        self.model.assert_not_called()
+
+    def test_real_search_checks_original_before_filing_no_new(self):
+        self.start_neutral(tamper=True)
+        budget, directory = self.ledger()
+        row = budget.read(directory)[0]
+        self.assertEqual((row["state"], row["lookup_used"]), ("NO_ORIGINAL", "1"))
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
+        answered, state, _, _ = worker.ledger.previous_return(directory, 1)
+        self.assertFalse(answered)
+        self.assertEqual(state, "NO_ORIGINAL")
+        results = worker.table(self.job / "research-1/results.tsv")
+        self.assertEqual((results[0]["status"], results[0]["method"]), ("BLOCKED", "local"))
+
+    def test_failure_channels_stay_named_without_retry(self):
+        self.public.side_effect = TimeoutError("private text")
+        self.model.side_effect = ValueError("CODEX_CHATGPT_SIGNIN_UNAVAILABLE")
+        self.start()
+        self.record(0)
+        budget, directory = self.ledger()
+        self.assertEqual(budget.read(directory)[0]["state"], "TOOL_UNAVAILABLE")
+        self.assertEqual((self.public.call_count, self.model.call_count), (1, 1))
+        evidence = self.write("observation.tsv", seq())
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "more", why="revisit",
+                                        issue=None, evidence=evidence), "AWAIT_PREVIOUS 1")
+        self.assertEqual(budget.read(directory)[0]["state"], "TOOL_UNAVAILABLE")
+        self.assertEqual((self.public.call_count, self.model.call_count), (1, 1))
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
+        # User-closed channels are named USER_DISABLED and are not retried either.
+        self.fixture.write_text("本次不要联网查询。请禁用次级模型咨询。\n" +
+                                (DEMO / "change.md").read_text())
+        self.job = self.w / "closed"
+        self.case = self.job / "case"
+        self.assertEqual(wf.intake(self.job, self.fixture, (), "auto", "demo-closed", ""), 0)
+        for name in wf.DRAFTS[0]:
+            shutil.copyfile(DEMO / "records" / name, self.case / name)
+        wf.advance(self.job, False, "off")
+        budget, directory = self.ledger()
+        self.assertEqual(budget.read(directory)[0]["state"], "USER_DISABLED")
+        self.assertEqual((self.public.call_count, self.model.call_count), (1, 1))
+        self.assertEqual(worker.operate(self.repo, self.job, 1, "more", why="", issue=None,
+                                        evidence=None), "NO_NEW_BASIS_REQUEST")
+        self.assertEqual(budget.read(directory)[0]["state"], "USER_DISABLED")
+        self.assertEqual((self.public.call_count, self.model.call_count), (1, 1))
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertNotIn("NO_NEW_BASIS", (directory / "consult-budget.tsv").read_text())
 
     def test_same_version_and_decision_do_not_open_a_second_round(self):
         self.start()

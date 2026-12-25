@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Coordination Receipt v1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "contract_type",
+    "receipt_id",
+    "handoff_id",
+    "created_at",
+    "from_role",
+    "to_role",
+    "status",
+    "summary",
+    "artifacts",
+    "changes",
+    "verification",
+    "counterexamples",
+    "limitations",
+    "needs",
+    "next_action",
+    "base_commit",
+    "source_pin",
+    "review_status",
+    "reviewer_role"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "contract_type": {
+      "const": "receipt"
+    },
+    "receipt_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "handoff_id": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "from_role": {
+      "$ref": "common.schema.json#/$defs/role_id"
+    },
+    "to_role": {
+      "$ref": "common.schema.json#/$defs/role_id"
+    },
+    "status": {
+      "enum": [
+        "DELIVERED",
+        "PARTIAL",
+        "BLOCKED",
+        "REJECTED"
+      ]
+    },
+    "summary": {
+      "$ref": "common.schema.json#/$defs/non_empty_string"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/artifact_ref"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "verification": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/command_result"
+      }
+    },
+    "counterexamples": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/counterexample_result"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "needs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "next_action": {
+      "enum": [
+        "AWAIT_INDEPENDENT_REVIEW",
+        "RETURN_TO_DISPATCHER",
+        "REPLAN",
+        "UNBLOCK_REQUIRED",
+        "ESCALATE_OWNER",
+        "NO_ACTION"
+      ]
+    },
+    "base_commit": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/head_sha"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_pin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "review_status": {
+      "enum": [
+        "NOT_REVIEWED",
+        "SELF_REVIEWED",
+        "INDEPENDENT_PASSED",
+        "INDEPENDENT_RETURNED",
+        "BLOCKED"
+      ]
+    },
+    "reviewer_role": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/role_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "review_ref": {
+      "$ref": "common.schema.json#/$defs/identifier"
+    }
+  },
+  "additionalProperties": false
+}

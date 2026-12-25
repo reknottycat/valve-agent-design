@@ -1,5 +1,27 @@
 # WF-001 · 自主研发总工作流
 
+仿真与试算先按[设计试算与实物证据](research-boundary.md#设计试算和实物证据分开核)逐分支执行 simulation-check，并用 simulation-status 同看设计试算（含 deferred）、实物实证与 coverage 两行；整阀分支必须附 simulation-scope.tsv 声明设计输入覆盖，未声明不能当作已覆盖，不得把 physical BLOCKED 当总判定。研发方先提出参数与可核查范围，单独列实证条件，不让缺少样机一律截断设计探索。
+
+## 图纸完成后再审两轮
+
+工艺包、加工包、工序卡和 CAM 共用图审前置检查。工程图尚在修改时，可查历史工艺、复算问题和整改图纸。禁止提前制作或重做受影响的下游包。第一轮逐图、逐件核对成品定义、配对关系、视向、尺寸与检验依据。末轮由未参与出图、整改和首轮检查的独立角色，从原始要求反查图模、装配实例、开闭构型、功能和反例。任何未决项都退回整改。改动图纸、模型、装配引用或构型后，重新冻结并重审。既往证据留档。两轮通过仅表示具备后续研究的输入条件，不能代替工程签审。
+
+在冻结目录保留以下 TSV 和实件。字段按顺序以制表符分隔。DN200 使用项目内 `coordination/reviews/<依据版本>/图审/`，依据版本含日期。
+
+1. `drawing-inputs.tsv` 的字段为 `id kind path sha256 author revision live`。每个文件单独一行，path 相对冻结目录，live 相对启动时的工作目录。DN200 续办固定使用当前版 `outputs/rd-版号小写-日期/` 作为工作目录。冻结副本与工作文件分别保存，逐项核对同一摘要。作者及首轮复核人须使用权威人员表中唯一的编号或姓名。至少包括 drawing、model、assembly、bom、references。bom 使用含唯一 id 列的 TSV，每行对应一个装配位置。references 为 `id position drawing model assembly bom`，position 指向对应明细的位置 id，后四列指向冻结表的文件 id。所有位置与文件均需覆盖。实物与图面正确性仍需人工核查。
+2. 首轮 `review-1.tsv` 与末轮任务的 `product` 各一行，字段为 `id revision manifest reviewer unresolved report`。编号分别为 R1 和 R2。manifest 为冻结表的 SHA-256，reviewer 为实际复核身份，unresolved 必须为 0，report 记录核验依据和报告定位。
+3. 末轮沿用[执行来源与独立签认](../review/execution-evidence.md)。以冻结目录为 workspace，`records/` 保存 TASK `DRAW-REVIEW-2` 的真实派单、产物与独立复核。input 为冻结表，basis 为首轮表。核实末次 PASS、签认、版本、文件和独立性。不得以自填表格代替凭据。
+
+运行 `python3 -IB framework/tools/engineering_workflow.py drawing-check 冻结目录 --revision 依据版本`。下游 `start` 同时传 `--drawing-review 冻结目录 --drawing-revision 依据版本`，即使工单名称省略工艺字样也要传。后续 record、join、next、claim 重查。证据不足或验证器不可用则停下游，继续图纸整改。与图纸无关的研究可继续。
+
+已有制造任务如缺图审凭据，续办前必须补齐。旧格式缺 live 时重新冻结。DN200 从实际版本工作目录执行上述命令，脚本和冻结目录用绝对路径。直接启动时还核对主台账版本及最新同版交接。数控附件按 nc、tap、gcode、apt、cnc、eia、nci、mpf、h、min、prg 等受控后缀识别。仅说明禁止加工或只读复核不启动下游检查，另有加工委托时仍核图审。附件必须能对回登记的工作文件。
+
+图审包内、同版输入、输出、交接与复核目录的各级 `records/issues.tsv`，以及项目和 coordination 下的 `records/issues.tsv` 都要核实独立关闭记录。普通资料导出的同名文件应放在 records 目录以外。任一项缺证都暂停下游。其他外部台账须先把关联问题登记到这些受控位置。末轮产物在验证签认前后各核一次摘要。
+
+WF-010 根据工作包父项、送审目标、子项依赖和送审对照中的实际问题判断图纸整改范围。待受控原件、待实测等图纸未决项不得凭旧意见转序。PROCESS、INSPECT、RECORD、REVIEW 在选单、发送、在途检查和交回时复核图审。变化后核原单，不自动重发。
+
+非工艺单核收时扫描整个版本目录及 ZIP 内文件名。不能夹带 PROCESS 或新增数控程序、加工包、工序卡。仅允许沿用原路径与上版基线摘要相符的旧件。对整版 ZIP 逐项核对受控成员，可去掉一层本版 DN200-版号或完整版本号前缀。保留交付或产品套件目录，省略目录时按交付目录核对。路径、大小、文件内容摘要必须一致。历史旧单只接受其自身基线已登记的相关文件。无法读出的压缩包、嵌套压缩包及其他未支持的压缩格式交人工核实。文件名检查不能判断任意改名文件的内容，工作流也不能控制入口外的人工操作。
+
 普通研发任务先看[经验记录与汇报示例](research-boundary-lesson.md)。AI 提出要解决什么、研究到哪一步、何时停止，由人确认范围。汇报时把原始要求、AI 追加的假设、模拟结果和实物证据分开说。隔离评测不向答题方提供复盘案例。
 
 涉及 SOLIDWORKS 工程作业时，先按[桌面排队与收尾](../providers/solidworks/README.md#桌面排队与收尾)共用一个桌面执行位。批次交接要核实旧进程、文档与资源，关闭本批已确认的未修改副本，保留其他工作。等待时可继续不占该桌面的任务。
@@ -9,6 +31,8 @@
 接口 v0.1，2026-12-15。供接手产品的新会话从原始委托工作。Codex 负责读资料、提问、提出方案、选择证据和协调复核。仓库已有工具负责计算、记录和拒绝不符合约束的输入。本页描述通用方法。产品参数和已知失效路径只在具体案例中出现。
 
 ## 设计复审与移交
+
+接续和整包交付同样触发 `engineering-delivery`。锁定既有要求后核设计决定、曲线和原始数据。按[分件实交核对](delivery-scope.md#调研时先定交付目标)查验独立附件，计划成立和单卷归档均不等于产品资料齐套。
 
 进入执行前按[来源核验](../review/execution-evidence.md)冻结本轮对象、输入、工具和必验项。只读复核必须使用登记的执行与独立签认。工作中断、补充权限或重新生成报告都不能解除此条件。
 
@@ -163,9 +187,12 @@ python3 -IB framework/tools/engineering_workflow.py consult-status "$RUN" --out 
 ```
 
 - **额度账表。** `consult-budget.tsv` 写在咨询账本目录（与 `r{i}.tsv` 同级），每轮一行，记录决策键、判据、轮次、已用检索数、状态、原文摘要、说明摘要、主题、理由、影响到的取舍和时间。同内容不重复写盘。
-- **六种回执状态分别记录。** `NO_ORIGINAL` 回执无原文、`SUMMARY_DRIFT` 摘要漂移、`AWAITING_PREVIOUS` 尚在等待、`NO_NEW_BASIS` 无新增、`USER_DISABLED` 用户关闭、`TOOL_UNAVAILABLE` 工具不可用，另有 `ANSWERED` 有效返回。既有返回值不变，只是额外落账。
+- **回执状态分别记录。** `NO_ORIGINAL` 回执无原文、`SUMMARY_DRIFT` 摘要漂移、`AWAITING_PREVIOUS` 前轮尚未返回、`BASIS_UNSTATED`（请求缺 `--why`，未声明会改变判断的实质变化；返回口径 `NO_NEW_BASIS_REQUEST`）、`SEARCHED_NO_NEW` 真实检索后无新增、`NO_LOOKUP`/`NO_LIBRARY`/`NO_SAFE_QUERY`/`NEW_MATERIAL_ONLY`/`UNSTRUCTURED` 未检索或未结构化的具体回执、`UNCLASSIFIED` 未识别结果、`USER_DISABLED` 用户关闭、`TOOL_UNAVAILABLE` 工具不可用，另有 `ANSWERED` 有效返回。`NO_NEW_BASIS` 只按旧账本口径兼容读取，新的写入与兜底一律不再落到它：未检索、失败或未知结果各记独立状态。
+- **先核前轮回执，再判本次续查。** 前轮未返回、缺原件、摘要漂移或结果未分类时，续查优先保留并回报真实状态（`AWAIT_PREVIOUS` / `SUMMARY_DRIFT` / `NO_ORIGINAL` / `UNCLASSIFIED`），不得改写成 `NO_NEW_BASIS`，也不耗新槽。上一轮已可核但本次没有 `--why` 声明实质变化时返回 `NO_NEW_BASIS_REQUEST`，不开新轮、不覆盖前轮状态。真实检索过但无命中记 `SEARCHED_NO_NEW`，未检索的独立回执记各自状态；已核的上一轮（含上述无新增/未检索状态）只有新证据或新工况才用 `--why` 申请后续轮次。`more` 请求先核前轮回执与额度，再判 `--why` 与本次材料；空证据返回 `EMPTY_EVIDENCE`、与首稿相同的证据返回 `EVIDENCE_UNCHANGED`、本卷没有取舍记录返回 `NO_TRADEOFF_RECORDED`，都不再返回 `NO_NEW_BASIS` 或改写前轮状态。
 - **只有能影响取舍的缺口才续查。** 续查理由若能命中本卷的取舍标识（任务号或决策节点），账上记 `decision_impact=<标识>`；命中不了记 `UNSTATED`，照常可用但账上标出；本卷根本没有取舍记录时按既有语义阻断。
 - **上限。** 同决策通常 1～2 轮、最多 3 轮，每轮至多两次登记检索，与网格、求解和产品版本分开计数。
+- **`lookup` 只是额度登记/预约，真实检索另由授权入口完成。** `research_consult.operation("lookup")` 不联网、不调用模型，只消费一张查证票（`LOOKUP_RESERVED`，同词复用记 `REUSE_LOOKUP`）。自动查证工人（`research_actions`）与 SR-003 手工查证（`scientific_research.lookup`）先消费 `LOOKUP_RESERVED`，再在授权范围内执行检索，并完成原件核读（摘要核对）→ 行号/原文核对 → 结果回执（`results.tsv`、`receipt.sha256`、账本状态）。仅预约、`REUSE_LOOKUP`、`LOOKUP_LIMIT`、`NO_SAFE_QUERY`、`USER_DISABLED`、`TOOL_UNAVAILABLE`、`NO_ORIGINAL`、`SUMMARY_DRIFT` 或空结果都不是“真实检索无新增”，不得写成 `SEARCHED_NO_NEW`；只有真实检索完成且核原件后无命中，才记 `SEARCHED_NO_NEW` 并停止同一缺口。
+- **只读仿真诊断入口按真实回执映射。** `simulation_research.py` 只读运行既定 `simulation-check`，保留原退出码（缺参仍退出 2）与原件核读；不占额度、不发检索、不改案卷。它把账本状态映射为动作：`AWAITING_PREVIOUS`→`RESUME_PREVIOUS_FIRST`（先恢复原轮，不新开轮/不重试/不换源/不耗 lookup）、`BASIS_UNSTATED`→`NEED_BASIS_NO_SEARCH`（补依据、不检索）、`SEARCHED_NO_NEW`→`STOP_SEARCHED_NO_NEW`（停止重复检索）；`TOOL_UNAVAILABLE`、`NO_ORIGINAL`、`SUMMARY_DRIFT`、`USER_DISABLED`、`NOT_CONSULTED`、`QUOTA_EXHAUSTED` 各自保留并给出对应恢复/停止动作，不互相折叠，也不写 `NO_NEW_BASIS`。`required_for=physical` 或 DESIGN/RANGE 不可替代项仍映射为 `NEED_SAME_CASE_EVIDENCE`，只列候选与实测缺口，不写验收值或放行；physical 缺口、post-solve 待结果与覆盖清单缺口不检索、不产生 `REVIEW_LOCAL_HIT`。`simulation-scope.tsv` 的 `design` 覆盖声明要求对应 design 行与 values 行，缺失即 fail-closed，且 `DESIGN_COVERAGE_*` 只进 design 行、不污染 physical gaps；未声明的旧卷兼容但 coverage=absent 不等于已覆盖，`role=post_solve` 不得改判 plan 行，design 行命中内置 post-solve 名单须改名或显式声明。
 - **已知边界。** 账本随 git 公共目录共享；整个仓库迁入新的 git 目录会失去历史额度账，这一项未解决。
 
 ### 失败沉淀与档案索引（P2）
@@ -216,7 +243,7 @@ probe	revision	state	interface	indicator	method	observed	source	sha256	anchor
 2. **先封首稿，再取证。** `REQUESTED` 只代表保留一轮。普通 `record` 封存首稿后读取 `first.tsv`、`tasks.tsv` 与原始证据。按 SR 索引和问题区分已覆盖、只待实测、来源冲突或需要补查。看 `research-N/plan.tsv` 确认什么观察会改变决定。没有同版证据时，在授权范围先做可用的反算、局部试验和备选比较。不能因缺一个厂商参数就把整项转给工厂。
 3. **查证与质疑。** 自动检查随卷序列、检索本地专业条目、核对登记原文。对有必要的公开缺口，仅用固定公开词表、受限教材入口或 Crossref 查询。题录只算线索。默认第二意见只使用已登录 ChatGPT 的 Codex 客户端，发送词表生成的方法问题，禁止带出项目文字、数值、文件、路径或检索结果。禁止调用其他模型兜底。缺登录、超时、查无对应文本或缺依赖时，记录真实状态，继续权限内的主线研究。意见不能替代独立验收。
 4. **核实后写回。** 查看 `research-N/results.tsv`、`receipt.sha256`、方法问题及原始回复。核对原文、版本、定位和适用性。封存质疑前按 `CITE_WITH_DECISION` 把同节点的 `[R1-E1]` 等引用放在 `case/later.md` 同一行，附该节点的唯一处置原句，将原句写入 `update.tsv` 的 anchor。每项引用只写一次。可用 `python3 -IB framework/tools/engineering_workflow.py check-links "$RUN"` 只读查漏，不能据此认可措辞。列出 `[C1]` 等咨询轮号，结合 `challenge.tsv` 与 `update.tsv` 说明具体采纳、排除、重开、复查或仍缺什么。`REUSE` 时核对原卷及封存首稿是否适用。`join` 检查原件与处置覆盖，作者承担事实核验。单看退出码、回执数、意见或关键词不能证明工程问题已解决。
-5. **止于有价值的新证据。** 一般一两轮，硬上限三轮，每轮最多两次登记查证。首稿、质疑和处置是三个提交阶段。模型不代查资料。已覆盖、没有增益或前轮待答时不追加。确有会改变决定的资料或未决节点时才用下列入口。`ROUND_LIMIT` 只停额外咨询，留下恢复条件。网格及实物资源另计。
+5. **止于有价值的新证据。** 一般一两轮，硬上限三轮，每轮最多两次登记查证。首稿、质疑和处置是三个提交阶段。模型不代查资料。已覆盖、没有增益或前轮待答时不追加新轮；前轮待答先核原卷回执，不得写成无新增。确有会改变决定的资料或未决节点时才用下列入口。`ROUND_LIMIT` 只停额外咨询，留下恢复条件。网格及实物资源另计。
 
 ```sh
 python3 -IB framework/tools/engineering_workflow.py more "$RUN" --evidence "$NEW" --why "$EFFECT"
@@ -228,7 +255,7 @@ python3 -IB framework/tools/engineering_workflow.py more "$RUN" --issue "$NODE" 
 
 普通自动入口的 `more --evidence` 只为连续观测序列做本地统计。先核实观测量、单位、起点与版本。使用制表符分列，次序列为 `step`、`iteration` 或 `sample_no` 之一，可用 `series`、`revision`、`condition` 分组，每组至少十个连续样本。长度是现有窗口统计的技术限制。不得为进入统计补造样本。软件清单、手册、图纸等资料直接核原件并在主线记录。素材能改变某一已封存的未决判断时，再结合授权用 `more --issue` 追问。
 
-已有决定先沿用同一额度并核前轮返回。自动查证器齐备时，新序列在预留下一轮前做只读检查。`LOCAL_REVIEW_ONLY` 或无适用问题时无新轮次，主线继续。保留原件、补充适用性说明和受影响节点。旧卷 `AWAIT_PREVIOUS` 须回看原卷的 `results.tsv` 与 `receipt.sha256`，区分未答、摘要异常和仅本地处置。不得把登记、清单或作者自查写成有效返回，不得改封存卷补号。缺自动查证器的早期手工登记接口仍按原实现记账，不能用作自动查证的凭据。
+已有决定先沿用同一额度并核前轮返回。自动查证器齐备时，新序列在预留下一轮前做只读检查。`LOCAL_REVIEW_ONLY` 或无适用问题时无新轮次，主线继续。保留原件、补充适用性说明和受影响节点。旧卷 `AWAIT_PREVIOUS` 须回看原卷的 `results.tsv` 与 `receipt.sha256`，区分未答、摘要异常和仅本地处置。等待前轮（`AWAITING_PREVIOUS`）不是无新增（`NO_NEW_BASIS`），缺 `--why` 的续查是 `NO_NEW_BASIS_REQUEST`/`BASIS_UNSTATED`，实际检索无命中是 `SEARCHED_NO_NEW`，未检索的 `NO_LOOKUP`/`NO_LIBRARY`/`NO_SAFE_QUERY`/`NEW_MATERIAL_ONLY`/`UNSTRUCTURED` 与未分类的 `UNCLASSIFIED` 各自独立；这些状态不得互相替代，也不得新写成 `NO_NEW_BASIS`。不得把登记、清单或作者自查写成有效返回，不得改封存卷补号。缺自动查证器的早期手工登记接口仍按原实现记账，不能用作自动查证的凭据。
 
 历史 `lookup` 只登记检索票，`reply` 只登记已有意见。不能用两者模拟自动执行。已有查证优先读回，不另占票。单个环节不可用须给出失败证据和下一步，不能自选关闭再宣称通过。
 
@@ -298,3 +325,5 @@ python3 -IB framework/tools/engineering_workflow.py more "$RUN" --issue "$NODE" 
 ## 交付前的逐件核对
 
 制造、采购、图纸和验证汇合时走[交付资料核对](delivery-scope.md)。检查只覆盖内部预审资料，沿用原证据和权限边界。
+
+涉及改件、工序或配对关系时，按[跨件与图纸联查](functional-links.md)在普通 start 入口登记独立基准。用功能组追溯配对件、总装、图页和复查证据。单独的文件引用相符不代表配组已通过。

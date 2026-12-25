@@ -213,6 +213,15 @@ def local_search(text, phrase):
 
 
 def lookup(folder, index, key, root, round_no, consult=None, search=local_search):
+    """SR-003 real-search entry: consume LOOKUP_RESERVED, verify the original, locate a line.
+
+    research_consult.operation("lookup") only books a bounded slot and never
+    reaches the network or a model. After LOOKUP_RESERVED this entry reads the
+    locked original with its registered sha256 and locates one unique 1-based
+    line. It returns a CANDIDATE lead with source, sha256 and line, not a round
+    receipt and not an approval; REUSE_LOOKUP or LOOKUP_LIMIT returns without
+    searching and never writes SEARCHED_NO_NEW.
+    """
     wf.check_case(folder)
     info = wf.consult.info(folder)
     if info["mode"] == "off":
