@@ -1,0 +1,33 @@
+PASS schema-json file=schema/common.schema.json
+PASS schema-json file=schema/handoff.schema.json
+PASS schema-json file=schema/pr-gate.schema.json
+PASS schema-json file=schema/receipt.schema.json
+PASS schema-json file=schema/state-machines.json
+PASS schema-json file=schema/state-transition.schema.json
+PASS schema-json file=schema/team.schema.json
+PASS state-machines file=schema/state-machines.json machines=3
+PASS handoff-valid exit=0 expect=0 status=OK kind=handoff file=examples/valid/handoff.valid.json
+PASS handoff-qmap-valid exit=0 expect=0 status=OK kind=handoff file=examples/valid/handoff.valid.json
+PASS receipt-valid exit=0 expect=0 status=OK kind=receipt file=examples/valid/receipt.valid.json
+PASS state-transition-valid exit=0 expect=0 status=OK kind=state_transition file=examples/valid/state-transition.valid.json
+PASS pr-gate-merge-valid exit=0 expect=0 status=OK kind=pr_gate file=examples/valid/pr-gate.valid.merge.json
+PASS pr-gate-report-only-valid exit=0 expect=0 status=OK kind=pr_gate file=examples/valid/pr-gate.valid.report-only.json
+PASS legacy-prose exit=0 expect=0 status=LEGACY_READ_ONLY kind=handoff file=examples/valid/legacy-prose.md
+PASS legacy-json exit=0 expect=0 status=LEGACY_READ_ONLY kind=handoff file=examples/valid/legacy-record.json
+PASS legacy-strict-prose exit=1 expect=1 status=INVALID kind=handoff file=examples/valid/legacy-prose.md codes=LEGACY_STRICT_MODE
+PASS handoff-missing-acceptance exit=1 expect=1 status=INVALID kind=handoff file=examples/invalid/handoff.missing-acceptance.json codes=REQUIRED
+PASS handoff-authority-conflict exit=1 expect=1 status=INVALID kind=handoff file=examples/invalid/handoff.authority-conflict.json codes=AUTHORITY_CONFLICT,EDIT_SCOPE,FORBIDDEN_INCOMPLETE,MERGE_POLICY,OWNER_APPROVAL_REQUIRED
+PASS handoff-unknown-q exit=1 expect=1 status=INVALID kind=handoff file=examples/invalid/handoff.unknown-q.json codes=Q_REF_NOT_MAPPED
+PASS receipt-delivered-without-evidence exit=1 expect=1 status=INVALID kind=receipt file=examples/invalid/receipt.delivered-without-evidence.json codes=DELIVERY_COUNTEREXAMPLE,DELIVERY_EVIDENCE,DELIVERY_NEXT_ACTION,DELIVERY_VERIFICATION
+PASS receipt-self-review-independent exit=1 expect=1 status=INVALID kind=receipt file=examples/invalid/receipt.self-review-independent.json codes=SELF_REVIEW_NOT_INDEPENDENT
+PASS state-transition-skipped-review exit=1 expect=1 status=INVALID kind=state_transition file=examples/invalid/state-transition.skipped-review.json codes=ILLEGAL_TRANSITION
+PASS state-transition-unauthorized-actor exit=1 expect=1 status=INVALID kind=state_transition file=examples/invalid/state-transition.unauthorized-actor.json codes=ACTOR_NOT_ALLOWED
+PASS pr-gate-merge-with-failed-ci exit=1 expect=1 status=INVALID kind=pr_gate file=examples/invalid/pr-gate.merge-with-failed-ci.json codes=MERGE_GATE_CI
+PASS pr-gate-merge-stale-head exit=1 expect=1 status=INVALID kind=pr_gate file=examples/invalid/pr-gate.merge-stale-head.json codes=MERGE_GATE_HEAD
+PASS pr-gate-merge-draft exit=1 expect=1 status=INVALID kind=pr_gate file=examples/invalid/pr-gate.merge-draft.json codes=MERGE_GATE_DRAFT
+PASS team-duplicate-role exit=1 expect=1 status=INVALID kind=team file=examples/invalid/team.duplicate-role.json codes=DUPLICATE_ROLE_NAME,ROLE_INSTRUCTIONS_REQUIRED
+PASS team-structure file=teams/general-rd-foundation.team.json mode=team roles=4 candidates=3
+PASS team-structure file=teams/valve-case-execution.team.json mode=team roles=4 candidates=3
+PASS team-validator exit=0 expect=0 status=OK file=teams/general-rd-foundation.team.json
+PASS team-validator exit=0 expect=0 status=OK file=teams/valve-case-execution.team.json
+SUMMARY checks=32 failures=0
