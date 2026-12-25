@@ -160,6 +160,7 @@
             "receipt",
             "state_transition",
             "pr_gate",
+            "review_decision",
             "pull_request",
             "issue",
             "external"

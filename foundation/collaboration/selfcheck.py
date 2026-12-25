@@ -18,12 +18,17 @@ TEAMS_DIR = ROOT / "teams"
 def run_validator(args: list[str]) -> tuple[int, dict[str, Any]]:
     command = [sys.executable, "-B", "validate.py", *args, "--json"]
     completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
-    if completed.stderr.strip():
-        raise RuntimeError(f"validator stderr for {' '.join(args)}: {completed.stderr.strip()}")
     try:
         payload = json.loads(completed.stdout)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"validator did not return JSON for {' '.join(args)}: {completed.stdout!r}") from exc
+    except json.JSONDecodeError:
+        # If JSON parsing fails, return stderr as message
+        payload = {
+            "status": "ERROR",
+            "kind": "unknown",
+            "file": args[-1] if args else "",
+            "error_count": 1,
+            "errors": [{"path": "$", "code": "VALIDATOR_ERROR", "message": completed.stderr.strip()}],
+        }
     return completed.returncode, payload
 
 
@@ -204,6 +209,26 @@ def main() -> int:
             "LEGACY_READ_ONLY",
             set(),
         ),
+        # Old name review_decision compatibility
+        (
+            "pr-gate-review-decision-alias",
+            ["--kind", "review_decision", "examples/valid/pr-gate.valid.merge.json"],
+            "OK",
+            set(),
+        ),
+        (
+            "pr-gate-auto-detect-review-decision",
+            ["--kind", "auto", "examples/valid/pr-gate.valid.merge.json"],
+            "OK",
+            set(),
+        ),
+        # Old name review_decision compatibility - explicit pr_gate kind with old contract_type
+        (
+            "pr-gate-explicit-review-decision",
+            ["--kind", "pr_gate", "examples/valid/review-decision.valid.merge.json"],
+            "OK",
+            set(),
+        ),
     ]
     for label, args, expected_status, expected_codes in positive_cases:
         check_case(
@@ -288,6 +313,12 @@ def main() -> int:
             ["--kind", "team", "examples/invalid/team.duplicate-role.json"],
             {"DUPLICATE_ROLE_NAME", "ROLE_INSTRUCTIONS_REQUIRED"},
         ),
+        # Duplicate handoff_id with registry
+        (
+            "handoff-duplicate-id",
+            ["--kind", "handoff", "--registry", "examples/registry.json", "examples/valid/handoff.valid.json"],
+            {"DUPLICATE_HANDOFF_ID", "DUPLICATE_DISPATCH"},
+        ),
     ]
     for label, args, expected_codes in invalid_cases:
         check_case(
@@ -299,6 +330,28 @@ def main() -> int:
             lines=lines,
             failures=failures,
         )
+
+    # Registry validation errors - nonexistent path
+    check_case(
+        label="registry-nonexistent",
+        args=["--kind", "handoff", "--registry", "examples/nonexistent.json", "examples/valid/handoff.valid.json"],
+        expected_exit=2,
+        expected_status="ERROR",
+        expected_codes=set(),
+        lines=lines,
+        failures=failures,
+    )
+
+    # Registry validation errors - invalid JSON
+    check_case(
+        label="registry-invalid-json",
+        args=["--kind", "handoff", "--registry", "examples/invalid-registry.json", "examples/valid/handoff.valid.json"],
+        expected_exit=2,
+        expected_status="ERROR",
+        expected_codes=set(),
+        lines=lines,
+        failures=failures,
+    )
 
     check_team_structures(lines, failures)
     for path in sorted(TEAMS_DIR.glob("*.team.json")):

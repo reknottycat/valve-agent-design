@@ -32,6 +32,8 @@ KIND_ALIASES = {
     "pr_gate": "pr_gate",
     "pr-gate": "pr_gate",
     "team": "team",
+    "review_decision": "pr_gate",
+    "review-decision": "pr_gate",
     "auto": "auto",
 }
 
@@ -382,10 +384,124 @@ def load_q_map(path: Path) -> tuple[set[str], set[tuple[str, str]], set[tuple[st
     return work_packages, parents, subitems
 
 
+def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple[set[str], set[tuple[str, str, str, str]]]:
+    """Load handoff registry (IDs and active dispatch keys).
+
+    Args:
+        path: Path to registry file or directory
+        require_success: If True, raise SchemaLoadError on any error; otherwise skip unreadable files
+
+    Returns:
+        tuple of (handoff_ids_set, active_dispatch_keys_set)
+        where active_dispatch_keys are (from_role, to_role, work_package, parent_item)
+        excluding CLOSED and CANCELLED entries.
+    """
+    if require_success and not path.exists():
+        raise SchemaLoadError(f"registry path does not exist: {path}")
+
+    all_ids: set[str] = set()
+    active_keys: set[tuple[str, str, str, str]] = set()
+    paths_to_process: list[Path] = []
+
+    if path.is_file():
+        paths_to_process.append(path)
+    elif path.is_dir():
+        for ext in ("*.json", "*.jsonl"):
+            paths_to_process.extend(path.glob(ext))
+
+    for reg_path in paths_to_process:
+        try:
+            content = reg_path.read_text(encoding="utf-8").strip()
+            if not content:
+                continue
+            if reg_path.suffix.lower() == ".jsonl":
+                # JSONL: one JSON object per line
+                for line in content.splitlines():
+                    if line.strip():
+                        try:
+                            item = json.loads(line)
+                        except json.JSONDecodeError as e:
+                            if require_success:
+                                raise SchemaLoadError(f"invalid JSON in {reg_path}: {e}")
+                            continue
+                        if isinstance(item, dict):
+                            if "handoff_id" in item:
+                                all_ids.add(item["handoff_id"])
+                            # Collect active dispatch keys
+                            status = item.get("status", "")
+                            if (
+                                isinstance(item.get("from_role"), str)
+                                and isinstance(item.get("to_role"), str)
+                                and isinstance(item.get("work_package"), str)
+                                and isinstance(item.get("parent_item"), str)
+                                and status not in {"CLOSED", "CANCELLED"}
+                            ):
+                                key = (
+                                    item["from_role"],
+                                    item["to_role"],
+                                    item["work_package"],
+                                    item["parent_item"],
+                                )
+                                active_keys.add(key)
+            else:
+                # JSON: either single object or array of objects
+                try:
+                    obj = json.loads(content)
+                except json.JSONDecodeError as e:
+                    if require_success:
+                        raise SchemaLoadError(f"invalid JSON in {reg_path}: {e}")
+                    continue
+                if isinstance(obj, dict):
+                    if "handoff_id" in obj:
+                        all_ids.add(obj["handoff_id"])
+                    status = obj.get("status", "")
+                    if (
+                        isinstance(obj.get("from_role"), str)
+                        and isinstance(obj.get("to_role"), str)
+                        and isinstance(obj.get("work_package"), str)
+                        and isinstance(obj.get("parent_item"), str)
+                        and status not in {"CLOSED", "CANCELLED"}
+                    ):
+                        key = (
+                            obj["from_role"],
+                            obj["to_role"],
+                            obj["work_package"],
+                            obj["parent_item"],
+                        )
+                        active_keys.add(key)
+                elif isinstance(obj, list):
+                    for item in obj:
+                        if isinstance(item, dict):
+                            if "handoff_id" in item:
+                                all_ids.add(item["handoff_id"])
+                            status = item.get("status", "")
+                            if (
+                                isinstance(item.get("from_role"), str)
+                                and isinstance(item.get("to_role"), str)
+                                and isinstance(item.get("work_package"), str)
+                                and isinstance(item.get("parent_item"), str)
+                                and status not in {"CLOSED", "CANCELLED"}
+                            ):
+                                key = (
+                                    item["from_role"],
+                                    item["to_role"],
+                                    item["work_package"],
+                                    item["parent_item"],
+                                )
+                                active_keys.add(key)
+        except OSError as e:
+            if require_success:
+                raise SchemaLoadError(f"cannot read {reg_path}: {e}")
+            continue
+
+    return all_ids, active_keys
+
+
 def validate_handoff(
     data: dict[str, Any],
     issues: list[dict[str, str]],
     q_map: tuple[set[str], set[tuple[str, str]], set[tuple[str, str, str]]] | None,
+    registry: tuple[set[str], set[tuple[str, str, str, str]]] | None = None,
 ) -> None:
     from_role = data.get("from_role", "")
     to_role = data.get("to_role", "")
@@ -600,6 +716,21 @@ def validate_handoff(
             if item_id in seen_ids:
                 add_issue(issues, join_index("$.acceptance", index) + ".id", "DUPLICATE_ACCEPTANCE_ID", "id must be unique")
             seen_ids.add(item_id)
+
+    # Check registry for duplicate handoff_id or active dispatch
+    handoff_id = data.get("handoff_id")
+    if registry is not None and isinstance(handoff_id, str) and handoff_id:
+        registered_ids, active_dispatches = registry
+        if handoff_id in registered_ids:
+            add_issue(issues, "$.handoff_id", "DUPLICATE_HANDOFF_ID", f"handoff_id {handoff_id!r} already exists in registry")
+        # Check for duplicate dispatch (same from_role, to_role, work_package, parent_item)
+        from_role = data.get("from_role", "")
+        to_role = data.get("to_role", "")
+        work_package = data.get("work_package", "")
+        parent_item = data.get("parent_item", "")
+        dispatch_key = (from_role, to_role, work_package, parent_item)
+        if dispatch_key in active_dispatches:
+            add_issue(issues, "$.handoff_id", "DUPLICATE_DISPATCH", "an active handoff for the same sender, recipient, work package, and parent item exists")
 
 
 def validate_receipt(data: dict[str, Any], issues: list[dict[str, str]]) -> None:
@@ -897,6 +1028,8 @@ def validate_team(data: dict[str, Any], issues: list[dict[str, str]]) -> None:
 def detect_kind(data: Any) -> str | None:
     if isinstance(data, dict):
         contract_type = data.get("contract_type")
+        if contract_type == "review_decision":
+            return "pr_gate"
         if contract_type in SCHEMA_FILES:
             return contract_type
         if data.get("version") == 1 and "lead" in data and "roles" in data:
@@ -919,6 +1052,7 @@ def validate_file(
     *,
     strict_legacy: bool = False,
     q_map_path: Path | None = None,
+    registry_path: Path | None = None,
 ) -> tuple[str, str, list[dict[str, str]]]:
     normalized_kind = KIND_ALIASES[kind]
     if normalized_kind != "team" and path.suffix.lower() in {".md", ".markdown", ".txt"}:
@@ -951,6 +1085,10 @@ def validate_file(
             ]
         return normalized_kind, "LEGACY_READ_ONLY", []
 
+    # Normalize old name to pr_gate in memory for validation
+    if normalized_kind == "pr_gate" and isinstance(data, dict) and data.get("contract_type") == "review_decision":
+        data = {**data, "contract_type": "pr_gate"}
+
     schema_path = SCHEMA_DIR / SCHEMA_FILES[normalized_kind]
     store = SchemaStore(SCHEMA_DIR)
     schema = store.load(schema_path)
@@ -960,7 +1098,8 @@ def validate_file(
         assert isinstance(data, dict)
         if normalized_kind == "handoff":
             q_map = load_q_map(q_map_path) if q_map_path else None
-            validate_handoff(data, issues, q_map)
+            registry = load_handoff_registry(registry_path, require_success=bool(registry_path)) if registry_path else None
+            validate_handoff(data, issues, q_map, registry)
         elif normalized_kind == "receipt":
             validate_receipt(data, issues)
         elif normalized_kind == "state_transition":
@@ -1006,11 +1145,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="emit JSON result")
     parser.add_argument("--strict-legacy", action="store_true", help="reject legacy prose/unstructured records")
     parser.add_argument("--q-map", type=Path, help="optional TSV work-package/Q bridge map for handoff checks")
+    parser.add_argument("--registry", type=Path, help="read-only prior handoff registry for duplicate detection")
     parser.add_argument("--list-kinds", action="store_true", help="print supported schema kinds")
     args = parser.parse_args(argv)
 
     if args.list_kinds:
-        print(" ".join(SCHEMA_FILES))
+        print(" ".join(sorted(SCHEMA_FILES)))
         return 0
     if not args.path:
         parser.error("path is required unless --list-kinds is used")
@@ -1022,6 +1162,7 @@ def main(argv: list[str] | None = None) -> int:
             path,
             strict_legacy=args.strict_legacy,
             q_map_path=args.q_map,
+            registry_path=args.registry,
         )
     except SchemaLoadError as exc:
         print(f"ERROR {exc}", file=sys.stderr)
