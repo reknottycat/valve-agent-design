@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "contract_type": "pr_gate",
+  "decision_id": "PRG-20261225-001",
+  "created_at": "2026-12-25T12:00:00+08:00",
+  "target": {
+    "repo": "example/public-project",
+    "pr_number": 7,
+    "reviewed_head_sha": "0123456789abcdef0123456789abcdef01234567",
+    "observed_head_sha": "0123456789abcdef0123456789abcdef01234567",
+    "pr_state": "OPEN"
+  },
+  "author_role": "research_worker",
+  "reviewer_role": "pr_review",
+  "actor_role": "pr_review",
+  "requested_by_role": "research_manager",
+  "conclusion": "MERGEABLE",
+  "findings": [],
+  "ci_status": "PASSED",
+  "mergeable": true,
+  "is_draft": false,
+  "unresolved_blocking_threads": 0,
+  "action": "MERGE",
+  "merge_method": "SQUASH",
+  "post_action_state": "MERGED",
+  "evidence_refs": [
+    {
+      "ref": "pr:7:diff",
+      "kind": "pull_request",
+      "sha256": "66fa66fe8e242e0e98dc7c0f7bb8364406bafe73c632669ee43de1db09a33650"
+    },
+    {
+      "ref": "ci:build:7",
+      "kind": "test_log",
+      "sha256": "c39fa6b3170b1844c95897da07bc31f394a413feeb35ce9d16f6eda2ebad190d"
+    }
+  ],
+  "summary": "独立评审通过，CI 全绿、无冲突、非草稿且无可阻塞讨论，允许按已审 head 合并。"
+}

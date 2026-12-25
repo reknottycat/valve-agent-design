@@ -1,5 +1,6 @@
 """WF-001 delivery requirements. No artifact verification or release authority."""
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 from delivery_scope import keyed, read
@@ -21,6 +22,10 @@ EMPTY = {"", "-", "?", "？", "待定", "占位", "待补", "不详", "未知", 
 
 BRIEF = """
 按 engineering-delivery 技能和 framework/docs/delivery-scope.md 填 case/delivery-goals.tsv，再拆任务。
+先区分设计输入、交付范围与收件模板。按 delivery-intake.tsv 逐件处理。未知用途或权限只确认差异。
+从结果拆到每个图表、字段和签字，绑定出处、原始证据、前置工作与复验。用 delivery-plan 核对并排序，回填现有任务。
+接续先对回原要求和分件清单。换报告不删独立交件。按用途核取舍、曲线与原始数据、失败及复验。
+机械项目分别核工艺图、工序卡、BOM、CAD、CAM、CAE。实交与异目录解压后运行 delivery-bundle，调用 check-bundle.py。
 从用途和收件人倒推每个可独立验收的交付件、版本、格式、内容、证据和验收条件。
 先查用户原话、委托交接、用户及合同锁定的样本。已给或已委托就复用，不重复问。冲突留缺口。
 ASK_USER_FOR_TEMPLATE 时只补问尚缺的交付样本、收件人规范、关键验收用途。待答填待补并写恢复条件。
@@ -42,6 +47,7 @@ SUBJECT = r"(?:客户|用户|收件人)?(?:交付|提交|验收)?(?:样本|样�
 SUBJECTS = SUBJECT + r"(?:(?:或|和|、|与|/)" + SUBJECT + r")*"
 SEARCH = r"(?:请)?(?:由)?(?:你|你们|系统|Agent)?(?:自行|自主|自己)(?:去)?(?:网上|上网)?(?:查找|寻找|搜索|检索|找|重建|制定|确定)(?:一下|下)?"
 DIRECTIVES = (
+    ("NO_TEMPLATE", r"(?:(?:我)?只(?:给了|有|提供了?)(?:一张)?外形图[，,])?(?:我这|这份|这套)?交付清单没有模板(?:[，,](?:请|你|请你)?(?:去|自行|自己)?(?:上网|网上)?(?:查|找|调研|搜索)(?:网上的)?(?:标准|公开)?模板)?"),
     ("WAIT", r"(?:请)?(?:不要|不得|禁止|勿|先别|等我|稍后|暂时不).{0,20}" + SUBJECTS),
     ("SUPPLIED", r"(?:(?:请)?(?:按|使用|沿用)(?:附件|我给的|我提供的)(?:中|的)?"+SUBJECTS+
         r"|"+SUBJECTS+r"(?:已给出|已提供|见附件|在附件中?|随附)|(?:我)?已(?:经)?提供(?:了)?"+SUBJECTS+r")"),
@@ -70,12 +76,47 @@ def direction(wf, request, previous, inputs):
 
 
 def intake(wf, folder, request, previous, inputs, rows):
+    baseline = None
+    if previous is not None:
+        prior = previous/"case"/NAME
+        retained = previous/"delivery-baseline.tsv"
+        locked = (previous/"delivery-input.sha256").exists()
+        require(not prior.is_symlink() and not retained.is_symlink(), 'DELIVERY_BASELINE_REQUIRED')
+        # Header-only planning templates are not editions. Carry the last real table through an empty round.
+        if not locked and (not prior.exists() or prior.read_bytes() == (wf.ROOT/TEMPLATE).read_bytes()):
+            prior = retained
+        if locked or prior.exists():
+            baseline = load(prior, wf.ROOT)
+            if retained.exists() and prior != retained:
+                require(load(retained, wf.ROOT).keys() <= baseline.keys(), 'DELIVERY_SCOPE_CHANGED')
+            wf.put(folder/"delivery-baseline.tsv", prior.read_bytes())
+            if rows is not None:
+                inspect(rows, baseline)
+                missing = sorted(baseline.keys() - rows.keys())
+                if missing:
+                    raise ValueError("DELIVERY_SCOPE_CHANGED " + ",".join(missing)[:120])
     record = direction(wf, request, previous, inputs)
     if rows and all(r["模板来源"] in {"用户","合同"} for r in rows.values()) and record.startswith("UNCONFIRMED"):
         record = "CHECK_SUPPLIED\t-\t-\n"
     wf.put(folder/AUTHORITY, record)
     action = record.split("\t", 1)[0]
-    if action in PERMITTED and rows and all(row["模板来源"] != "待补" for row in rows.values()):
+    # Source role is per deliverable. A supplied product drawing does not fill the form gaps.
+    plan = ["文档ID\t原来源\t处理\t边界\n"]
+    for key, row in (rows or {"范围待拆":{"模板来源":"待补"}}).items():
+        origin = row["模板来源"]
+        if origin in {"用户","合同"}:
+            step="逐页拆接收方要求"
+        elif origin in {"公开重建","受控"}:
+            step="先核既有依据及适用范围"
+        elif action in PERMITTED:
+            step="只查缺项并保存查证记录"
+        elif action in {"CHECK_SUPPLIED","SUPPLIED"}:
+            step="拆已给样本并确认剩余范围"
+        else:
+            step="只确认缺少的模板或委托"
+        plan.append(f"{key}\t{origin}\t{step}\t设计输入不代交付模板，样本数值不传用\n")
+    wf.put(folder/"delivery-intake.tsv", "".join(plan))
+    if rows and action!="WAIT" and all(row["模板来源"] != "待补" for row in rows.values()):
         print("TEMPLATE_REUSE CHECK_EXISTING NO_NEW_LOOKUP")
     elif action in PERMITTED:
         print("TEMPLATE_SEARCH", action, "ONLY_IF_MISSING AFTER_FIRST")
@@ -85,6 +126,15 @@ def intake(wf, folder, request, previous, inputs, rows):
         print("TEMPLATE_SEARCH WAIT_USER NO_NEW_LOOKUP")
     else:
         print("ASK_USER_FOR_TEMPLATE", "仅补问未确认项。优先索取接收方的交付样本或收件人规范，沿用已明确的收件人和验收用途，缺哪项才问哪项。用户明确没有模板或委托后再代查。")
+
+
+class Goals(dict):
+    """Loaded goals keep their source path so continuation checks cannot be skipped."""
+    def __init__(self, *args, source=None, root=None):
+        super().__init__(*args)
+        self.source = Path(source) if source is not None else None
+        self.root = Path(root) if root is not None else None
+        self.baseline_checked = False
 
 
 def load(path, root):
@@ -122,7 +172,36 @@ def load(path, root):
         if kind not in ("实物", "导航"):
             require(not row["正式格式"].startswith("不适用"), "MISSING_FORMAL_FORMAT " + key)
     require(any(r["交付类别"] != "导航" for r in items), "NAVIGATION_ONLY")
-    return rows
+    return Goals(rows, source=path, root=root)
+
+
+def continuation_baseline(rows):
+    """Return the prior goals file when this table is a continuation edition."""
+    source = getattr(rows, "source", None)
+    if source is None:
+        return None
+    source = Path(source).absolute()
+    if source.name == "受控目标.tsv" and source.parents[1].name == "inputs":
+        match = re.fullmatch(r"rd-(r\d\d[a-z])-(\d{8})", source.parent.name, re.I)
+        if not match:
+            return None
+        current = (match.group(1).upper(), match.group(2))
+        candidates = []
+        for path in sorted(source.parents[1].glob("rd-r*-*/受控目标.tsv")):
+            if path == source or path.is_symlink():
+                continue
+            other = re.fullmatch(r"rd-(r\d\d[a-z])-(\d{8})", path.parent.name, re.I)
+            if not other:
+                continue
+            key = (other.group(1).upper(), other.group(2))
+            if key[0][:3] == current[0][:3] and key < current:
+                candidates.append((key, path))
+        return max(candidates)[1] if candidates else None
+    if source.name == NAME:
+        marker = source.parent.parent/"delivery-baseline.tsv"
+        if marker.is_file() and not marker.is_symlink():
+            return marker
+    return None
 
 
 def compare(before, after):
@@ -135,7 +214,19 @@ def compare(before, after):
 
 
 def inspect(rows, baseline=None):
+    prior = continuation_baseline(rows)
+    if baseline is not None and prior is not None:
+        actual = getattr(baseline, 'source', None)
+        require(actual and actual.resolve() == prior.resolve() and baseline == load(prior, rows.root),
+                'DELIVERY_BASELINE_MISMATCH')
+    if baseline is None and not getattr(rows, "baseline_checked", False):
+        if prior is not None:
+            print("DELIVERY_BASELINE_REQUIRED", prior)
+            raise ValueError("DELIVERY_BASELINE_REQUIRED")
     if baseline is not None:
+        scope = sorted(rows.keys() ^ baseline.keys())
+        if scope:
+            print("DELIVERY_SCOPE_CHANGED", ",".join(scope))
         for key in sorted(rows.keys() | baseline.keys()):
             if baseline.get(key) != rows.get(key):
                 print("DELIVERY_REOPEN", key, (rows.get(key) or baseline[key])["变更重开"])
@@ -150,6 +241,12 @@ def inspect(rows, baseline=None):
 def stage(folder, root, stage):
     case = folder / "case"
     goals = load(case/NAME, root)
+    marker = folder / "delivery-baseline.tsv"
+    if marker.is_file() and not marker.is_symlink():
+        baseline = load(marker, root)
+        inspect(goals, baseline)
+        require(baseline.keys() <= goals.keys(), 'DELIVERY_SCOPE_CHANGED')
+        goals.baseline_checked = True
     supplement = case/SUPPLEMENT
     if supplement.exists():
         require(stage == "update", "EARLY_DELIVERY_SOURCES")
@@ -161,6 +258,7 @@ def stage(folder, root, stage):
                 require(any(key in line and row["来源定位"] in line for line in later),
                         "UNBOUND_DELIVERY_SOURCE " + key)
         goals = actual
+        goals.baseline_checked = True
     if (folder/AUTHORITY).read_text().split("\t", 1)[0] not in PERMITTED:
         for key, row in goals.items():
             if row["模板来源"] == "公开重建":

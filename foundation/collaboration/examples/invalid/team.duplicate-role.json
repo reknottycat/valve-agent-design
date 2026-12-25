@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "反例团队",
+  "goal": "验证重复角色名和空指令会被拒绝。",
+  "mode": "team",
+  "autoApprove": false,
+  "language": "zh",
+  "lead": {
+    "agent": "codex"
+  },
+  "roles": [
+    {
+      "name": "analyst",
+      "agent": "codex",
+      "folders": [],
+      "instructions": ""
+    },
+    {
+      "name": "analyst",
+      "agent": "codex",
+      "folders": [],
+      "instructions": "重复角色名。"
+    }
+  ],
+  "candidates": [],
+  "maxMembers": 8
+}

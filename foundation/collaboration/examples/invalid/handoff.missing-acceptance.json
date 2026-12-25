@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "contract_type": "handoff",
+  "handoff_id": "H-20261225-901",
+  "created_at": "2026-12-25T09:00:00+08:00",
+  "from_role": "research_manager",
+  "to_role": "general_architecture",
+  "work_package": "WP-P1-CONTRACT",
+  "q_refs": [
+    "Q01"
+  ],
+  "subject": "反例：缺少验收字段",
+  "objective": "触发 schema REQUIRED 校验。",
+  "inputs": [
+    {
+      "ref": "specs/public-example-input.md",
+      "sha256": "e9be58b2f5a7debd410ad834325e2e9a584abec6544d696c3b3e4d747d45f990",
+      "kind": "spec",
+      "version": "demo-v1"
+    }
+  ],
+  "scope_in": [
+    "仅用于反例测试"
+  ],
+  "scope_out": [
+    "不执行实际修改"
+  ],
+  "done_means": [
+    "校验器拒绝本记录"
+  ],
+  "authority": {
+    "scope": "EDIT_IN_SCOPE",
+    "allowed_actions": [
+      "READ_REPO",
+      "ANALYZE",
+      "EDIT_FILES_IN_SCOPE",
+      "RUN_LOCAL_CHECKS",
+      "WRITE_ARTIFACTS"
+    ],
+    "owner_approval_ref": null
+  },
+  "forbidden": [
+    "SELF_REVIEW",
+    "UNVERIFIED_RETRY",
+    "RELEASE_SIGNOFF",
+    "MODEL_OR_DRAWING_WITHOUT_MAINLINE",
+    "SELF_DISPATCH",
+    "DUPLICATE_DISPATCH",
+    "UNRELATED_FILE_EDIT"
+  ],
+  "stop_conditions": [
+    "用于验证缺少 acceptance 会被阻断"
+  ],
+  "reply_to": {
+    "role": "research_manager",
+    "ref": "H-20261225-901"
+  },
+  "parent_item": "ITEM-EXAMPLE-01"
+}

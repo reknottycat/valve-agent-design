@@ -1,0 +1,1 @@
+VERIFY PASS: batch03 curvature native auto mesh 5060/3129, M1 solve rc=0, force 79.9187 N (-0.528% vs batch02 B1), Simulation Premium Package, export calls recorded; 27 HOLD / NO_TRANSFER

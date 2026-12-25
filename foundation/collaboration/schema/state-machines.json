@@ -1,0 +1,309 @@
+{
+  "version": "1.0",
+  "machines": {
+    "work_package": {
+      "initial": "DRAFT",
+      "terminal": [
+        "CLOSED",
+        "CANCELLED"
+      ],
+      "rollback_targets": [
+        "BLOCKED",
+        "REVISION_REQUIRED"
+      ],
+      "states": [
+        "DRAFT",
+        "READY",
+        "IN_PROGRESS",
+        "DELIVERED",
+        "IN_REVIEW",
+        "REVISION_REQUIRED",
+        "BLOCKED",
+        "ACCEPTED",
+        "CLOSED",
+        "CANCELLED"
+      ],
+      "transitions": {
+        "DRAFT": [
+          "READY",
+          "CANCELLED"
+        ],
+        "READY": [
+          "IN_PROGRESS",
+          "BLOCKED",
+          "CANCELLED"
+        ],
+        "IN_PROGRESS": [
+          "DELIVERED",
+          "BLOCKED",
+          "CANCELLED"
+        ],
+        "DELIVERED": [
+          "IN_REVIEW",
+          "BLOCKED"
+        ],
+        "IN_REVIEW": [
+          "ACCEPTED",
+          "REVISION_REQUIRED",
+          "BLOCKED"
+        ],
+        "REVISION_REQUIRED": [
+          "IN_PROGRESS",
+          "CANCELLED"
+        ],
+        "BLOCKED": [
+          "READY",
+          "IN_PROGRESS",
+          "CANCELLED"
+        ],
+        "ACCEPTED": [
+          "CLOSED"
+        ],
+        "CLOSED": [],
+        "CANCELLED": []
+      },
+      "allowed_actors": {
+        "READY": [
+          "research_manager"
+        ],
+        "IN_PROGRESS": [
+          "research_manager",
+          "general_architecture",
+          "design_trace",
+          "mainline",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "DELIVERED": [
+          "general_architecture",
+          "design_trace",
+          "mainline",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "BLOCKED": [
+          "research_manager",
+          "general_architecture",
+          "design_trace",
+          "mainline",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "IN_REVIEW": [
+          "research_manager"
+        ],
+        "ACCEPTED": [
+          "research_manager"
+        ],
+        "REVISION_REQUIRED": [
+          "research_manager"
+        ],
+        "CLOSED": [
+          "research_manager"
+        ],
+        "CANCELLED": [
+          "research_manager"
+        ]
+      },
+      "gate_required_to": {
+        "ACCEPTED": [
+          "PASSED"
+        ]
+      }
+    },
+    "handoff": {
+      "initial": "SENT",
+      "terminal": [
+        "CLOSED",
+        "CANCELLED"
+      ],
+      "rollback_targets": [
+        "BLOCKED",
+        "RETURNED"
+      ],
+      "states": [
+        "SENT",
+        "ACKNOWLEDGED",
+        "IN_PROGRESS",
+        "DELIVERED",
+        "IN_REVIEW",
+        "RETURNED",
+        "BLOCKED",
+        "ACCEPTED",
+        "CLOSED",
+        "CANCELLED"
+      ],
+      "transitions": {
+        "SENT": [
+          "ACKNOWLEDGED",
+          "BLOCKED",
+          "CANCELLED"
+        ],
+        "ACKNOWLEDGED": [
+          "IN_PROGRESS",
+          "BLOCKED",
+          "CANCELLED"
+        ],
+        "IN_PROGRESS": [
+          "DELIVERED",
+          "BLOCKED",
+          "CANCELLED"
+        ],
+        "DELIVERED": [
+          "IN_REVIEW",
+          "BLOCKED"
+        ],
+        "IN_REVIEW": [
+          "ACCEPTED",
+          "RETURNED",
+          "BLOCKED"
+        ],
+        "RETURNED": [
+          "IN_PROGRESS",
+          "CANCELLED"
+        ],
+        "BLOCKED": [
+          "IN_PROGRESS",
+          "CANCELLED"
+        ],
+        "ACCEPTED": [
+          "CLOSED"
+        ],
+        "CLOSED": [],
+        "CANCELLED": []
+      },
+      "allowed_actors": {
+        "ACKNOWLEDGED": [
+          "research_manager",
+          "mainline",
+          "general_architecture",
+          "design_trace",
+          "pr_review",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "IN_PROGRESS": [
+          "research_manager",
+          "mainline",
+          "general_architecture",
+          "design_trace",
+          "pr_review",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "DELIVERED": [
+          "mainline",
+          "general_architecture",
+          "design_trace",
+          "pr_review",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "BLOCKED": [
+          "research_manager",
+          "mainline",
+          "general_architecture",
+          "design_trace",
+          "pr_review",
+          "research_worker",
+          "engineering_worker",
+          "review_worker",
+          "worker:*"
+        ],
+        "IN_REVIEW": [
+          "research_manager"
+        ],
+        "ACCEPTED": [
+          "research_manager"
+        ],
+        "RETURNED": [
+          "research_manager"
+        ],
+        "CLOSED": [
+          "research_manager"
+        ],
+        "CANCELLED": [
+          "research_manager"
+        ]
+      },
+      "gate_required_to": {
+        "ACCEPTED": [
+          "PASSED"
+        ]
+      }
+    },
+    "pr_review": {
+      "initial": "OPEN",
+      "terminal": [
+        "MERGED",
+        "CLOSED"
+      ],
+      "rollback_targets": [
+        "CHANGES_REQUESTED"
+      ],
+      "states": [
+        "OPEN",
+        "CHANGES_REQUESTED",
+        "APPROVED",
+        "MERGED",
+        "CLOSED"
+      ],
+      "transitions": {
+        "OPEN": [
+          "APPROVED",
+          "CHANGES_REQUESTED",
+          "CLOSED"
+        ],
+        "CHANGES_REQUESTED": [
+          "OPEN",
+          "CLOSED"
+        ],
+        "APPROVED": [
+          "MERGED",
+          "CHANGES_REQUESTED",
+          "CLOSED"
+        ],
+        "MERGED": [],
+        "CLOSED": []
+      },
+      "allowed_actors": {
+        "OPEN": [
+          "pr_review"
+        ],
+        "APPROVED": [
+          "pr_review"
+        ],
+        "CHANGES_REQUESTED": [
+          "pr_review"
+        ],
+        "MERGED": [
+          "pr_review"
+        ],
+        "CLOSED": [
+          "pr_review",
+          "research_manager"
+        ]
+      },
+      "gate_required_to": {
+        "APPROVED": [
+          "PASSED"
+        ],
+        "MERGED": [
+          "PASSED"
+        ]
+      }
+    }
+  }
+}

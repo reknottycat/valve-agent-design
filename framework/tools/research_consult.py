@@ -39,6 +39,11 @@ def _ledger_module():
 
 
 budget = _ledger_module()
+if budget is not None:
+    CheckedMiss = budget.CheckedMiss
+else:
+    class CheckedMiss(dict):
+        """Offline receipt type when the optional quota module is absent."""
 
 
 def key(data):
@@ -81,7 +86,7 @@ def ledger_row(directory, identity, round, *, state=None, legacy=None, **kw):
     if budget is None:
         return
     if state is None:
-        state = budget.classify(legacy or "NO_NEW_BASIS")
+        state = budget.classify(legacy or "UNCLASSIFIED")
     kw.setdefault("reason", legacy or state)
     budget.record(directory, decision_key=identity, round=round, state=state, **kw)
 
@@ -97,9 +102,59 @@ def receipt_problem(exc):
     if isinstance(exc, ImportError):
         return "TOOL_UNAVAILABLE"
     if isinstance(exc, OSError) or str(exc) in {
-            "MISSING_ORIGINAL", "INVALID_LIBRARY_SOURCE", "MISSING_RECEIPT"}:
+            "NO_ORIGINAL", "MISSING_ORIGINAL", "INVALID_LIBRARY_SOURCE", "MISSING_RECEIPT"}:
         return "NO_ORIGINAL"
     return "SUMMARY_DRIFT"
+
+
+def _returned(state, answered):
+    """Whether a verified round may be followed up.
+
+    `answered` says the round produced a valid evidence row. A complete
+    receipt can also carry no answer (real search without a hit, no lookup,
+    no library, no safe query, new material only, unstructured, closed
+    channel); those still returned and may be followed up only with --why.
+    Pending, damaged, tool-failure and unclassified rounds are not returns.
+    """
+    if answered:
+        return True
+    if budget is not None:
+        return state in getattr(budget, "RETURNED_STATES", ())
+    return state in ("ANSWERED", "SEARCHED_NO_NEW", "NO_LOOKUP", "NO_LIBRARY",
+                     "NO_SAFE_QUERY", "NEW_MATERIAL_ONLY", "UNSTRUCTURED", "USER_DISABLED")
+
+
+def _state_without_ledger(results):
+    """Name a round's receipt state when the optional ledger module is absent."""
+    mapping = {"PASSAGE": "ANSWERED", "TEXT": "ANSWERED", "LEAD": "ANSWERED",
+               "OPINION": "ANSWERED", "PROFILE": "ANSWERED", "USER_DISABLED": "USER_DISABLED",
+               "LOOKUP_LIMIT": "QUOTA_EXHAUSTED", "NO_LOOKUP": "NO_LOOKUP",
+               "NO_LIBRARY": "NO_LIBRARY", "NO_SAFE_QUERY": "NO_SAFE_QUERY",
+               "NEW_MATERIAL_ONLY": "NEW_MATERIAL_ONLY", "UNSTRUCTURED": "UNSTRUCTURED"}
+    order = ("NO_ORIGINAL", "SUMMARY_DRIFT", "TOOL_UNAVAILABLE", "USER_DISABLED", "QUOTA_EXHAUSTED",
+             "ANSWERED", "SEARCHED_NO_NEW", "NO_SAFE_QUERY", "NO_LIBRARY",
+             "UNSTRUCTURED", "NEW_MATERIAL_ONLY", "NO_LOOKUP", "UNCLASSIFIED")
+    names = []
+    for row in results:
+        status = str(row.get("status") or "")
+        method = str(row.get("method") or "")
+        if status == "NO_MATCH":
+            if isinstance(row, CheckedMiss) and method in ("local", "public"):
+                names.append("SEARCHED_NO_NEW")
+            else:
+                names.append("NO_ORIGINAL")
+        elif status in mapping:
+            names.append(mapping[status])
+        elif status == "BLOCKED":
+            if method == "local":
+                names.append("NO_ORIGINAL")
+            elif method in ("model", "public", "original"):
+                names.append("TOOL_UNAVAILABLE")
+            else:
+                names.append("UNCLASSIFIED")
+        else:
+            names.append("UNCLASSIFIED")
+    return next((name for name in order if name in names), "UNCLASSIFIED")
 
 
 def previous_return(directory, i):
@@ -143,8 +198,10 @@ def previous_return(directory, i):
             for row in results:
                 worker.verify_item(row, folder, i, directory, originals)
             valid = any(row["status"] in worker.KINDS for row in results)
-            state = ("ANSWERED" if valid else "NO_NEW_BASIS") if budget is None else (
-                budget.round_state(budget.result_state(row) for row in results))
+            if budget is None:
+                state = _state_without_ledger(results)
+            else:
+                state = budget.round_state(budget.result_state(row) for row in results)
             return valid, state, excerpt, summary
         if (directory / f"r{i}.attempt").exists() or out.exists():
             return False, "NO_ORIGINAL" if reply.exists() else "AWAITING_PREVIOUS", "-", "-"
@@ -189,23 +246,110 @@ def _owns_previous(directory, i, folder, version):
     return subject, prior_version == version and owner == str(expected)
 
 
+def _prior_row(directory, i):
+    """Read the ledger row of one round, if the ledger module is present."""
+    if budget is None:
+        return None
+    for row in budget.read(directory):
+        if row["round"] == str(i):
+            return row
+    return None
+
+
+def _same_state(row, state, excerpt, summary):
+    """Whether the recorded row already names this verified state unchanged."""
+    if row is None or row["state"] != state:
+        return False
+    for name, value in (("excerpt_sha", excerpt), ("summary_sha", summary)):
+        if value != "-" and row[name] != value:
+            return False
+    return True
+
+
+def _receipt_gate(directory, identity, i, folder, version, subject, *, side=False):
+    """Ownership and previous-receipt integrity before a claim reaches `changed`.
+
+    Returns ((refusal_state, round, ""), None) when round i must not open, or
+    (None, (before_subject, state, excerpt, summary)) when the previous
+    receipt is complete and verified.
+    """
+    before, owns = _owns_previous(directory, i - 1, folder, version)
+    if (side or subject.startswith(("issue-", "evidence-"))) and not owns:
+        return ("NOT_ROUND_OWNER", i - 1, ""), None
+    answered, state, excerpt, summary = previous_return(directory, i - 1)
+    if not _returned(state, answered):
+        prior = _prior_row(directory, i - 1)
+        # A failed follow-up does not undo a lookup refusal while the worker
+        # is still pending. A later actual reply may complete the round.
+        if state == "AWAITING_PREVIOUS" and prior and prior["state"] == "QUOTA_EXHAUSTED":
+            return ("AWAIT_PREVIOUS", i - 1, ""), None
+        if not _same_state(prior, state, excerpt, summary):
+            ledger_row(directory, identity, i - 1, state=state, legacy="AWAIT_PREVIOUS",
+                       subject=before, excerpt_sha=excerpt, summary_sha=summary)
+        return ("AWAIT_PREVIOUS", i - 1, ""), None
+    return None, (before, state, excerpt, summary)
+
+
+def _claim_gate(directory, folder, identity, subject, version):
+    """Receipt-first gate for a follow-up request before request-level refusals.
+
+    Returns a refusal tuple (state, round, "") or None. A marker that would let
+    _claim answer REUSE is left to the claim; a missing marker is checked
+    through the same ownership and previous-receipt gate; a full quota is
+    answered here.
+    """
+    for i in range(1, CAP + 1):
+        marker = directory / f"r{i}.tsv"
+        if not marker.exists():
+            if i == 1:
+                return None
+            refused, _ = _receipt_gate(directory, identity, i, folder, version, subject)
+            return refused
+        old, previous, _ = marker.read_text().rstrip("\n").split("\t")
+        if previous == version and (old == subject or
+                (old.startswith("input-") and subject.startswith("input-"))):
+            return None
+    ledger_row(directory, identity, CAP, state=state_of("QUOTA_EXHAUSTED"),
+               legacy="ROUND_LIMIT")
+    return ("ROUND_LIMIT", CAP, "")
+
+
+def _more_subject(args):
+    """The subject this follow-up would claim, for the gate before refusals."""
+    if getattr(args, "evidence", None) is not None:
+        path = args.evidence
+        try:
+            if path.is_file() and path.stat().st_size <= 4*1024*1024:
+                return "evidence-" + key(path.read_bytes())
+        except OSError:
+            pass
+        return "evidence-"
+    return "issue-" + str(getattr(args, "issue", "") or "")
+
+
 def _claim(directory, folder, identity, subject, version, why, changed, preflight, *, side=False):
     for i in range(1, CAP + 1):
         marker = directory / f"r{i}.tsv"
         if not marker.exists() and i > 1:
-            before, owns = _owns_previous(directory, i - 1, folder, version)
-            if (side or subject.startswith(("issue-", "evidence-"))) and not owns:
-                return "NOT_ROUND_OWNER", i - 1, ""
+            # Ownership, then the integrity of the previous receipt, then the
+            # stated reason, then the remaining quota (the loop bound). A
+            # round that has not returned (or whose receipt is missing or
+            # drifted) names its own state and must never be rewritten as
+            # NO_NEW_BASIS by a request that merely lacks --why.
+            refused, prior = _receipt_gate(directory, identity, i, folder, version, subject, side=side)
+            if refused:
+                return refused
+            before, state, excerpt, summary = prior
+            # The previous round returned and verified. A follow-up still has
+            # to state the material change that makes another question
+            # worthwhile; without --why the refusal opens no round and does
+            # not touch the previous round's row or spend a slot.
             if not changed:
-                ledger_row(directory, identity, i - 1, legacy="NO_NEW_BASIS", subject=before)
-                return "NO_NEW_BASIS", i - 1, ""
-            # A verified worker return permits a new question. Evidence and a
-            # model opinion remain different records, neither grants approval.
-            answered, state, excerpt, summary = previous_return(directory, i - 1)
-            if not answered:
-                ledger_row(directory, identity, i - 1, state=state, legacy="AWAIT_PREVIOUS",
-                           subject=before, excerpt_sha=excerpt, summary_sha=summary)
-                return "AWAIT_PREVIOUS", i - 1, ""
+                if not _same_state(_prior_row(directory, i - 1), state, excerpt, summary):
+                    ledger_row(directory, identity, i - 1, state=state,
+                               legacy="NO_NEW_BASIS_REQUEST", subject=before,
+                               excerpt_sha=excerpt, summary_sha=summary)
+                return "NO_NEW_BASIS_REQUEST", i - 1, ""
             # Check new material only after reuse, previous replies and cap.
             # An unsupported input must not reserve a question that cannot return.
             if preflight is not None:
@@ -436,57 +580,65 @@ def read_side(root, folder, ticket, i):
 
 
 def operation(root, folder, args, *, check_evidence=None):
+    """Record one WF-001 operation. Local ledger work only: no provider or model call.
+
+    `lookup` books one bounded lookup slot for the round (LOOKUP_RESERVED or
+    REUSE_LOOKUP) and never runs a search itself. The authorised search entry
+    consumes LOOKUP_RESERVED, verifies the original and writes the receipt;
+    a booking or reuse alone is never SEARCHED_NO_NEW.
+    """
     cfg = info(folder)
     if cfg["mode"] != "auto" or cfg["state"] != "REQUESTED":
         # A disabled or reusing run owns no round. Do not change another
         # folder's receipt or create a fictitious round zero.
         return "NOT_CONSULTED"
     directory = home(root, cfg["key"])
-    current = int(cfg.get("round") or 0)
     if args.command == "more":
+        # The previous receipt and quota are checked before any request-level
+        # refusal: a pending round is reported as waiting even when this
+        # request also lacks --why, empty evidence or a trade-off.
+        subject = _more_subject(args)
+        gate = _claim_gate(directory, folder, cfg["key"], subject, cfg["version"])
+        if gate is not None:
+            return f"{gate[0]} {gate[1]}"
         reason = args.why.strip()
         if not reason:
-            ledger_row(directory, cfg["key"], current, legacy="NO_NEW_BASIS")
-            return "NO_NEW_BASIS"
+            # A missing --why is an unstated request, not a receipt of the
+            # round. It opens no slot and leaves the round row untouched.
+            return "NO_NEW_BASIS_REQUEST"
         if args.evidence:
             if not args.evidence.is_file() or args.evidence.stat().st_size > 4*1024*1024:
-                ledger_row(directory, cfg["key"], current,
-                           legacy="EVIDENCE_UNAVAILABLE_OR_OVERSIZE")
                 return "EVIDENCE_UNAVAILABLE_OR_OVERSIZE"
             body = args.evidence.read_bytes()
             evidence = key(body)
-            if (not body.strip() or evidence in (folder / "case/main.md").read_text()
+            if not body.strip():
+                return "EMPTY_EVIDENCE"
+            if (evidence in (folder / "case/main.md").read_text()
                     or body.strip() in (folder / "case/main.md").read_bytes()):
-                ledger_row(directory, cfg["key"], current, legacy="NO_NEW_BASIS")
-                return "NO_NEW_BASIS"
+                return "EVIDENCE_UNCHANGED"
             subject = "evidence-" + evidence
             reason = f"{args.evidence.name}  {evidence}\n{reason}"
         else:
             # Only a gap that can change a trade-off earns another round. A
             # case that records no trade-off at all cannot be continued.
             if budget is not None and not budget.tradeoff_ids(folder):
-                ledger_row(directory, cfg["key"], current, legacy="NO_NEW_BASIS")
-                return "NO_NEW_BASIS"
+                return "NO_TRADEOFF_RECORDED"
             # Reuse only open issues from a frozen proposal.
             flagged = folder / "case/tasks.tsv"
             manifest = folder / "case/first.sha256"
             if not (folder/"first.pin").exists() or key(manifest.read_bytes()) != (folder/"first.pin").read_text().strip():
-                ledger_row(directory, cfg["key"], current, legacy="NO_FROZEN_ISSUE")
                 return "NO_FROZEN_ISSUE"
             if f"{key(flagged.read_bytes())}  tasks.tsv" not in manifest.read_text().splitlines():
-                ledger_row(directory, cfg["key"], current, legacy="UNVERIFIED_ISSUE")
                 return "UNVERIFIED_ISSUE"
             with flagged.open() as f:
                 tasks = {r["id"] for r in csv.DictReader(f, delimiter="\t")}
             if args.issue not in tasks:
-                ledger_row(directory, cfg["key"], current, legacy="UNKNOWN_ISSUE")
                 return "UNKNOWN_ISSUE"
             final = folder / "case/update.tsv"
             if final.exists():
                 with final.open() as f:
                     pending = {r["id"] for r in csv.DictReader(f, delimiter="\t") if r["action"] == "open"}
                 if args.issue not in pending:
-                    ledger_row(directory, cfg["key"], current, legacy="RESOLVED")
                     return "RESOLVED"
             subject = "issue-" + args.issue
             reason = args.issue + "　" + reason
@@ -511,10 +663,18 @@ def _lookup_or_reply(directory, folder, args, cfg):
     replied = directory / f"r{i}.reply"
     if replied.exists():
         return "ROUND_CLOSED"
+    sealed = (directory / f"r{i}.research", directory / f"r{i}.returned",
+              directory / f"r{i}.opinion-first")
+    if args.command == "lookup" and any(path.exists() for path in sealed):
+        return "ROUND_CLOSED"
     if args.command == "lookup":
+        # Booking only: record one bounded lookup ticket for this round. No
+        # network, model or external search runs here; the authorised search
+        # entry consumes LOOKUP_RESERVED and must verify originals and write
+        # the result receipt itself. A reservation or REUSE_LOOKUP alone is
+        # not a search receipt and never becomes SEARCHED_NO_NEW.
         query = " ".join(args.query.casefold().split())
         if not query:
-            ledger_row(directory, cfg["key"], i, legacy="EMPTY_QUERY")
             return "EMPTY_QUERY"
         for j in range(1, LOOKUPS + 1):
             slot = directory / f"r{i}.lookup{j}"
@@ -527,10 +687,10 @@ def _lookup_or_reply(directory, folder, args, cfg):
                     return "REUSE_LOOKUP"
                 continue
             atom(folder / f"lookup-{i}-{j}.txt", query + "\n")
-            ledger_row(directory, cfg["key"], i, legacy="LOOKUP_RESERVED",
+            ledger_row(directory, cfg["key"], i, legacy="LOOKUP_RESERVED", booking=True,
                        lookup_used=used_lookups(directory, i))
             return f"LOOKUP_RESERVED {j}/{LOOKUPS}"
-        ledger_row(directory, cfg["key"], i, legacy="LOOKUP_LIMIT",
+        ledger_row(directory, cfg["key"], i, legacy="LOOKUP_LIMIT", booking=True,
                    lookup_used=used_lookups(directory, i))
         return "LOOKUP_LIMIT"
     note = args.opinion.read_text()

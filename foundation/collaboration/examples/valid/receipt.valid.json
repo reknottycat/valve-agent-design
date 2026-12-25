@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "contract_type": "receipt",
+  "receipt_id": "R-20261225-001",
+  "handoff_id": "H-20261225-001",
+  "created_at": "2026-12-25T10:00:00+08:00",
+  "from_role": "general_architecture",
+  "to_role": "research_manager",
+  "status": "DELIVERED",
+  "summary": "已完成示例契约、校验器、正反例和离线自检，未改运行配置。",
+  "artifacts": [
+    {
+      "ref": "outputs/framework-rebuild-p1-20261225/schema/handoff.schema.json",
+      "sha256": "4231de6301c224bad3c3ee48be2e1eb36dc9d6f7eb84e995ae2161f0cc3c118b",
+      "kind": "schema",
+      "note": "示例产物摘要"
+    }
+  ],
+  "changes": [
+    "新增 handoff、receipt、state_transition、pr_gate、team schema 与零依赖校验器"
+  ],
+  "verification": [
+    {
+      "command": "python3 -B selfcheck.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "log_ref": "validation-output.log"
+    }
+  ],
+  "counterexamples": [
+    {
+      "case": "缺失验收字段",
+      "expected": "exit 1",
+      "observed": "exit 1 (REQUIRED)",
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "仅验证控制面结构和不变量，不证明技术结论正确，也不替代独立复核或工程签审。"
+  ],
+  "needs": [],
+  "next_action": "AWAIT_INDEPENDENT_REVIEW",
+  "base_commit": "0123456789abcdef0123456789abcdef01234567",
+  "source_pin": null,
+  "review_status": "NOT_REVIEWED",
+  "reviewer_role": null
+}

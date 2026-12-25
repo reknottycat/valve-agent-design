@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Product catalog v1",
+  "$comment": "ProductFamily -> ProductSeries -> ProductSpec. The standard-library reader additionally enforces unique JSON keys, unique IDs, resolvable parent/evidence/standard references, on-disk evidence paths and digests, no values on UNKNOWN/HOLD claims, and object status consistency.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "catalog_id",
+    "revision",
+    "status",
+    "transfer",
+    "basis",
+    "evidence",
+    "standards",
+    "families",
+    "series",
+    "specs"
+  ],
+  "properties": {
+    "schema": {"type": "string", "const": "product-catalog/1"},
+    "version": {"type": "integer", "const": 1},
+    "catalog_id": {"$ref": "#/$defs/id"},
+    "revision": {"$ref": "#/$defs/text"},
+    "status": {"$ref": "#/$defs/status"},
+    "transfer": {"type": "string", "const": "NO_TRANSFER"},
+    "basis": {"$ref": "#/$defs/text"},
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/evidence_record"}
+    },
+    "standards": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/standard_record"}
+    },
+    "families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/family"}
+    },
+    "series": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/series"}
+    },
+    "specs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/spec"}
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]*[^\\s\\x00-\\x1f\\x7f])?$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[^\\s/\\\\]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["CONFIRMED", "DERIVED", "ASSUMED", "HOLD", "UNKNOWN", "STALE"]
+    },
+    "evidence_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "required_evidence_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "standard_refs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "evidence_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "path", "locator", "sha256"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "path": {"$ref": "#/$defs/text"},
+        "locator": {"$ref": "#/$defs/text"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "standard_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "designation", "standard_id", "status", "basis", "evidence"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "designation": {"$ref": "#/$defs/text"},
+        "standard_id": {"$ref": "#/$defs/id"},
+        "status": {"$ref": "#/$defs/status"},
+        "basis": {"$ref": "#/$defs/text"},
+        "evidence": {"$ref": "#/$defs/required_evidence_ids"}
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "status", "basis", "evidence"],
+      "properties": {
+        "value": {
+          "type": ["string", "null"],
+          "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]*[^\\s\\x00-\\x1f\\x7f])?$"
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]*[^\\s\\x00-\\x1f\\x7f])?$"
+        },
+        "status": {"$ref": "#/$defs/status"},
+        "basis": {"$ref": "#/$defs/text"},
+        "evidence": {"$ref": "#/$defs/required_evidence_ids"}
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "designation",
+        "nominal_diameter",
+        "nominal_pressure",
+        "design_pressure",
+        "temperature_range",
+        "material"
+      ],
+      "properties": {
+        "designation": {"$ref": "#/$defs/claim"},
+        "nominal_diameter": {"$ref": "#/$defs/claim"},
+        "nominal_pressure": {"$ref": "#/$defs/claim"},
+        "design_pressure": {"$ref": "#/$defs/claim"},
+        "temperature_range": {"$ref": "#/$defs/claim"},
+        "material": {"$ref": "#/$defs/claim"}
+      }
+    },
+    "family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "name", "status", "basis", "evidence", "standard_refs"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"type": "string", "const": "ProductFamily"},
+        "name": {"$ref": "#/$defs/claim"},
+        "status": {"$ref": "#/$defs/status"},
+        "basis": {"$ref": "#/$defs/text"},
+        "evidence": {"$ref": "#/$defs/required_evidence_ids"},
+        "standard_refs": {"$ref": "#/$defs/standard_refs"}
+      }
+    },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "family_id", "name", "status", "basis", "evidence", "standard_refs"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"type": "string", "const": "ProductSeries"},
+        "family_id": {"$ref": "#/$defs/id"},
+        "name": {"$ref": "#/$defs/claim"},
+        "status": {"$ref": "#/$defs/status"},
+        "basis": {"$ref": "#/$defs/text"},
+        "evidence": {"$ref": "#/$defs/required_evidence_ids"},
+        "standard_refs": {"$ref": "#/$defs/standard_refs"}
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "series_id",
+        "configuration_product_id",
+        "name",
+        "status",
+        "basis",
+        "evidence",
+        "standard_refs",
+        "fields"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"type": "string", "const": "ProductSpec"},
+        "series_id": {"$ref": "#/$defs/id"},
+        "configuration_product_id": {"$ref": "#/$defs/id"},
+        "name": {"$ref": "#/$defs/claim"},
+        "status": {"$ref": "#/$defs/status"},
+        "basis": {"$ref": "#/$defs/text"},
+        "evidence": {"$ref": "#/$defs/required_evidence_ids"},
+        "standard_refs": {"$ref": "#/$defs/standard_refs"},
+        "fields": {"$ref": "#/$defs/fields"}
+      }
+    }
+  }
+}

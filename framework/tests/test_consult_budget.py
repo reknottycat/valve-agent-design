@@ -64,10 +64,50 @@ class Ledger(unittest.TestCase):
                 return row["state"]
         return None
 
-    def test_the_six_receipt_states_are_named_and_separate(self):
+    def test_the_receipt_states_are_named_and_separate(self):
         self.assertEqual(set(budget.RECEIPT_STATES),
-                         {"NO_ORIGINAL", "SUMMARY_DRIFT", "AWAITING_PREVIOUS", "NO_NEW_BASIS",
+                         {"NO_ORIGINAL", "SUMMARY_DRIFT", "AWAITING_PREVIOUS", "BASIS_UNSTATED",
+                          "SEARCHED_NO_NEW", "NO_LOOKUP", "NO_LIBRARY", "NO_SAFE_QUERY",
+                          "NEW_MATERIAL_ONLY", "UNSTRUCTURED", "UNCLASSIFIED", "NO_NEW_BASIS",
                           "USER_DISABLED", "TOOL_UNAVAILABLE", "ANSWERED"})
+        # The old NO_NEW_BASIS ledger vocabulary is still read, but only as
+        # itself; nothing else maps onto it and unknown values do not fall back to it.
+        self.assertEqual(budget.classify("NO_NEW_BASIS"), budget.NO_NEW_BASIS)
+        self.assertNotEqual(budget.classify("SOMETHING_ELSE"), budget.NO_NEW_BASIS)
+        self.assertEqual(budget.classify("SOMETHING_ELSE"), budget.UNCLASSIFIED)
+        self.assertEqual(budget.classify("NOT_CONSULTED"), budget.NOT_CONSULTED)
+        self.assertEqual(budget.classify("EMPTY_QUERY"), budget.EMPTY_QUERY)
+        # A request without --why and a real search with no hit are separate facts.
+        self.assertEqual(budget.classify("NO_NEW_BASIS_REQUEST"), budget.BASIS_UNSTATED)
+        self.assertEqual(budget.classify("BASIS_UNSTATED"), budget.BASIS_UNSTATED)
+        self.assertEqual(budget.classify("SEARCHED_NO_NEW"), budget.SEARCHED_NO_NEW)
+        for method in ("local", "public", "original", "method-card", "model", ""):
+            miss = {"status": "NO_MATCH", "method": method}
+            self.assertEqual(budget.result_state(miss), budget.NO_ORIGINAL)
+            self.assertEqual(consult._state_without_ledger([miss]), budget.NO_ORIGINAL)
+            miss["verified"] = "True"
+            self.assertEqual(budget.result_state(miss), budget.NO_ORIGINAL)
+            self.assertEqual(consult._state_without_ledger([miss]), budget.NO_ORIGINAL)
+        self.assertEqual(consult.receipt_problem(ValueError("NO_ORIGINAL")), budget.NO_ORIGINAL)
+        self.assertEqual(consult.receipt_problem(FileNotFoundError()), budget.NO_ORIGINAL)
+        self.assertEqual(consult.receipt_problem(ValueError("LOOKUP_DRIFT")), budget.SUMMARY_DRIFT)
+        # Not-searched and unclassified receipts keep their own state names.
+        for status, method, expected in (
+                ("NO_SAFE_QUERY", "public", budget.NO_SAFE_QUERY),
+                ("LOOKUP_LIMIT", "local", budget.QUOTA_EXHAUSTED),
+                ("NO_LOOKUP", "scope", budget.NO_LOOKUP),
+                ("NO_LIBRARY", "local", budget.NO_LIBRARY),
+                ("NEW_MATERIAL_ONLY", "scope", budget.NEW_MATERIAL_ONLY),
+                ("UNSTRUCTURED", "observations", budget.UNSTRUCTURED),
+                ("BLOCKED", "method-card", budget.UNCLASSIFIED),
+                ("MYSTERY", "local", budget.UNCLASSIFIED)):
+            self.assertEqual(budget.result_state({"status": status, "method": method}), expected)
+            self.assertNotEqual(expected, budget.NO_NEW_BASIS)
+        self.assertEqual(budget.round_state([budget.SEARCHED_NO_NEW]), budget.SEARCHED_NO_NEW)
+        self.assertEqual(budget.round_state([budget.NO_SAFE_QUERY]), budget.NO_SAFE_QUERY)
+        self.assertEqual(budget.round_state([budget.NO_SAFE_QUERY, budget.QUOTA_EXHAUSTED]),
+                         budget.QUOTA_EXHAUSTED)
+        self.assertEqual(budget.round_state(["UNKNOWN_STATE"]), budget.UNCLASSIFIED)
         # A channel the user closed and a tool that could not be reached are
         # not the same fact, and neither of them is a return.
         self.assertEqual(budget.result_state({"status": "USER_DISABLED", "method": "model"}),
@@ -110,13 +150,18 @@ class Ledger(unittest.TestCase):
         self.assertEqual((state, number), ("AWAIT_PREVIOUS", 1))
         self.assertEqual(self.state(directory, 1), budget.SUMMARY_DRIFT)
 
-    def test_a_request_without_a_new_basis_is_named(self):
+    def test_a_request_without_why_is_basis_unstated_and_keeps_the_round(self):
         folder, identity, directory = self.fresh("no-basis")
         self.ask(folder, identity, "input-v1")
+        self.reply(folder, identity, 1)
+        before = {p.name: p.read_bytes() for p in directory.iterdir()}
         answer = consult.operation(self.repo, folder, SimpleNamespace(
             command="more", round=1, why="", issue=None, evidence=None))
-        self.assertEqual(answer, "NO_NEW_BASIS")
-        self.assertEqual(self.state(directory, 1), budget.NO_NEW_BASIS)
+        self.assertEqual(answer, "NO_NEW_BASIS_REQUEST")
+        # The refusal is not the receipt of round 1: the answered state stays.
+        self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+        self.assertEqual(self.state(directory, 1), budget.ANSWERED)
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 1)
 
     def test_changing_the_folder_does_not_add_a_round(self):
         folder, identity, directory = self.fresh("first")
@@ -201,6 +246,12 @@ class Ledger(unittest.TestCase):
         self.assertEqual(answer, "LOOKUP_LIMIT")
         self.assertEqual(budget.count_lookups(directory, 1), LOOKUPS)
         self.assertEqual(budget.limits(self.repo, identity)["lookups_left"], 0)
+        previous = self.rows(directory)
+        self.assertEqual(previous[0]["state"], budget.QUOTA_EXHAUSTED)
+        self.assertEqual(self.ask(folder, identity, "issue-Seat")[:2], ("AWAIT_PREVIOUS", 1))
+        self.assertEqual(self.rows(directory), previous)
+        self.assertEqual(self.reply(folder, identity, 1), "OPINION_RECORDED")
+        self.assertEqual(self.state(directory, 1), budget.ANSWERED)
 
     def test_repeated_lookup_is_not_a_return(self):
         folder, identity, directory = self.fresh("reuse-lookup")
@@ -344,8 +395,365 @@ class Ledger(unittest.TestCase):
         self.reply(folder, identity, 1)
         answer = consult.operation(self.repo, folder, SimpleNamespace(
             command="more", round=1, why="继续", issue="Seat", evidence=None))
-        self.assertEqual(answer, "NO_NEW_BASIS")
-        self.assertEqual(self.state(directory, 1), budget.NO_NEW_BASIS)
+        self.assertEqual(answer, "NO_TRADEOFF_RECORDED")
+        # A refused follow-up does not rewrite the round that already returned.
+        self.assertEqual(self.state(directory, 1), budget.ANSWERED)
+
+    def next_folder(self, name, identity, version="v2", text="changed case text\n"):
+        folder = self.w / name
+        (folder / "case").mkdir(parents=True)
+        (folder / "case/main.md").write_text(text)
+        (folder / "consult.tsv").write_text(
+            "mode\tstate\tkey\tversion\tround\tprevious\n"
+            f"auto\tREQUESTED\t{identity}\t{version}\t1\t\n")
+        return folder
+
+    def sealed_round(self, folder, directory, rows, i=1):
+        """Seal status labels without sources or tickets, never a real search."""
+        out = folder / f"research-{i}"
+        out.mkdir(exist_ok=True)
+        body = "id\tnode\tmethod\tstatus\torigin\tsha256\tlocation\tversion\tnote\n"
+        for n, (status, method) in enumerate(rows, 1):
+            body += f"R{i}-E{n}\tSeat\t{method}\t{status}\t-\t-\t-\t-\t{status} receipt\n"
+        (out / "results.tsv").write_text(body)
+        manifest = "".join(f"{budget.digest(p.read_bytes())}  {p.name}\n"
+                           for p in sorted(out.iterdir()) if p.name != "receipt.sha256")
+        (out / "receipt.sha256").write_text(manifest)
+        pin = "a" * 64
+        (folder / "first.pin").write_text(pin + "\n")
+        (directory / f"r{i}.attempt").write_text(pin)
+        (directory / f"r{i}.research").write_text(budget.digest((out / "receipt.sha256").read_bytes()))
+
+    def test_wh14_unreturned_round_awaits_previous_without_new_slot(self):
+        folder, identity, directory = self.fresh("wh14")
+        self.ask(folder, identity, "input-v1")
+        before = {p.name: p.read_bytes() for p in directory.iterdir()}
+        new = self.next_folder("wh14-next", identity)
+        # New version with the same decision_key, r1 never returned, no --why.
+        state, number, _ = self.ask(new, identity, "input-v2", version="v2", why="", changed=False)
+        self.assertEqual((state, number), ("AWAIT_PREVIOUS", 1))
+        self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+        self.assertEqual(self.state(directory, 1), budget.AWAITING_PREVIOUS)
+        self.assertEqual(self.rows(directory)[0]["history"], "AWAITING_PREVIOUS")
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 1)
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_left"], CAP - 1)
+        # The same holds when a change IS stated: the missing receipt still wins.
+        state, number, _ = self.ask(new, identity, "input-v2", version="v2", why="new load", changed=True)
+        self.assertEqual((state, number), ("AWAIT_PREVIOUS", 1))
+        self.assertEqual(self.state(directory, 1), budget.AWAITING_PREVIOUS)
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_answered_round_needs_a_stated_change_for_the_next_round(self):
+        folder, identity, directory = self.fresh("stated")
+        self.ask(folder, identity, "input-v1")
+        self.reply(folder, identity, 1)
+        prior = self.rows(directory)
+        self.assertEqual(prior[0]["state"], budget.ANSWERED)
+        new = self.next_folder("stated-next", identity)
+        state, number, _ = self.ask(new, identity, "input-v2", version="v2", why="", changed=False)
+        self.assertEqual((state, number), ("NO_NEW_BASIS_REQUEST", 1))
+        self.assertEqual(self.rows(directory), prior)
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 1)
+        state, number, _ = self.ask(new, identity, "input-v2", version="v2",
+                                    why="higher temperature", changed=True)
+        self.assertEqual((state, number), ("REQUESTED", 2))
+        self.assertEqual(self.state(directory, 1), budget.ANSWERED)
+        self.assertEqual(self.state(directory, 2), budget.AWAITING_PREVIOUS)
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 2)
+
+    def test_damaged_receipt_stays_named_without_a_stated_change(self):
+        folder, identity, directory = self.fresh("damaged")
+        self.ask(folder, identity, "input-v1")
+        out = folder / "research-1"
+        out.mkdir()
+        (out / "receipt.sha256").write_text("e" * 64)
+        (directory / "r1.research").write_text("f" * 64)
+        (directory / "r1.returned").write_text("f" * 64)
+        new = self.next_folder("damaged-next", identity)
+        state, number, _ = self.ask(new, identity, "input-v2", version="v2", why="", changed=False)
+        self.assertEqual((state, number), ("AWAIT_PREVIOUS", 1))
+        self.assertEqual(self.state(directory, 1), budget.SUMMARY_DRIFT)
+        self.assertNotIn("NO_NEW_BASIS", self.rows(directory)[0]["history"])
+        self.assertFalse((directory / "r2.tsv").exists())
+        # A receipt without its original is named NO_ORIGINAL, not rewritten either.
+        missing, identity2, directory2 = self.fresh("missing-original")
+        self.ask(missing, identity2, "input-v1")
+        (directory2 / "r1.returned").write_text("d" * 64)
+        other = self.next_folder("missing-next", identity2)
+        state, number, _ = self.ask(other, identity2, "input-v2", version="v2", why="", changed=False)
+        self.assertEqual((state, number), ("AWAIT_PREVIOUS", 1))
+        self.assertEqual(self.state(directory2, 1), budget.NO_ORIGINAL)
+        self.assertFalse((directory2 / "r2.tsv").exists())
+
+    def chain(self):
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parent), *sys.path]):
+            from test_wh14_recovery import Chain
+        c = Chain()
+        self.addCleanup(c.doCleanups)
+        c.setUp()
+        return c
+
+    def test_real_search_without_hits_is_searched_no_new(self):
+        c = self.chain()
+        run = c.real_miss("trial", "D-probe")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("local=NO_MATCH", run.stdout)
+        directory, rows = c.ledger("trial")
+        self.assertEqual((rows[0]["state"], rows[0]["lookup_used"]), (budget.SEARCHED_NO_NEW, "1"))
+        query = (c.root / "trial/lookup-1-1.txt").read_text().strip()
+        self.assertEqual((directory / "r1.lookup1").read_text(), budget.digest(query))
+        answered, state, _, _ = consult.previous_return(directory, 1)
+        # A real search with no hit has returned but did not answer with evidence.
+        self.assertFalse(answered)
+        self.assertEqual(state, budget.SEARCHED_NO_NEW)
+        run = c.start("unstated", "D-probe", text=c.NEUTRAL + "另补一句。")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(c.consult("unstated")["state"], "NO_NEW_BASIS_REQUEST")
+        self.assertEqual(self.rows(directory), rows)
+        self.assertFalse((directory / "r2.tsv").exists())
+        run = c.start("other", "D-probe", text=c.NEUTRAL + "另补一句。", why="new measured load")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("REQUESTED 2", run.stdout)
+        self.assertEqual([(r["state"], r["lookup_used"]) for r in self.rows(directory)],
+                         [(budget.SEARCHED_NO_NEW, "1"), (budget.AWAITING_PREVIOUS, "0")])
+
+    def test_a_sealed_label_is_not_a_search_or_a_complete_return(self):
+        for method in ("local", "public"):
+            with self.subTest(method=method):
+                folder, identity, directory = self.fresh(f"label-{method}")
+                self.ask(folder, identity, "input-v1")
+                self.sealed_round(folder, directory, [("NO_MATCH", method), ("NO_SAFE_QUERY", "model")])
+                self.assertEqual(consult.previous_return(directory, 1)[:2], (False, budget.NO_ORIGINAL))
+                self.assertEqual(self.ask(folder, identity, "issue-Seat")[:2], ("AWAIT_PREVIOUS", 1))
+                self.assertEqual(self.state(directory, 1), budget.NO_ORIGINAL)
+                self.assertEqual(budget.count_lookups(directory, 1), 0)
+                self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_lost_source_cannot_be_replaced_by_the_old_miss(self):
+        c = self.chain()
+        run = c.real_miss("original", "D-lost")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        directory, rows = c.ledger("original")
+        self.assertEqual(rows[0]["state"], budget.SEARCHED_NO_NEW)
+        (c.library_dir / "doc.txt").unlink()
+        self.assertEqual(consult.previous_return(directory, 1)[:2], (False, budget.NO_ORIGINAL))
+        run = c.start("followup", "D-lost", text=c.NEUTRAL + "补充。", why="new data")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(c.consult("followup")["state"], "AWAIT_PREVIOUS")
+        self.assertEqual(self.state(directory, 1), budget.NO_ORIGINAL)
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_lookup_after_seal_is_closed_without_new_ticket(self):
+        c = self.chain()
+        run = c.real_miss("trial", "D-book")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        directory, rows = c.ledger("trial")
+        receipt = c.snapshot(c.root / "trial/research-1")
+        previous = consult.previous_return(directory, 1)
+        self.assertEqual(previous[:2], (False, budget.SEARCHED_NO_NEW))
+        self.assertEqual(rows[0]["lookup_used"], "1")
+        for query in ("extra", " EXtRa ", "third"):
+            result = c.lookup("trial", query)
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("ROUND_CLOSED", result.stdout)
+            self.assertEqual(self.rows(directory), rows)
+            self.assertEqual(c.snapshot(c.root / "trial/research-1"), receipt)
+            self.assertEqual(consult.previous_return(directory, 1), previous)
+            self.assertEqual(budget.count_lookups(directory, 1), 1)
+            self.assertFalse((directory / "r1.lookup2").exists())
+            self.assertFalse((c.root / "trial/lookup-1-2.txt").exists())
+            self.assertFalse((directory / "r2.tsv").exists())
+        replied = c.reply("trial")
+        self.assertEqual(replied.returncode, 0, replied.stdout + replied.stderr)
+        self.assertIn("OPINION_RECORDED", replied.stdout)
+        self.assertTrue((c.root / "trial/opinion-1.md").is_file())
+        self.assertTrue((directory / "r1.reply").is_file())
+        self.assertEqual(self.rows(directory), rows)
+        result = c.lookup("trial", "extra")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("ROUND_CLOSED", result.stdout)
+        again = c.reply("trial")
+        self.assertEqual(again.returncode, 2, again.stdout + again.stderr)
+        self.assertIn("ROUND_CLOSED", again.stdout)
+        self.assertEqual(self.rows(directory), rows)
+        self.assertEqual(c.snapshot(c.root / "trial/research-1"), receipt)
+        for kind in ("returned", "opinion-first"):
+            with self.subTest(sealed=kind):
+                folder, identity, marker_dir = self.fresh(f"sealed-{kind}")
+                self.ask(folder, identity, "input-v1")
+                (marker_dir / f"r1.{kind}").write_text("sealed\n")
+                marker_rows = self.rows(marker_dir)
+                answer = consult.operation(self.repo, folder, SimpleNamespace(
+                    command="lookup", round=1, query="sealed query"))
+                self.assertEqual(answer, "ROUND_CLOSED")
+                self.assertEqual(self.rows(marker_dir), marker_rows)
+                self.assertFalse((marker_dir / "r1.lookup1").exists())
+                self.assertFalse((folder / "lookup-1-1.txt").exists())
+
+    def test_prebooked_limit_survives_worker_no_safe_query(self):
+        c = self.chain()
+        run = c.start("full", "D-full", text=c.NEUTRAL)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        directory, _ = c.ledger("full")
+        (directory.parent / "library.tsv").write_bytes(c.library.read_bytes())
+        (c.root / "full/case/first.tsv").write_text(c.NEUTRAL_FIRST)
+        (c.root / "full/case/tasks.tsv").write_text(c.NEUTRAL_TASKS)
+        for query in ("one", "two"):
+            self.assertEqual(c.lookup("full", query).returncode, 0)
+        run = c.cli("engineering_workflow.py", "record", c.root / "full")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("local=LOOKUP_LIMIT", run.stdout)
+        self.assertIn("public=NO_SAFE_QUERY", run.stdout)
+        self.assertEqual(consult.previous_return(directory, 1)[:2], (False, budget.QUOTA_EXHAUSTED))
+        rows = self.rows(directory)
+        self.assertEqual((rows[0]["state"], rows[0]["lookup_used"]), (budget.QUOTA_EXHAUSTED, "2"))
+        closed = c.lookup("full", "third")
+        self.assertEqual(closed.returncode, 2, closed.stdout + closed.stderr)
+        self.assertIn("ROUND_CLOSED", closed.stdout)
+        self.assertEqual(self.rows(directory), rows)
+        self.assertEqual(budget.count_lookups(directory, 1), LOOKUPS)
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_unsearched_receipts_keep_independent_states(self):
+        cases = [("NO_SAFE_QUERY", "public", budget.NO_SAFE_QUERY),
+                 ("NO_LOOKUP", "scope", budget.NO_LOOKUP),
+                 ("NO_LIBRARY", "local", budget.NO_LIBRARY),
+                 ("NEW_MATERIAL_ONLY", "scope", budget.NEW_MATERIAL_ONLY),
+                 ("UNSTRUCTURED", "observations", budget.UNSTRUCTURED)]
+        for n, (status, method, expected) in enumerate(cases):
+            with self.subTest(status=status):
+                folder, identity, directory = self.fresh(f"unsearched-{n}")
+                self.ask(folder, identity, "input-v1")
+                self.sealed_round(folder, directory, [(status, method)])
+                answered, state, _, _ = consult.previous_return(directory, 1)
+                # The receipt is complete but answered nothing with evidence.
+                self.assertFalse(answered)
+                self.assertEqual(state, expected)
+                # The real worker receipt helper names the independent state, never NO_NEW_BASIS.
+                import research_actions as worker
+                excerpt = budget.digest((folder / "research-1/results.tsv").read_bytes())
+                summary = budget.digest((folder / "research-1/receipt.sha256").read_bytes())
+                worker.receipt_state(
+                    directory, 1, [["R1-E1", "Seat", method, status, "-", "-", "-", "-", "receipt"]],
+                    excerpt=excerpt, summary=summary)
+                recorded = self.rows(directory)[0]
+                self.assertEqual(recorded["state"], expected)
+                self.assertEqual(recorded["history"], f"AWAITING_PREVIOUS>{expected}")
+                self.assertNotIn("NO_NEW_BASIS", recorded["history"])
+                before = (directory / budget.LEDGER).read_bytes()
+                new = self.next_folder(f"unsearched-next-{n}", identity)
+                result = self.ask(new, identity, "input-v2", version="v2", why="", changed=False)
+                self.assertEqual(result[:2], ("NO_NEW_BASIS_REQUEST", 1))
+                self.assertEqual((directory / budget.LEDGER).read_bytes(), before)
+                self.assertFalse((directory / "r2.tsv").exists())
+                self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 1)
+                result = self.ask(new, identity, "input-v2", version="v2",
+                                  why="new material", changed=True)
+                self.assertEqual(result[:2], ("REQUESTED", 2))
+                self.assertEqual(self.state(directory, 1), expected)
+                self.assertEqual(self.state(directory, 2), budget.AWAITING_PREVIOUS)
+        # A stale ledger row (AWAITING_PREVIOUS while the receipt is sealed)
+        # is corrected to the real state, never to NO_NEW_BASIS.
+        folder, identity, directory = self.fresh("unsearched-stale")
+        self.ask(folder, identity, "input-v1")
+        self.sealed_round(folder, directory, [("NO_SAFE_QUERY", "public")])
+        new = self.next_folder("unsearched-stale-next", identity)
+        result = self.ask(new, identity, "input-v2", version="v2", why="", changed=False)
+        self.assertEqual(result[:2], ("NO_NEW_BASIS_REQUEST", 1))
+        recorded = self.rows(directory)[0]
+        self.assertEqual(recorded["state"], budget.NO_SAFE_QUERY)
+        self.assertEqual(recorded["history"], "AWAITING_PREVIOUS>NO_SAFE_QUERY")
+        self.assertNotIn("NO_NEW_BASIS", recorded["history"])
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 1)
+        # An unclassified receipt is not a complete return: it keeps its
+        # state and blocks a follow-up until reviewed.
+        folder, identity, directory = self.fresh("unclassified")
+        self.ask(folder, identity, "input-v1")
+        self.sealed_round(folder, directory, [("MYSTERY", "local")])
+        answered, state, _, _ = consult.previous_return(directory, 1)
+        self.assertFalse(answered)
+        self.assertEqual(state, budget.UNCLASSIFIED)
+        new = self.next_folder("unclassified-next", identity)
+        result = self.ask(new, identity, "input-v2", version="v2", why="new material", changed=True)
+        self.assertEqual(result[:2], ("AWAIT_PREVIOUS", 1))
+        self.assertEqual(self.state(directory, 1), budget.UNCLASSIFIED)
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_more_without_why_checks_previous_receipt_first(self):
+        folder, identity, directory = self.fresh("more-priority")
+        self.ask(folder, identity, "input-v1")
+        before = {p.name: p.read_bytes() for p in directory.iterdir()}
+        # r1 has not returned: a follow-up lacking --why must still report the wait.
+        answer = consult.operation(self.repo, folder, SimpleNamespace(
+            command="more", round=1, why="", issue=None, evidence=None))
+        self.assertEqual(answer, "AWAIT_PREVIOUS 1")
+        self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+        self.assertEqual(self.state(directory, 1), budget.AWAITING_PREVIOUS)
+        self.assertFalse((directory / "r2.tsv").exists())
+        # Once r1 returned, the same request is refused for its missing --why.
+        self.reply(folder, identity, 1)
+        answered_before = {p.name: p.read_bytes() for p in directory.iterdir()}
+        answer = consult.operation(self.repo, folder, SimpleNamespace(
+            command="more", round=1, why="", issue=None, evidence=None))
+        self.assertEqual(answer, "NO_NEW_BASIS_REQUEST")
+        self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, answered_before)
+        self.assertEqual(self.state(directory, 1), budget.ANSWERED)
+        self.assertFalse((directory / "r2.tsv").exists())
+
+    def test_empty_evidence_and_no_tradeoff_have_real_states(self):
+        folder, identity, directory = self.fresh("real-states")
+        self.ask(folder, identity, "input-v1")
+        self.reply(folder, identity, 1)
+        before = (directory / budget.LEDGER).read_bytes()
+        empty = self.w / "empty.txt"
+        empty.write_text("")
+        answer = consult.operation(self.repo, folder, SimpleNamespace(
+            command="more", round=1, why="补观测", issue=None, evidence=empty))
+        self.assertEqual(answer, "EMPTY_EVIDENCE")
+        same = self.w / "same.md"
+        same.write_bytes((folder / "case/main.md").read_bytes())
+        answer = consult.operation(self.repo, folder, SimpleNamespace(
+            command="more", round=1, why="补观测", issue=None, evidence=same))
+        self.assertEqual(answer, "EVIDENCE_UNCHANGED")
+        answer = consult.operation(self.repo, folder, SimpleNamespace(
+            command="more", round=1, why="继续", issue="Seat", evidence=None))
+        self.assertEqual(answer, "NO_TRADEOFF_RECORDED")
+        for name in ("EMPTY_EVIDENCE", "EVIDENCE_UNCHANGED", "NO_TRADEOFF_RECORDED"):
+            self.assertEqual(budget.classify(name), name)
+            self.assertNotEqual(budget.classify(name), budget.NO_NEW_BASIS)
+        self.assertEqual((directory / budget.LEDGER).read_bytes(), before)
+        self.assertEqual(self.state(directory, 1), budget.ANSWERED)
+        self.assertFalse((directory / "r2.tsv").exists())
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], 1)
+
+    def test_budget_cap_is_judged_before_a_missing_why(self):
+        folder, identity, directory = self.fresh("cap-order")
+        self.assertEqual(self.ask(folder, identity, "input-v1")[0], "REQUESTED")
+        self.reply(folder, identity, 1)
+        for i, issue in ((2, "Seat"), (3, "Catch")):
+            self.assertEqual(self.ask(folder, identity, f"issue-{issue}")[0], "REQUESTED")
+            self.reply(folder, identity, i)
+        new = self.next_folder("cap-next", identity, version="v9")
+        state, number, _ = self.ask(new, identity, "input-v9", version="v9", why="", changed=False)
+        self.assertEqual((state, number), ("ROUND_LIMIT", CAP))
+        self.assertFalse((directory / f"r{CAP + 1}.tsv").exists())
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_used"], CAP)
+        self.assertEqual(budget.limits(self.repo, identity)["rounds_left"], 0)
+
+    def test_old_ledger_no_new_basis_rows_remain_readable(self):
+        folder, identity, directory = self.fresh("legacy")
+        body = ("decision_key\tcriteria\tround\tlookup_used\tstate\texcerpt_sha\tsummary_sha\t"
+                "subject\treason\tdecision_impact\twhen\thistory\n"
+                f"{identity}\t{budget.CRITERIA}\t1\t0\tNO_NEW_BASIS\t-\t-\tinput-v1\t"
+                "NO_NEW_BASIS\tUNSTATED\t2026-12-23T00:00:00+00:00\tAWAITING_PREVIOUS>NO_NEW_BASIS\n")
+        (directory / budget.LEDGER).write_text(body)
+        rows = budget.read(directory)
+        self.assertEqual(rows[0]["state"], budget.NO_NEW_BASIS)
+        self.assertEqual(rows[0]["history"], "AWAITING_PREVIOUS>NO_NEW_BASIS")
+        self.assertEqual(budget.limits(self.repo, identity)["state"], budget.NO_NEW_BASIS)
 
     def side_run(self, name="side"):
         folder, identity, directory = self.fresh(name)

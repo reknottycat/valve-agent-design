@@ -64,6 +64,7 @@ class Goals(unittest.TestCase):
             self.start(order+"\n关闭额外咨询。")
             self.assertEqual((self.run/"case"/dg.NAME).read_bytes(), (ROOT/dg.TEMPLATE).read_bytes())
             self.assertIn("完整公开样本", (self.run/"instructions.md").read_text())
+            self.assertIn("delivery-bundle", (self.run/"instructions.md").read_text())
             self.assertIn("DELIVERY_GOALS BEFORE_FIRST", self.log.getvalue())
         self.run = self.home/"admin"
         self.start("只修改设计报告标点。")
@@ -113,6 +114,46 @@ class Goals(unittest.TestCase):
         write(self.case/dg.NAME, goal(版本="C"))
         with self.assertRaisesRegex(ValueError, "DELIVERY_INPUT_DRIFT"):
             wf.check_case(self.run)
+
+    def test_continuation_requires_baseline_and_detects_deleted_rows(self):
+        proj = self.home/"proj"
+        shutil.copytree(ROOT/"framework/templates", proj/"framework/templates")
+        old = proj/"inputs/rd-r05p-20261222/受控目标.tsv"
+        new = proj/"inputs/rd-r05q-20261223/受控目标.tsv"
+        old.parent.mkdir(parents=True); new.parent.mkdir(parents=True)
+        write(old, goal(), goal(文档ID="DR-2"))
+        write(new, goal())
+        rows = dg.load(new, proj)
+        with self.assertRaisesRegex(ValueError, "DELIVERY_BASELINE_REQUIRED"):
+            dg.inspect(rows)
+        self.assertIn("DELIVERY_BASELINE_REQUIRED", self.log.getvalue())
+        with self.assertRaisesRegex(ValueError, "DELIVERY_BASELINE_MISMATCH"):
+            dg.inspect(rows, rows)
+        before = dg.load(old, proj)
+        dg.inspect(rows, before)
+        self.assertIn("DELIVERY_SCOPE_CHANGED DR-2", self.log.getvalue())
+        self.assertIn("DELIVERY_REOPEN DR-2", self.log.getvalue())
+        first = proj/"inputs/rd-r05a-20261221/受控目标.tsv"
+        first.parent.mkdir(parents=True)
+        write(first, goal())
+        dg.inspect(dg.load(first, proj))
+        self.assertEqual(len(list((proj/"inputs").glob("rd-r*/受控目标.tsv"))), 3)
+
+    def test_intake_continuation_blocks_deleted_target_and_records_baseline(self):
+        repo = self.isolate()
+        with patch.object(wf, "ROOT", repo):
+            prior = self.home/"prior"; (prior/"case").mkdir(parents=True)
+            write(prior/"case"/dg.NAME, goal(), goal(文档ID="DR-2"))
+            folder = self.home/"next"; folder.mkdir()
+            new = dg.load(write(self.home/"new-goals.tsv", goal()), ROOT)
+            with self.assertRaisesRegex(ValueError, "DELIVERY_SCOPE_CHANGED DR-2"):
+                dg.intake(wf, folder, "设计转子。复核新版本。", prior, [], new)
+            self.assertTrue((folder/"delivery-baseline.tsv").is_file())
+            self.assertIn("DELIVERY_REOPEN DR-2", self.log.getvalue())
+            folder2 = self.home/"next2"; folder2.mkdir()
+            ok = dg.load(write(self.home/"same-goals.tsv", goal(), goal(文档ID="DR-2")), ROOT)
+            dg.intake(wf, folder2, "设计转子。复核新版本。", prior, [], ok)
+            self.assertTrue((folder2/"delivery-baseline.tsv").is_file())
 
     def test_real_three_stage_replay_keeps_unresolved_gaps_and_detects_drift(self):
         self.start((DEMO/"change.md").read_text()+"\n设计新支架。没有交付模板。关闭额外咨询。")

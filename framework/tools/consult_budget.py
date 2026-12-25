@@ -32,20 +32,55 @@ import subprocess
 # changes, never because an input or a model changed.
 CRITERIA = "consult-budget-v1"
 
-# The receipt states. The six named by the plan, plus one for a valid return.
+# The receipt states. NO_NEW_BASIS is kept only as a read-compatible legacy
+# state for ledgers written before the split; new events never write it.
+# A request without a stated basis (BASIS_UNSTATED), a round whose real search
+# found nothing new (SEARCHED_NO_NEW), a round that did not search for a named
+# reason (NO_LOOKUP, NO_LIBRARY, NO_SAFE_QUERY, NEW_MATERIAL_ONLY,
+# UNSTRUCTURED), a round still awaiting its receipt (AWAITING_PREVIOUS) and an
+# unclassified receipt (UNCLASSIFIED) are all different facts.
 NO_ORIGINAL = "NO_ORIGINAL"
 SUMMARY_DRIFT = "SUMMARY_DRIFT"
 AWAITING_PREVIOUS = "AWAITING_PREVIOUS"
 NO_NEW_BASIS = "NO_NEW_BASIS"
+BASIS_UNSTATED = "BASIS_UNSTATED"
+SEARCHED_NO_NEW = "SEARCHED_NO_NEW"
+NO_LOOKUP = "NO_LOOKUP"
+NO_LIBRARY = "NO_LIBRARY"
+NO_SAFE_QUERY = "NO_SAFE_QUERY"
+NEW_MATERIAL_ONLY = "NEW_MATERIAL_ONLY"
+UNSTRUCTURED = "UNSTRUCTURED"
+UNCLASSIFIED = "UNCLASSIFIED"
 USER_DISABLED = "USER_DISABLED"
 TOOL_UNAVAILABLE = "TOOL_UNAVAILABLE"
 ANSWERED = "ANSWERED"
 # A refused quota is not a receipt state. It is kept apart on purpose.
 QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
 
-RECEIPT_STATES = (NO_ORIGINAL, SUMMARY_DRIFT, AWAITING_PREVIOUS, NO_NEW_BASIS,
+# Request outcomes are not round receipts. They keep their own names so a
+# refusal never has to masquerade as a receipt state.
+NOT_CONSULTED = "NOT_CONSULTED"
+NO_FROZEN_ISSUE = "NO_FROZEN_ISSUE"
+UNKNOWN_ISSUE = "UNKNOWN_ISSUE"
+RESOLVED = "RESOLVED"
+EMPTY_QUERY = "EMPTY_QUERY"
+EMPTY_EVIDENCE = "EMPTY_EVIDENCE"
+EVIDENCE_UNCHANGED = "EVIDENCE_UNCHANGED"
+NO_TRADEOFF_RECORDED = "NO_TRADEOFF_RECORDED"
+REQUEST_STATES = (NOT_CONSULTED, NO_FROZEN_ISSUE, UNKNOWN_ISSUE, RESOLVED,
+                  EMPTY_QUERY, EMPTY_EVIDENCE, EVIDENCE_UNCHANGED, NO_TRADEOFF_RECORDED)
+
+RECEIPT_STATES = (NO_ORIGINAL, SUMMARY_DRIFT, AWAITING_PREVIOUS, BASIS_UNSTATED,
+                   SEARCHED_NO_NEW, NO_LOOKUP, NO_LIBRARY, NO_SAFE_QUERY,
+                   NEW_MATERIAL_ONLY, UNSTRUCTURED, UNCLASSIFIED, NO_NEW_BASIS,
                    USER_DISABLED, TOOL_UNAVAILABLE, ANSWERED)
-STATES = RECEIPT_STATES + (QUOTA_EXHAUSTED,)
+STATES = RECEIPT_STATES + (QUOTA_EXHAUSTED,) + REQUEST_STATES
+
+# A complete, verified round receipt. A follow-up still needs its material
+# change stated (--why); pending, damaged, blocked and unclassified rounds
+# are not complete returns.
+RETURNED_STATES = (ANSWERED, SEARCHED_NO_NEW, NO_LOOKUP, NO_LIBRARY, NO_SAFE_QUERY,
+                   NEW_MATERIAL_ONLY, UNSTRUCTURED, USER_DISABLED)
 
 # Every legacy answer of research_consult and research_actions maps onto one
 # state of this enum. The legacy string itself stays the return value of the
@@ -53,20 +88,33 @@ STATES = RECEIPT_STATES + (QUOTA_EXHAUSTED,)
 LEGACY = {
     "REQUESTED": AWAITING_PREVIOUS,
     "REUSE": AWAITING_PREVIOUS,
+    # Historical ledger state only; never written by a new event.
     "NO_NEW_BASIS": NO_NEW_BASIS,
+    "NO_NEW_BASIS_REQUEST": BASIS_UNSTATED,
+    "BASIS_UNSTATED": BASIS_UNSTATED,
+    "SEARCHED_NO_NEW": SEARCHED_NO_NEW,
+    "NO_LOOKUP": NO_LOOKUP,
+    "NO_LIBRARY": NO_LIBRARY,
+    "NO_SAFE_QUERY": NO_SAFE_QUERY,
+    "NEW_MATERIAL_ONLY": NEW_MATERIAL_ONLY,
+    "UNSTRUCTURED": UNSTRUCTURED,
+    "UNCLASSIFIED": UNCLASSIFIED,
     "AWAIT_PREVIOUS": AWAITING_PREVIOUS,
     "ROUND_LIMIT": QUOTA_EXHAUSTED,
     "LOOKUP_LIMIT": QUOTA_EXHAUSTED,
-    "NOT_CONSULTED": NO_NEW_BASIS,
+    "NOT_CONSULTED": NOT_CONSULTED,
     "EVIDENCE_UNAVAILABLE_OR_OVERSIZE": TOOL_UNAVAILABLE,
-    "NO_FROZEN_ISSUE": NO_NEW_BASIS,
+    "NO_FROZEN_ISSUE": NO_FROZEN_ISSUE,
     "UNVERIFIED_ISSUE": NO_ORIGINAL,
-    "UNKNOWN_ISSUE": NO_NEW_BASIS,
-    "RESOLVED": NO_NEW_BASIS,
+    "UNKNOWN_ISSUE": UNKNOWN_ISSUE,
+    "RESOLVED": RESOLVED,
     "ROUND_OUT_OF_RANGE": QUOTA_EXHAUSTED,
     "NOT_ROUND_OWNER": QUOTA_EXHAUSTED,
     "ROUND_CLOSED": AWAITING_PREVIOUS,
-    "EMPTY_QUERY": NO_NEW_BASIS,
+    "EMPTY_QUERY": EMPTY_QUERY,
+    "EMPTY_EVIDENCE": EMPTY_EVIDENCE,
+    "EVIDENCE_UNCHANGED": EVIDENCE_UNCHANGED,
+    "NO_TRADEOFF_RECORDED": NO_TRADEOFF_RECORDED,
     "REUSE_LOOKUP": AWAITING_PREVIOUS,
     "LOOKUP_RESERVED": AWAITING_PREVIOUS,
     "EMPTY_ADVICE": NO_ORIGINAL,
@@ -78,9 +126,9 @@ RESULT_STATES = {
     "USER_DISABLED": USER_DISABLED,
     "PASSAGE": ANSWERED, "TEXT": ANSWERED, "LEAD": ANSWERED,
     "OPINION": ANSWERED, "PROFILE": ANSWERED,
-    "NO_MATCH": NO_NEW_BASIS, "NO_LOOKUP": NO_NEW_BASIS, "NO_LIBRARY": NO_NEW_BASIS,
-    "NO_SAFE_QUERY": NO_NEW_BASIS, "NEW_MATERIAL_ONLY": NO_NEW_BASIS,
-    "UNSTRUCTURED": NO_NEW_BASIS,
+    "LOOKUP_LIMIT": QUOTA_EXHAUSTED, "NO_LOOKUP": NO_LOOKUP, "NO_LIBRARY": NO_LIBRARY,
+    "NO_SAFE_QUERY": NO_SAFE_QUERY, "NEW_MATERIAL_ONLY": NEW_MATERIAL_ONLY,
+    "UNSTRUCTURED": UNSTRUCTURED,
 }
 # A blocked row: the tool was not usable, or a local original was not usable.
 BLOCKED_TOOL = {"model", "public", "original"}
@@ -90,8 +138,10 @@ BLOCKED_SOURCE = {"local"}
 # A broken or missing source outranks a blocked tool, a blocked tool outranks
 # a closed channel, and a closed channel outranks a valid return: a round that
 # could not be completed is never filed as a finished one.
-ROUND_ORDER = (NO_ORIGINAL, SUMMARY_DRIFT, TOOL_UNAVAILABLE, USER_DISABLED,
-               ANSWERED, NO_NEW_BASIS)
+ROUND_ORDER = (NO_ORIGINAL, SUMMARY_DRIFT, TOOL_UNAVAILABLE, USER_DISABLED, QUOTA_EXHAUSTED,
+               ANSWERED, SEARCHED_NO_NEW, NO_SAFE_QUERY, NO_LIBRARY,
+               UNSTRUCTURED, NEW_MATERIAL_ONLY, NO_LOOKUP, UNCLASSIFIED,
+               NO_NEW_BASIS)
 
 HEADER = ("decision_key\tcriteria\tround\tlookup_used\tstate\texcerpt_sha\t"
           "summary_sha\tsubject\treason\tdecision_impact\twhen\thistory")
@@ -195,14 +245,22 @@ def write(directory, rows):
 
 
 def classify(legacy):
-    """The state of a legacy answer. An unknown answer files no claim."""
-    return LEGACY.get(str(legacy), NO_NEW_BASIS)
+    """The state of a legacy answer. An unknown answer is unclassified, never a no-basis receipt."""
+    return LEGACY.get(str(legacy), UNCLASSIFIED)
+
+
+class CheckedMiss(dict):
+    """In-memory row produced after source and ticket replay, never a TSV flag."""
 
 
 def result_state(row):
-    """The state of one row of a research results table."""
+    """Only a worker-verified lookup and source can substantiate a miss."""
     status = str(row.get("status") or "")
     method = str(row.get("method") or "")
+    if status == "NO_MATCH":
+        if isinstance(row, CheckedMiss) and method in ("local", "public"):
+            return SEARCHED_NO_NEW
+        return NO_ORIGINAL
     if status in RESULT_STATES:
         return RESULT_STATES[status]
     if status == "BLOCKED":
@@ -210,8 +268,8 @@ def result_state(row):
             return TOOL_UNAVAILABLE
         if method in BLOCKED_SOURCE:
             return NO_ORIGINAL
-        return NO_NEW_BASIS
-    return NO_NEW_BASIS
+        return UNCLASSIFIED
+    return UNCLASSIFIED
 
 
 def round_state(states):
@@ -222,7 +280,7 @@ def round_state(states):
     for name in ROUND_ORDER:
         if name in names:
             return name
-    return NO_NEW_BASIS
+    return UNCLASSIFIED
 
 
 def record(directory, **event):
@@ -232,7 +290,7 @@ def record(directory, **event):
 
 def _record(directory, *, decision_key, round, state, reason="-", subject="-",
            excerpt_sha="-", summary_sha="-", decision_impact="UNSTATED",
-           lookup_used=None, when=None, reverified=False):
+           lookup_used=None, when=None, reverified=False, booking=False):
     """Name the receipt state of one round.
 
     The row of a round is written once and updated afterwards; the history
@@ -242,6 +300,14 @@ def _record(directory, *, decision_key, round, state, reason="-", subject="-",
     rows = read(directory)
     number = str(round)
     current = next((row for row in rows if row.get("round") == number), None)
+    if booking and current is not None and (current["state"] != AWAITING_PREVIOUS
+            or (Path(directory) / f"r{number}.research").is_file()):
+        # Booking is serialized with receipt writes. Once a result exists, a
+        # spare ticket changes only the count, even if the next request is refused.
+        if lookup_used > int(current["lookup_used"]):
+            current["lookup_used"] = str(lookup_used)
+            write(directory, rows)
+        return current
     if reverified and (current is None or current["state"] not in (NO_ORIGINAL, SUMMARY_DRIFT)
                        or current["state"] == state):
         return current
@@ -257,7 +323,7 @@ def _record(directory, *, decision_key, round, state, reason="-", subject="-",
         current["subject"] = "-"
         current["decision_impact"] = str(decision_impact or "UNSTATED")
     before = dict(current)
-    state = str(state or NO_NEW_BASIS)
+    state = str(state or UNCLASSIFIED)
     history = [item for item in str(current.get("history") or "").split(">") if item]
     if not history or state != history[-1]:
         history.append(state)

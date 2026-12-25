@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "name": "阀门案例执行团队",
+  "goal": "在保持产品结论、证据版本和签审边界不变的前提下，组织阀门案例的追踪、研究计算、独立复核与受控交付。",
+  "mode": "team",
+  "autoApprove": false,
+  "language": "zh",
+  "lead": {
+    "agent": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "high"
+  },
+  "roles": [
+    {
+      "name": "mainline",
+      "agent": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "folders": [
+        "deliverables/",
+        "图纸/"
+      ],
+      "instructions": "映射主线。接收研发管家转来的同版范围与问题，负责产品方向判断、产品台账和同版交接的正式回写；仅在已授权时由主线调用 Astra 6.3 做建模出图，不以团队自动启动替代授权。不得把自己的执行当作独立验收，不代替工程师签审，不合并 PR，不重复派单。"
+    },
+    {
+      "name": "design-trace",
+      "agent": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "folders": [
+        "verification/",
+        "framework/"
+      ],
+      "instructions": "映射设计追踪。核对需求、假设、设计、图纸、计算和验证证据之间的版本链与引用关系，输出可检索的追踪结果。只在授权追踪产物内写入；不改变产品结论，不替代独立复核、产品台账或工程签审。"
+    },
+    {
+      "name": "research-calc-worker",
+      "agent": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "folders": [
+        "research/",
+        "verification/"
+      ],
+      "instructions": "映射研究与工程执行 worker。按单个 handoff 核对输入摘要，执行范围内的证据检索、计算、复算和本地校验，提交 artifacts、changes、verification、counterexamples、limitations 与 needs。不得自行扩大范围、启动建模出图、修改产品台账、合并 PR 或签审。遇到版本冲突或边界缺口时提交 PARTIAL/BLOCKED 回执。"
+    },
+    {
+      "name": "independent-reviewer",
+      "agent": "claude",
+      "model": "sonnet",
+      "effort": "high",
+      "folders": [],
+      "instructions": "映射独立复核角色。不得复核自己执行的工作包；按原 handoff 的验收点、反例、输入摘要和实际命令复算或实读证据，提交独立复核结论。只读仓库与产物；不写产品台账、不合并 PR、不代替工程签审。"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "pr-gate-review",
+      "agent": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "notes": "Good at: 只读 PR 评审和合并门禁核对。Do not give it: 修改代码或分支、绕过 CI/冲突/草稿/讨论门禁、工程签审或产品结论。"
+    },
+    {
+      "name": "standards-lookup",
+      "agent": "codex",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "notes": "Good at: 标准、条款和公开来源的只读检索及引用定位。Do not give it: 未经适用性核验的工程结论、产品签审、建模出图、PR 合并或产品台账回写。"
+    },
+    {
+      "name": "documentation-worker",
+      "agent": "claude",
+      "model": "haiku",
+      "effort": "low",
+      "notes": "Good at: 受控文档的结构化整理、字段补全和摘要核对。Do not give it: 工程数值判断、设计放行、独立验收、PR 合并或对外发送。"
+    }
+  ],
+  "maxMembers": 8
+}

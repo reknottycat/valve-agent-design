@@ -138,13 +138,16 @@ def receipt_state(directory, i, rows, *, excerpt="-", summary="-",
 
     The ledger lives next to the round markers in the shared Git area. It only
     accounts: a state says what came back, never that the answer is true.
+    A NO_MATCH row becomes SEARCHED_NO_NEW only after a real search consumed
+    LOOKUP_RESERVED and produced the sealed receipt; reservations, reuse and
+    empty row sets stay AWAITING_PREVIOUS or UNCLASSIFIED, never SEARCHED_NO_NEW.
     """
     budget = ledger.budget
     if budget is None:
         return
     if state is None:
-        states = [budget.result_state({"status": row[3], "method": row[2]}) for row in rows]
-        state = budget.round_state(states)
+        mapped = (r if isinstance(r, dict) else dict(zip(HEADER.split("\t"), r)) for r in rows)
+        state = budget.round_state(budget.result_state(r) for r in mapped)
     else:
         state = getattr(budget, str(state), str(state))
     budget.record(directory, decision_key=directory.name, round=i, state=state,
@@ -192,8 +195,76 @@ def early_reply_pin(folder,i,directory,pin):
                                   opinion)).encode())
 
 
+def _usable(text, source=""):
+    """A searchable body must survive the same content and token filters as find()."""
+    lines = text.splitlines()
+    if Path(source).suffix.lower() in {".csv", ".tsv"}:
+        lines = lines[1:]
+    return any(not scope.CONTENTS.search(line) and sources.tokens(line) for line in lines)
+
+
+def _local_documents(index):
+    docs, problems, checked = [], [], {}
+    for entry, body in sources.documents(index):
+        parent = entry.get("original", "-")
+        if parent != "-" and parent not in checked:
+            with Path(parent).open("rb") as raw:
+                reason = originals.media_issue(parent, raw.read(1024))
+            checked[parent] = reason
+            if reason:
+                problems.append((parent, entry["original_sha256"], reason))
+        if not checked.get(parent) and _usable(body, entry["source"]):
+            docs.append((entry, body))
+    return docs, problems
+
+
+def _scope_receipt(folder, out, queries):
+    """Seal the actual searched terms and only unambiguous simulation-task links.
+
+    A simulation task can opt in with id <branch>__<parameter>, its plan condition
+    and the requested query in observation. These are existing sealed task fields.
+    A general investigation is valid but cannot stop an unbound simulation gap.
+    """
+    with (out/"queries.tsv").open("x", encoding="utf8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(("node", "text"))
+        writer.writerows(queries)
+    if not (folder/"simulation-plan.tsv").is_file():
+        return
+    fields = "branch revision condition parameter unit required_for".split()
+    needs = {}
+    for need in table(folder/"simulation-plan.tsv"):
+        node = need["branch"] + "__" + need["parameter"]
+        needs.setdefault(node, []).append(need)
+    tasks = {task["id"]: task for task in table(folder/"case/tasks.tsv")}
+    with (out/"gap-queries.tsv").open("x", encoding="utf8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow([*fields, "node", "query"])
+        for node, text in queries:
+            if len(needs.get(node, [])) != 1:
+                continue
+            need, = needs[node]
+            task = tasks[node]
+            term = task["observation"].strip()
+            if (task["condition"] == need["condition"] and term and term in text
+                    and need["required_for"] == "design"):
+                writer.writerow([*(need[k] for k in fields), node, term])
+
+
+def _local_query(index_sha, queries):
+    return "local " + index_sha + " " + sources.sha(repr(queries).encode())
+
+
 def perform(wf, folder, i, *, new=None):
-    """Consume only remaining slots from the shared ledger. No automatic retries."""
+    """Consume only remaining slots from the shared ledger. No automatic retries.
+
+    Real-search boundary: operate(..., "lookup", query=...) only books a slot.
+    Only a new LOOKUP_RESERVED opens the bounded search step; the rows it
+    produces are sealed with results.tsv/receipt.sha256 and verified against
+    originals and line ranges before the round receipt is recorded. A reused or
+    refused booking never turns into a search result; a pre-registered original
+    is still read and sha-checked before its passages are searched.
+    """
     directory, subject, pin = owner(wf,folder,i)
     attempt = directory/f"r{i}.attempt"
     early = directory/f"r{i}.opinion-first"
@@ -223,12 +294,18 @@ def perform(wf, folder, i, *, new=None):
         rows.append([" ".join(str(x).split()) if j==8 else str(x) for j,x in enumerate(row)])
         require(not any(re.search(r"[\n\r\t]",v) for v in rows[-1]),"INVALID_RECEIPT_VALUE")
 
+    bookings = {}
+
     def bounded(key,method,run,query=None):
         if query:
             status = operate(wf.ROOT,folder,i,"lookup",query=query)
             if not status.startswith("LOOKUP_RESERVED"):
+                # Booking/reuse/limit is recorded as its own row; no search
+                # runs and nothing here can become NO_MATCH/SEARCHED_NO_NEW.
                 add(key,method,status)
                 return
+            slot = int(status.split()[1].split("/")[0])
+            bookings[method] = f"lookup-{i}-{slot}.txt"
         try:
             run()
         except (OSError,ValueError,TypeError,SyntaxError,KeyError,IndexError,csv.Error,
@@ -294,7 +371,7 @@ def perform(wf, folder, i, *, new=None):
                                         f"{line}-{line}",r["revision"],r["id"]+" · "+r["structure"]+
                                         " · "+r["exclude"]+" · CANDIDATE NO_TRANSFER")
                             else:
-                                add(focus,"method-card","NO_MATCH")
+                                add(focus,"method-card","CACHE_ONLY_MISS")
                         except (OSError,ValueError,UnicodeError) as exc:
                             add(focus,"method-card","BLOCKED",note=safe_error(exc))
                     if not library.is_file():
@@ -303,21 +380,15 @@ def perform(wf, folder, i, *, new=None):
                     original=sources.raw(library)
                     require(sources.sha(original)==lib_pin,"LIBRARY_CHANGED")
                     (out/"library.tsv").write_bytes(original)
-                    docs=[]
-                    checked={}
-                    for entry,body in sources.documents(out/"library.tsv"):
-                        parent=entry.get("original","-")
-                        if parent!="-" and parent not in checked:
-                            with Path(parent).open("rb") as raw:
-                                reason=originals.media_issue(parent,raw.read(1024))
-                            checked[parent]=reason
-                            if reason:
-                                add(focus,"local","BLOCKED",parent,entry["original_sha256"],note=reason)
-                        if not checked.get(parent):
-                            docs.append((entry,body))
+                    docs, problems = _local_documents(out/"library.tsv")
+                    for parent, digest, reason in problems:
+                        add(focus, "local", "BLOCKED", parent, digest, note=reason)
+                    if not docs and problems:
+                        return
+                    require(docs, "MISSING_ORIGINAL")
                     hits = scope.find(queries, docs, topics=tags)
-                    if not hits:
-                        add(focus,"local","NO_MATCH")
+                    if not hits and not problems:
+                        add(focus, "local", "NO_MATCH", "library.tsv", lib_pin, bookings["local"])
                     for _,key,doc,lo,hi,matched,words in hits:
                         add(key,"local","PASSAGE",doc["source"],doc["sha256"],f"{lo}-{hi}",
                             doc["revision"]," ".join((matched+words)[:12]))
@@ -326,7 +397,7 @@ def perform(wf, folder, i, *, new=None):
                 except (OSError,ValueError) as exc:
                     add(focus,"local","BLOCKED",note=safe_error(exc))
                 else:
-                    bounded(focus,"local",local,"local "+lib_pin+" "+sources.sha(repr(queries).encode()))
+                    bounded(focus,"local",local,_local_query(lib_pin, queries))
             else:
                 add(focus,"local","NO_LIBRARY")
             choice = providers.select(tags)
@@ -360,7 +431,13 @@ def perform(wf, folder, i, *, new=None):
                         return
                     hits = scope.find(queries,[(origin,"\n".join(lines))],1)
                     if not hits:
-                        add(focus,method,"NO_MATCH",url,origin["sha256"],version=version)
+                        require(_usable("\n".join(lines)), "NO_PUBLIC_TEXT")
+                        # A cached original is reused without a lookup ticket. Its
+                        # absence of hits cannot certify a new search.
+                        if cached:
+                            add(focus, method, "CACHE_ONLY_MISS", url, origin["sha256"], version=version)
+                        else:
+                            add(focus, method, "NO_MATCH", url, origin["sha256"], bookings[method], version)
                     for _,key,_,lo,hi,matched,_ in hits:
                         add(key,method,"TEXT",url,origin["sha256"],f"{lo}-{hi}",
                             version," ".join(matched))
@@ -390,6 +467,9 @@ def perform(wf, folder, i, *, new=None):
         ledger.atom(out/"advice.txt",view.read_text())
         add(pick,"source-review","OPINION","advice.txt",stamp(out/"advice.txt"),"all",reader,
             "Host-reported reader. Check the individual dispositions, not a signature.")
+    has_miss = any(r[3] == "NO_MATCH" for r in rows)
+    if has_miss:
+        _scope_receipt(folder, out, queries)
     ledger.atom(out/"results.tsv",HEADER+"\n"+"".join("\t".join(row)+"\n" for row in rows))
     ledger.atom(out/"receipt.sha256",manifest(out))
     ledger.atom(directory/f"r{i}.research",stamp(out/"receipt.sha256"))
@@ -398,14 +478,54 @@ def perform(wf, folder, i, *, new=None):
     if any(r[3]=="OPINION" for r in rows):
         result = operate(wf.ROOT,folder,i,"reply",opinion=out/"advice.txt",author=reader or "Codex internal method review")
         require(result=="OPINION_RECORDED","OPINION_UNRECORDED")
-    receipt_state(directory, i, rows,
+    if has_miss:
+        try:
+            checked = verified_results(folder, i, directory, pin)
+        except (OSError, ValueError, IndexError, KeyError, csv.Error) as exc:
+            receipt_state(directory, i, [], reason=safe_error(exc), state=ledger.receipt_problem(exc))
+            raise
+    receipt_state(directory, i, checked if has_miss else rows,
                   excerpt=stamp(out/"results.tsv"), summary=stamp(out/"receipt.sha256"))
     return " ".join(r[0]+"/"+r[2]+"="+r[3] for r in rows)
 
 
-def check_item(row, out, verified_originals):
+def _verify_miss(row, out, directory, i):
+    """Recheck the exact slot and sealed originals offline. Never reserve or retry."""
+    method = row["method"]
+    require(method in ("local", "public") and directory is not None, "MISSING_RECEIPT")
+    locations = {f"lookup-{i}-{j}.txt": directory/f"r{i}.lookup{j}"
+                 for j in range(1, ledger.LOOKUPS+1)}
+    name = row["location"]
+    require(name in locations, "MISSING_RECEIPT")
+    query, ticket = out.parent/name, locations[name]
+    for path in (query, ticket, out/"queries.tsv"):
+        require(path.is_file() and not path.is_symlink(), "MISSING_RECEIPT")
+    terms = [(r["node"], r["text"]) for r in table(out/"queries.tsv")]
+    require(terms and all(n and t and t.strip() for n,t in terms)
+            and row["node"] in dict(terms), "MISSING_RECEIPT")
+    if method == "local":
+        index = out/"library.tsv"
+        require(row["origin"] == "library.tsv" and stamp(index) == row["sha256"], "INDEX_DRIFT")
+        expected = _local_query(row["sha256"], terms)
+        docs, problems = _local_documents(index)
+        require(docs and not problems, "MISSING_ORIGINAL")
+    else:
+        expected = "public " + row["origin"]
+        raw = (out/"public.raw").read_bytes()
+        require(sources.sha(raw) == row["sha256"], "SOURCE_DRIFT")
+        lines = providers.decode("TEXT", raw)
+        require(lines == (out/"public.txt").read_text().splitlines(), "DECODE_DRIFT")
+        require(_usable("\n".join(lines)), "MISSING_ORIGINAL")
+    expected = " ".join(expected.casefold().split())
+    require(query.read_text() == expected + "\n" and ticket.read_text() == sources.sha(expected.encode()),
+            "LOOKUP_DRIFT")
+
+
+def check_item(row, out, verified_originals, *, directory=None, i=None):
     """Confirm source and location still exist. Contents are untrusted evidence."""
     status = row["status"]
+    if status == "NO_MATCH":
+        return _verify_miss(row, out, directory, i)
     if status not in KINDS:
         return
     if status=="PASSAGE":
@@ -530,15 +650,26 @@ def verified_results(folder,i,directory,pin):
         require(receipt.is_file() and attempt.is_file() and attempt.read_text()==pin,"MISSING_RECEIPT")
         require(receipt.read_text()==stamp(out/"receipt.sha256") and
                 (out/"receipt.sha256").read_text()==manifest(out),"RESULT_DRIFT")
+    charged = 0
+    if ledger.budget is not None:
+        charged = next((int(r["lookup_used"]) for r in ledger.budget.read(directory)
+                        if r["round"] == str(i)), 0)
     for j in range(1,ledger.LOOKUPS+1):
         lookup = directory/f"r{i}.lookup{j}"
         file = folder/f"lookup-{i}-{j}.txt"
-        if file.exists() or lookup.exists():
-            require(lookup.read_text()==sources.sha(file.read_text().strip().encode()), "LOOKUP_DRIFT")
+        if j <= charged or file.exists() or lookup.exists():
+            require(file.is_file() and lookup.is_file() and not file.is_symlink()
+                    and not lookup.is_symlink(), "MISSING_RECEIPT")
+            raw = file.read_text().strip()
+            require(raw and lookup.read_text()==sources.sha(raw.encode()), "LOOKUP_DRIFT")
     if only:
         return None
     results = table(out/"results.tsv")
     require(results and list(results[0])==HEADER.split("\t"),"INVALID_RESULTS")
+    for n, row in enumerate(results):
+        if row["status"] == "NO_MATCH":
+            check_item(row, out, set(), directory=directory, i=i)
+            results[n] = ledger.CheckedMiss(row)
     returned = directory/f"r{i}.returned"
     if any(r["status"] in KINDS for r in results):
         require(returned.is_file(), "MISSING_RECEIPT")
@@ -550,7 +681,8 @@ def verified_results(folder,i,directory,pin):
 
 def verify_item(row, folder, i, directory, verified_originals):
     out = folder/f"research-{i}"
-    check_item(row,out,verified_originals)
+    if not isinstance(row, ledger.CheckedMiss):
+        check_item(row, out, verified_originals, directory=directory, i=i)
     if row["status"]=="OPINION":
         if row["method"]=="source-review":
             require((out/"advice.txt").read_bytes()==(folder/"case/conditions.tsv").read_bytes(),

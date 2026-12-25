@@ -1,0 +1,23 @@
+{
+  "inp": "<workspace>/outputs/r05q-batch04-external-20261225/外部/ccx_m2_b03.inp",
+  "local_inp": "<workspace>/outputs/r05q-batch04-external-20261225/外部/m2_b03/ccx_m2_b03.inp",
+  "inp_sha": "106338d85111aa3b71b5203f55dfdaeab788444f2639be7d1de270a9937f2a88",
+  "run_dir": "<workspace>/outputs/r05q-batch04-external-20261225/外部/m2_b03",
+  "job": "ccx_m2_b03",
+  "returncode": 0,
+  "wall_s": 6.5966266670729965,
+  "stdout_sha": "18c37a129ff18a8fd6a558e38702f10c5ccd547f8deacebb1c710a3869a036fc",
+  "stderr_sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "finished": true,
+  "files": [
+    "ccx_m2_b03.12d",
+    "ccx_m2_b03.cvg",
+    "ccx_m2_b03.dat",
+    "ccx_m2_b03.frd",
+    "ccx_m2_b03.inp",
+    "ccx_m2_b03.sta",
+    "ccx_stderr.log",
+    "ccx_stdout.log",
+    "spooles.out"
+  ]
+}

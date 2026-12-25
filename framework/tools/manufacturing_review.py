@@ -5,17 +5,17 @@ from io import StringIO
 from pathlib import Path
 import re
 
+from drawing_gate import CAM as CUT, PROCESS_FAMILY
 from research_trace import require
 
 # Dimensions are in mm. One combination of tool member, motion and finished or
 # stock corridor per row. The same operation may contain multiple members.
 HEADER = ("route revision phase member shape start_z end_z z_lo_rel z_hi_rel "
           "radius axis_offset window_lo window_hi clear_radius basis").split()
-TARGET = r"加工|生产准备|毛坯|装夹|工序|工艺|机床|工装|制程|夹具|铸造|锻造|下料|试制|刀具|刀路|加工图|制造|machining|manufactur|fixture|toolpath|\bCAM\b"
-ACTION = r"安排|拿到|准备|判断|制定|规划|评估|复核|选择|审查|给出|试制|校核|设计|能否|优化|请|做|排|出图|发图|plan|review|assess|design|check"
+TARGET = r"生产准备|铸造|锻造|下料|试制|刀路|制造|machining|manufactur|fixture|toolpath|\bCAM\b|" + PROCESS_FAMILY
+ACTION = r"核对|核查|(?:^|另|请)查|安排|拿到|准备|判断|制定|规划|评估|复核|选择|审查|给出|试制|校核|设计|能否|优化|请|做|排|出图|发图|plan|review|assess|design|check"
 EDITOR = r"翻译|译成|排序|拼写|错别字|排版|字体|改名|术语解释|translate|typo|formatting"
 PROFILES = {".step",".stp",".brep",".sldprt",".sldasm",".iges",".igs",".dxf",".fcstd"}
-CUT = {".tap",".nc",".gcode"}
 
 
 def applicable(text,inputs=()):

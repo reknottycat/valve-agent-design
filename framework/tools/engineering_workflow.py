@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import research_consult as consult
+from drawing_gate import CAD, LANGUAGE, manufacturing
 
 SKILL = ".agents/skills/engineering-association-research"
 SEAL = f"{SKILL}/scripts/seal_stage.py"
@@ -39,12 +40,12 @@ CUES = {
     "工程量": r"(?:Ø|⌀|φ)\s*\d|\d(?:\.\d+)?\s*(?:毫米|厘米|千瓦|千克|度电|转/分|MPa|mm\b|kPa|rpm|kW|N[· ]?m|℃|°C)",
     "研发": r"研发|产品要求|技术要求|设计(?:一|新|变更|方案|评审|优化|任务)|试制|样机|选型|改型|可靠性|design (?:a |an |review|change)|redesign|prototype|product specifications",
 }
-EDITORIAL = r"翻译|译成|译为|原表排序|按.{0,6}排序|排版|目录格式|错别字|标点|字体|行距|改名|重命名|错字|拼写|标题层级|链接失效|修正链接|typo|spelling|formatting|rename (?:the )?file"
+EDITORIAL = r"翻译|译成|译为|翻[成为到](?="+LANGUAGE+r")|原表排序|按.{0,6}排序|排版|目录格式|错别字|标点|字体|行距|改名|重命名|错字|拼写|标题层级|链接失效|修正链接|typo|spelling|formatting|rename (?:the )?file"
 CHANGE = r"取消|去掉|拆除|移除|删去|撤掉|替代|更改|修改|外移|内移|变更|变动|调整|挪动|[增削加]减|变为|改为|改变|增加|新增|换成|去除|评估|选型|异常|试制|能否|试验发现|设计|判定|优化|换为|替换为|改用|增厚|减薄|加厚|提高|降低|升至|改制|改孔|移位|重算|新增|更换|校核|核算|核查|复核|能否|改成\s*[ØΦ\d]|(?:减|增|降|调|改)至|redesign|replace|increase|reduce|recalculate"
 DELIVERY_INTENT = (r"研发|研制|调研|研究(?:一|新|方案|设计|报告)|改型|设计(?!判据)|建模|出图|交付|送审|验收(?:报告|资料|记录|文件|方案|清单)|"
                    r"(?:出具|编制|提交|提供|生成).{0,15}(?:报告|图纸|样件|明细表|清单|技术文件)|"
                    r"\b(?:design|redesign|deliverables?|prototype|product research|acceptance (?:report|documentation|plan))\b")
-ARTIFACTS = {".step", ".stp", ".sldprt", ".sldasm", ".dxf", ".dwg", ".iges", ".brep", ".fcstd"}
+ARTIFACTS = CAD
 
 
 BASIS = "判据依据与适用性"
@@ -159,25 +160,13 @@ def put(path, value):
 REVIEW_SCOPES = {
     "图样": r"审图|图样|加工图|图纸|生产图|出图|工程图|图模|零件图|装配图|明细栏|工作图|(?:这|那|本|此|该|一套)(?:张|个|套|批)?图.{0,12}(?:交付|生产|加工|试制|下发|车间|量产)|(?<![a-z0-9_])BOM(?![a-z0-9_])|production drawing|drawing review",
     "选材": r"选材|换料|选用材料|材料.{0,7}(?:替代|代用|替换|升级|等效)|代用材料|材质|牌号|(?:替代|改用|换成|更换为).{0,11}(?:钢|铝|铜|合金|铸铁|橡胶|树脂)|(?:更换|替换|升级|替代|改用|更改|变更|核对|核查|评审).{0,8}材料|合金.{0,8}(?:替代|互换)|material (?:substitution|selection)",
-    "精度": r"公差|配合等级|配合表|形位|粗糙度|量规|量测方案|配合间隙|toleranc|dimensional inspection",
+    "精度": r"公差|平面度|垂直度|位置度|同轴度|极限偏差|配合等级|配合表|形位|粗糙度|量规|量测方案|配合间隙|toleranc|dimensional inspection",
     "交付": r"转产|试制评审|生产放行|交付复审|工程复审|制造评审|制造.{0,5}交付|下发(?:加工|生产|车间)|发(?:给|到)?(?:车间|产线)|审查整改|工程整改|改后复审|验证闭环|(?:整[改修]|退回|返修|返工|复审).{0,12}(?:复核|复查|再审|制图|装配|设计|工艺|加工)|(?:交[付给]|发往|下发|直接下|送至).{0,5}(?:车间|产线|工厂)|(?:直接|拿去|下发|照图)(?:加工|投产|开工|生产)|车间.{0,12}(?:加工|投产|生产)|release to (?:manufacturing|production)",
 }
 
 
 def review_cues(text):
     return [name for name, regex in REVIEW_SCOPES.items() if re.search(regex, text, re.I)]
-
-
-def manufacturing(text, inputs=()):
-    try:
-        from manufacturing_review import applicable
-    except ImportError:
-        return False
-    try:
-        from process_planning import intent,selection_intent
-        return applicable(intent(text),inputs) or selection_intent(text)
-    except ImportError:
-        return applicable(text,inputs)
 
 
 # Decide *what is being done*, before the text of document titles or rows is
@@ -246,7 +235,7 @@ def route(request, inputs=()):
         reasons.append("工程构型附件")
     task = re.sub(r"(?:不要|不作|不得|无需|不)(?:改动|改变|修改|调整|变更|更改)", "", intent)
     # A document title can name a design without changing it. Strip only the editing action.
-    scoped = re.sub(r"(?:修改|更改|修正|改掉|调整)?(?:产品)?(?:设计)?(?:报告|说明书|文档|文件|标题|目录)(?:中|的)?(?=" + EDITORIAL + ")", "", task)
+    scoped = re.sub(r"(?:修改|更改|修正|改掉|调整)?(?:产品)?(?:设计)?(?:报告|说明书|文档|文件|标题|目录)(?:中|的)?(?:标题)?(?=" + EDITORIAL + ")", "", task)
     if listing=="DECIDE" and (reasons or re.search(AUDIT_DESIGN,txt,re.I)):
         reasons.append("整理记录同时要求判断")
     if listing!="DECIDE" and re.search(EDITORIAL, intent, re.I):
@@ -315,6 +304,44 @@ def implementation(files):
     return "".join(f"{digest((ROOT / name).read_bytes())}  {name}\n" for name in files)
 
 
+def consult_receipt(identity, number):
+    """Read the recorded receipt state of one round; never creates or invents one."""
+    try:
+        import consult_budget
+        directory = consult_budget.resolve(ROOT, identity)
+        for row in consult_budget.read(directory):
+            if row["round"] == str(number):
+                return row["state"]
+    except (ImportError, OSError, ValueError, csv.Error):
+        pass
+    return ""
+
+
+def wait_brief(state, number):
+    """What to do when a claim stopped before the previous round proved whole."""
+    if state in ("NO_ORIGINAL", "SUMMARY_DRIFT"):
+        what = "原件缺失或与登记不符" if state == "NO_ORIGINAL" else "摘要或绑定漂移"
+        return (f"\n第 {number} 轮回执异常（{state}：{what}）。先回看原卷 research-{number} 的 results.tsv、"
+                "receipt.sha256 与原件，恢复原件或重新核验绑定；不得补写摘要、伪造回执或复制旧案换号重试。"
+                "主线本地核查与原件取证照常继续。\n")
+    if state == "TOOL_UNAVAILABLE":
+        return (f"\n第 {number} 轮因工具或来源不可用而未完成（TOOL_UNAVAILABLE），不等于没有新增依据。"
+                "恢复工具、登录或获准来源后按原决定与原额度核对；期间继续主线本地核查，不得伪造回执或改走未授权渠道。\n")
+    if state == "USER_DISABLED":
+        return (f"\n第 {number} 轮按用户指令关闭了相关通道（USER_DISABLED）。只做本地原件核查，"
+                "不发起被关闭的咨询或联网。\n")
+    if state == "SEARCHED_NO_NEW":
+        return (f"\n第 {number} 轮已实际执行检索但没有新增（SEARCHED_NO_NEW）。同一缺口不重复检索；"
+                "只有出现会改变判断的新证据或工况时，才以 --why 说明并按原入口申请后续轮次。\n")
+    if state in ("NO_SAFE_QUERY", "NO_LIBRARY", "NO_LOOKUP", "UNSTRUCTURED",
+                 "NEW_MATERIAL_ONLY", "UNCLASSIFIED"):
+        return (f"\n第 {number} 轮已返回回执，但未完成可用检索或结果未分类（{state}）。核对 research-{number}/results.tsv、"
+                "receipt.sha256 与原件，按该原因恢复；不得写成无新增或伪造回执，出现会改变判断的新材料时以 --why 申请后续轮次。\n")
+    return (f"\n第 {number} 轮尚未返回可核回执（{state or 'AWAITING_PREVIOUS'}）。先看原卷该轮 "
+            f"research-{number}/results.tsv 与 receipt.sha256 核对未答、缺件或漂移；清单回读、查询登记或手工备注"
+            "不能替代返回。只停追加咨询，主线本地核查照常继续，禁止复制旧案换号重试或把它改记为无新增。\n")
+
+
 def basis_brief(inputs, state):
     """Use only the bytes provided at intake. This cannot retrieve a missing reference."""
     try:
@@ -331,8 +358,52 @@ def basis_brief(inputs, state):
                      "本地核查器不得联网。原件、私有数值、账户、路径不外发。")
     elif state == "REUSE":
         next_step = "复用前卷，核对同版、工况、问题、出处、意见回执和未决项。未答或失配不算覆盖。不得重复检索。"
+    elif state in ("NO_NEW_BASIS_REQUEST", "BASIS_UNSTATED"):
+        next_step = ("上一轮已可核，但本次没有用 --why 声明会改变判断的实质变化（" + state +
+                     "，账本口径 BASIS_UNSTATED）。这不是「没有新增依据」的结论，也不占新轮次；"
+                     "先补出会改变取舍的材料、工况或反例，再用 --why 说明并按原入口登记。")
+    elif state in ("AWAIT_PREVIOUS", "AWAITING_PREVIOUS"):
+        next_step = ("前一轮尚未返回可核回执（AWAIT_PREVIOUS / AWAITING_PREVIOUS）。不得把它记成无新增，"
+                     "也不消耗新槽；先看原卷该轮 research-N/results.tsv 与 receipt.sha256，核对未答、缺原件或摘要漂移，"
+                     "待真实回执核验后再续查。主线原件、判据和本地反证照常继续。")
+    elif state == "SEARCHED_NO_NEW":
+        next_step = ("上一轮已真实执行检索且无新增（SEARCHED_NO_NEW）。同一缺口不得重复检索或换目录重放；"
+                     "保留检索回执与未决项。只有出现会改变判断的新证据或新工况，才以 --why 说明后按原入口申请后续轮次"
+                     "（同决策最多三轮、每轮两次登记检索）。")
+    elif state in ("NO_SAFE_QUERY", "NO_LIBRARY", "NO_LOOKUP", "UNSTRUCTURED",
+                   "NEW_MATERIAL_ONLY"):
+        next_step = ("上一轮已返回回执，但没有完成可用检索（" + state + "）：这不是「无新增依据」的结论，"
+                     "不得据此宣称已查证。先核对 results.tsv 与原件：NO_SAFE_QUERY 不得改用未授权词表或渠道，"
+                     "NO_LIBRARY 先恢复资料库或补原件，NO_LOOKUP 先补已封存的任务/索引，UNSTRUCTURED 与 "
+                     "NEW_MATERIAL_ONLY 交主线人工复核原材料、不为此重复外发。出现会改变判断的新证据或新工况时，"
+                     "以 --why 说明后按原入口申请后续轮次（同决策最多三轮）。")
+    elif state == "UNCLASSIFIED":
+        next_step = ("前轮回执含未分类或未知结果（UNCLASSIFIED），不能当作有效回答或无需查证。回看原卷 results.tsv、"
+                     "receipt.sha256 与原件确认结果含义，必要时由主线复核后再按 --why 登记后续轮次。")
+    elif state == "NO_NEW_BASIS":
+        next_step = ("上一轮按旧口径记为 NO_NEW_BASIS。同版证据已覆盖或材料未变时停止追加；"
+                     "若本次有会改变判断的新材料，用 --why 声明后再申请；未声明不等于已检索无新增。")
+    elif state == "ROUND_LIMIT":
+        next_step = ("同一决策的三轮额度已用尽（ROUND_LIMIT）。停止追加咨询与检索，不因换目录、换模型或改动作键重置；"
+                     "保留未决项与最小恢复条件，由主线按已有证据处置。")
+    elif state == "TOOL_UNAVAILABLE":
+        next_step = ("本轮工具或来源不可用（TOOL_UNAVAILABLE），不等于没有新增依据。恢复工具、登录或来源后按原决定与额度核对，"
+                     "不得伪造回执或改走未授权渠道；主线本地核查照常继续。")
+    elif state in ("NO_ORIGINAL", "SUMMARY_DRIFT"):
+        need = "原件缺失或与登记不符" if state == "NO_ORIGINAL" else "摘要或绑定漂移"
+        next_step = (f"前轮回执异常（{state}：{need}）。先回看原卷 research-N 的 results.tsv、receipt.sha256 与原件；"
+                     "不补写摘要、不伪造回执，原件或绑定恢复并核验后才允许后续轮次。")
+    elif state == "USER_DISABLED":
+        next_step = ("用户关闭了相关通道（USER_DISABLED）。只做本地原件核查，不发起被关闭的咨询或联网；"
+                     "未关闭的通道仍按规定执行。")
+    elif state == "NOT_ROUND_OWNER":
+        next_step = ("本目录或版本没有该轮的归属（NOT_ROUND_OWNER）。回到原卷核对 decision_key、版本与上一轮归属，"
+                     "不另开平行轮次。")
+    elif state == "OFF":
+        next_step = "咨询已关闭（OFF）。只做本地核查，不发起额外咨询或联网；不把关闭当成已核实或已覆盖。"
     else:
-        next_step = f"{state} 不做额外咨询或检索。保留主线原件、判据和反证审查。"
+        next_step = (f"{state}：保留主线原件、判据和反证审查；按原始回执与账本核对本状态含义和恢复条件，"
+                     "不要把它当作无需查证的结论。")
     return ("\n## 判据依据与适用性复核\n\n"
             f"SR-002/003 {version} · NO_TRANSFER\n\n" +
             "".join("- " + line + "\n" for line in evidence) +
@@ -430,13 +501,50 @@ def quantity_pin():
     return implementation((QUANTITY, DIAGNOSTIC) if (ROOT/DIAGNOSTIC).is_file() else (QUANTITY,))
 
 
-def intake(folder, request, inputs, mode, decision, why, previous=None, goals=None):
-    folder.mkdir(parents=True, exist_ok=False)
+def intake(folder, request, inputs, mode, decision, why, previous=None, goals=None,
+           drawing_review=None, drawing_revision=None, configuration_root=None):
     text = request.read_text(encoding="utf-8")
+    import drawing_gate
+    configuration = None
+    config_files = ("configuration-graph.json", "configuration-plan.tsv")
+    if (configuration_root or (previous and (previous / "configuration.pin").exists()) or
+            any((parent / "coordination/handoffs/WF-001/configuration-index.tsv").exists()
+                for p in inputs for parent in p.resolve().parents) or
+            any(p.name in config_files or any((d / name).exists() for d in
+                (p.parent.resolve(), p.parent.resolve().parent) for name in config_files) for p in inputs)):
+        import config_graph
+        configuration = config_graph.intake(inputs, previous, configuration_root)
+    drawing_pin = drawing_gate.intake(text, inputs, previous, drawing_review, drawing_revision)
+    binding = None
+    changed = bool(re.search(r"换件|改版|改型|变更|替换|沿用|换版|更新|replace|revise|reuse|change", text, re.I))
+    if any(p.name in ("revision-plan.tsv","revision-refs.tsv") or
+           p.suffix.lower() in (".sldprt",".sldasm",".slddrw") for p in inputs):
+        import revision_links
+        binding = revision_links.intake(inputs, previous, changed=changed)
+    functional = None
+    if any(p.name.startswith("functional-") or p.suffix.lower() in (".tsv",".csv",".pdf",".dwg",".dxf",".step",".stp") for p in inputs) or binding or (
+            previous and (previous/"functional-links.tsv").exists()):
+        if Path(__file__).with_name("functional_links.py").is_file():
+            import functional_links as fl
+            functional = fl.intake(inputs, previous, binding)
+            if binding and changed and not functional:
+                raise ValueError("NEED_CONTROLLED_FUNCTIONAL_PLAN HOLD NO_TRANSFER")
+        elif binding or any(p.name.startswith("functional-") for p in inputs) or (
+                previous and (previous/"functional-links.tsv").exists()):
+            raise ValueError("MISSING_FUNCTIONAL_COMPONENT")
+    folder.mkdir(parents=True, exist_ok=False)
+    if drawing_pin:
+        put(folder/drawing_gate.PIN, drawing_pin)
     main = [text]
     tables = []
     cam_roots = {}
     versions = [text.strip()]
+    if configuration:
+        put(folder / config_graph.PIN, configuration)
+        versions.append(digest(configuration.encode()))
+    if binding:
+        put(folder/revision_links.PIN, binding)
+        versions.extend(binding.rstrip().split("\t")[1:3])
     for index, path in enumerate(inputs, 1):
         raw = path.read_bytes()
         versions.append(digest(raw))
@@ -449,6 +557,14 @@ def intake(folder, request, inputs, mode, decision, why, previous=None, goals=No
             main.append(raw.decode("utf-8"))
             tables.append((path, raw))
     action, reason = route("\n".join(main), inputs)
+    if functional:
+        frozen, impact = functional
+        put(folder/fl.PIN, frozen)
+        put(folder/fl.IMPACT, impact)
+        versions.extend([digest(frozen.encode()),digest(impact.encode())])
+        if action != "RESEARCH":
+            action, reason = "RESEARCH", "受控变更须核配对及工序影响"
+        print("FUNCTIONAL_CHECK",len(fl.gaps(impact)),"OPEN",folder/fl.IMPACT,"HOLD NO_TRANSFER")
     mode = policy(text, mode)
     put(folder / "route.tsv", f"action\treason\trequest_sha256\n{action}\t{reason}\t{digest(text.encode())}\n")
     put(folder / "request.md", text)
@@ -508,6 +624,7 @@ def intake(folder, request, inputs, mode, decision, why, previous=None, goals=No
     else:
         print("QUANTITY_REVIEW_UNAVAILABLE CORE_CONTINUES NO_TRANSFER")
     if "制造方案前置审查" in reason:
+        drawing_gate.require(drawing_pin, "UNPINNED_PROCESS")
         import manufacturing_review as process
         brief += process.brief(inputs)
         put(folder/"process.sha256",digest(Path(process.__file__).read_bytes())+"\n")
@@ -525,6 +642,17 @@ def intake(folder, request, inputs, mode, decision, why, previous=None, goals=No
         except (ImportError,OSError,ValueError) as exc:
             print("SELECTION_BLOCKED",type(exc).__name__,"NO_TRANSFER")
         print("PROCESS_REVIEW BEFORE_DECISION NO_TRANSFER")
+    with_sim = any(i.name in ("simulation-plan.tsv", "simulation-inputs.tsv", "simulation-scope.tsv")
+                   for i in inputs)
+    if with_sim or re.search(r"仿真|模拟计算|试算|数值求解|\bsimulat\w*", text, re.I):
+        if with_sim or Path(__file__).with_name("simulation_scope.py").is_file():
+            import simulation_scope as sim
+            if with_sim:
+                sim.attach(folder, inputs, put)
+            brief += sim.BRIEF
+            print("SIMULATION_SCOPE", "FROZEN" if with_sim else "PREPARE_INPUTS", "HOLD NO_TRANSFER")
+        else:
+            print("SIMULATION_SCOPE BLOCKED MISSING_COMPONENT NO_TRANSFER")
     if mode == "auto":
         try:
             pin = implementation(EXTRA)
@@ -551,13 +679,20 @@ def intake(folder, request, inputs, mode, decision, why, previous=None, goals=No
         except (OSError, ValueError, IndexError) as exc:
             state = "UNAVAILABLE"
             print("CONSULT_BLOCKED", exc)
+        detail = state
         if state == "AWAIT_PREVIOUS":
-            brief += (f"\n第 {number} 轮缺少可核返回。查看原卷该轮的结果和摘要。清单回读、查询登记"
-                      "或手工备注不能替代返回。只停追加咨询，继续主线查证，禁止复制旧案换号重试。\n")
+            detail = consult_receipt(identity, number) or "AWAITING_PREVIOUS"
+            brief += wait_brief(detail, number)
+        elif state == "NO_NEW_BASIS_REQUEST":
+            brief += ("\n上一轮已可核，但本次未用 --why 声明会改变判断的实质变化（NO_NEW_BASIS_REQUEST / BASIS_UNSTATED）。"
+                      "不占新轮次；补出会改变取舍的材料、工况或反例后，用 --why 说明并重新登记或走 more。\n")
+        elif state == "ROUND_LIMIT":
+            brief += ("\n同一决策的咨询额度已用尽（ROUND_LIMIT）。停止追加咨询与检索，不因换目录、换模型或改动作键重置；"
+                      "保留未决项与最小恢复条件。\n")
     put(folder / "consult.tsv", "mode\tstate\tkey\tversion\tround\tprevious\n"
         f"{mode}\t{state}\t{identity}\t{version}\t{number}\t{prior}\n")
     if BASIS in reason:
-        brief += basis_brief(tables, state)
+        brief += basis_brief(tables, detail if state == "AWAIT_PREVIOUS" else state)
         print("BASIS_REVIEW", state, "NO_TRANSFER")
     if "工程复审范围" in reason:
         try:
@@ -576,11 +711,15 @@ def intake(folder, request, inputs, mode, decision, why, previous=None, goals=No
     brief += prepare_audit(folder,state,consequence("\n\n".join(main),reason))
     has_operations = any("工序键" in raw.decode("utf-8-sig").splitlines()[0].split("\t")
                          for _, raw in tables if raw.strip())
-    if has_operations or re.search(DESIGN_INTENT, text, re.I) or "制造方案前置审查" in reason:
+    needs_precision = "精度" in reason or "图样" in reason
+    if needs_precision or has_operations or re.search(DESIGN_INTENT, text, re.I) or "制造方案前置审查" in reason:
         if all((ROOT / n).is_file() for n in DESIGN):
             import design_questions as dq
             put(folder / "design.sha256", implementation(DESIGN))
             brief += dq.BRIEF
+            if needs_precision or re.search(dq.PRECISION, "\n".join(main), re.I):
+                brief += dq.TOL_BRIEF
+                print("PRECISION_BASIS", "BEFORE_CITATION_AND_HANDOFF NO_TRANSFER")
             if all((ROOT / n).is_file() for n in PACKET):
                 import review_packet
                 process = "制造方案前置审查" in reason
@@ -605,6 +744,8 @@ def intake(folder, request, inputs, mode, decision, why, previous=None, goals=No
             print("DESIGN_QUESTIONS SOURCE_FIRST BEFORE_JOIN NO_TRANSFER")
         else:
             print("DESIGN_QUESTIONS BLOCKED MISSING_COMPONENT NO_TRANSFER")
+    if functional:
+        brief += "\n逐行核 functional-impact.tsv。顺序后续与跨件配组分开。按同号提供原始证据并在新目录复核，未决只拦相关沿用。\n"
     put(folder / "instructions.md", goal_brief + brief)
     put(folder / "start.sha256", manifest(folder))
     print("CONSULT", state, number, prior)
@@ -622,10 +763,10 @@ DESIGN = ("framework/tools/design_questions.py", "framework/tools/review_cycle.p
 
 def manifest(folder):
     names = ("route.tsv", "request.md", "implementation.sha256", "instructions.md", "consult.tsv", "case/main.md")
-    for additional in ("worker.sha256","process.sha256","learner.sha256","selection.sha256","selection.tsv","decision.sha256","quantity.sha256","review.sha256","review-scope.tsv",
+    for additional in ("simulation-plan.tsv","simulation-inputs.tsv","simulation-scope.tsv","simulation.sha256","configuration.pin","drawing-review.pin","functional-links.tsv","functional-impact.tsv","revision-links.tsv","worker.sha256","process.sha256","learner.sha256","selection.sha256","selection.tsv","decision.sha256","quantity.sha256","review.sha256","review-scope.tsv",
                        "assumption-scope.tsv","case/assumptions.sha256","assumption-input/readme.md",
                        "assumption-input/original.md","design.sha256","packet.sha256","packet-scope.txt","operation-review.tsv",
-                       "cam-worker.sha256","cam-binding.tsv","cam-source.sha256","delivery.sha256","delivery-input.sha256","delivery-direction.tsv"):
+                       "cam-worker.sha256","cam-binding.tsv","cam-source.sha256","delivery.sha256","delivery-input.sha256","delivery-baseline.tsv","delivery-direction.tsv","delivery-intake.tsv"):
         if (folder / additional).exists():
             names += (additional,)
     return "".join(f"{digest((folder / name).read_bytes())}  {name}\n" for name in names)
@@ -640,8 +781,19 @@ def execute(tool, *args):
 
 
 def check_case(folder):
+    import drawing_gate
+    drawing_gate.recheck(folder)
+    if (folder / "configuration.pin").exists():
+        import config_graph
+        config_graph.recheck(folder)
     if (folder / "start.sha256").read_text() != manifest(folder):
         raise ValueError("INPUT_DRIFT")
+    if (folder/"revision-links.tsv").exists():
+        import revision_links
+        revision_links.recheck(folder)
+    if (folder/"functional-links.tsv").exists():
+        import functional_links
+        functional_links.recheck(folder)
     if (folder / "implementation.sha256").read_text() != implementation(CORE):
         raise ValueError("IMPLEMENTATION_DRIFT")
     if (folder/"delivery.sha256").exists():
@@ -701,7 +853,7 @@ def decision_files(stage):
 
 def optional_files(stage):
     return (decision_files(stage) + ("quantities.tsv","assumptions.sha256","conditions.tsv","design.tsv","delivery-goals.tsv") +
-            (() if stage=="first" else LATER_QUANTITY+("assessment.tsv","usage.tsv","design-results.tsv","standards.tsv")) +
+            (() if stage=="first" else LATER_QUANTITY+("assessment.tsv","usage.tsv","design-results.tsv","standards.tsv","tolerance.tsv")) +
             (("options.tsv","delivery-sources.tsv") if stage=="update" else ()))
 
 
@@ -791,6 +943,65 @@ def evidence_preflight(folder, data):
         return worker.safe_error(exc)
 
 
+def first_sealed(folder):
+    """The first draft is sealed only when its pin matches the frozen manifest."""
+    pin, manifest = folder / "first.pin", folder / "case/first.sha256"
+    if not pin.is_file() or not manifest.is_file():
+        return False
+    try:
+        return pin.read_text().strip() == digest(manifest.read_bytes())
+    except OSError:
+        return False
+
+
+def research_notice(state, folder):
+    """Say what the real state means: wait, recover, or ask for the stated change."""
+    cfg = consult.info(folder)
+    number = cfg.get("round", "?")
+    detail = consult_receipt(cfg["key"], number) if cfg.get("key") else ""
+    if state == "AWAIT_PREVIOUS":
+        real = detail or "AWAITING_PREVIOUS"
+        if real in ("NO_ORIGINAL", "SUMMARY_DRIFT"):
+            print("RESEARCH_RECHECK_RECEIPT", number, real, "RESTORE_OR_VERIFY_ORIGINAL_NO_FABRICATION NO_TRANSFER")
+        elif real == "TOOL_UNAVAILABLE":
+            print("RESEARCH_TOOL_UNAVAILABLE", number, real, "RECOVER_TOOL_THEN_RECHECK NO_TRANSFER")
+        elif real == "USER_DISABLED":
+            print("RESEARCH_LOCAL_ONLY", number, real, "LOCAL_REVIEW_NO_EXTERNAL NO_TRANSFER")
+        elif real == "SEARCHED_NO_NEW":
+            print("RESEARCH_SEARCHED_NO_NEW", number, real, "STOP_REPEAT_SEARCH ADD_NEW_EVIDENCE_WITH_--why NO_TRANSFER")
+        else:
+            print("RESEARCH_WAIT_PREVIOUS", number, real, "CHECK_PRIOR_RESULTS_AND_RECEIPT NO_TRANSFER")
+        return
+    if state in ("NO_NEW_BASIS_REQUEST", "BASIS_UNSTATED"):
+        print("RESEARCH_NEEDS_BASIS", state, number, "STATE_MATERIAL_CHANGE_WITH_--why NO_TRANSFER")
+        return
+    if state == "SEARCHED_NO_NEW":
+        print("RESEARCH_SEARCHED_NO_NEW", number, "STOP_REPEAT_SEARCH ADD_NEW_EVIDENCE_WITH_--why NO_TRANSFER")
+        return
+    if state in ("NO_SAFE_QUERY", "NO_LIBRARY", "NO_LOOKUP", "UNSTRUCTURED", "NEW_MATERIAL_ONLY"):
+        print("RESEARCH_NOT_SEARCHED", state, number, "CHECK_CAUSE_AND_ORIGINAL_ADD_NEW_EVIDENCE_WITH_--why NO_TRANSFER")
+        return
+    if state == "UNCLASSIFIED":
+        print("RESEARCH_RECHECK_RECEIPT", number, state, "REVIEW_BEFORE_CONTINUING NO_TRANSFER")
+        return
+    if state == "ROUND_LIMIT":
+        print("RESEARCH_ROUND_LIMIT", number, "STOP_NO_RESET_KEEP_RECOVERY NO_TRANSFER")
+        return
+    if state == "NOT_ROUND_OWNER":
+        print("RESEARCH_NOT_ROUND_OWNER", number, "CHECK_PRIOR_OWNER NO_TRANSFER")
+        return
+    if state in ("NO_ORIGINAL", "SUMMARY_DRIFT"):
+        print("RESEARCH_RECHECK_RECEIPT", number, state, "RESTORE_OR_VERIFY_ORIGINAL_NO_FABRICATION NO_TRANSFER")
+        return
+    if state == "TOOL_UNAVAILABLE":
+        print("RESEARCH_TOOL_UNAVAILABLE", number, state, "RECOVER_TOOL_THEN_RECHECK NO_TRANSFER")
+        return
+    if state == "NO_NEW_BASIS":
+        print("RESEARCH_NO_NEW_BASIS_LEGACY", number, "CHECK_PRIOR_AND_REASON NO_TRANSFER")
+        return
+    print("RESEARCH_SKIPPED", state, "CHECK_PRIOR_NO_TRANSFER")
+
+
 def research(folder, override, *, number=None, evidence=None):
     """Consult on owned, sealed questions by default. No implicit retries."""
     cfg = consult.info(folder)
@@ -798,7 +1009,11 @@ def research(folder, override, *, number=None, evidence=None):
         print("RESEARCH_OFF NOT_CONSULTED")
         return
     if cfg["state"] not in ("REQUESTED","REUSE"):
-        print("RESEARCH_SKIPPED",cfg["state"],"CHECK_PRIOR_NO_TRANSFER")
+        research_notice(cfg["state"], folder)
+        return
+    if not first_sealed(folder):
+        # No provider is contacted before the first draft is sealed and pinned.
+        print("RESEARCH_BLOCKED FIRST_DRAFT_NOT_SEALED", cfg["state"], "NO_TRANSFER")
         return
     failures = (ImportError, OSError, UnicodeError, ValueError, csv.Error, IndexError, KeyError, StopIteration)
     try:
@@ -948,7 +1163,7 @@ def advance(folder, join, override, *, records=None, workspace=None, out=None):
     design = (folder/"design.sha256").is_file()
     if design:
         import design_questions as dq
-    elif any((case/n).exists() for n in ("design.tsv","design-results.tsv")):
+    elif any((case/n).exists() for n in ("design.tsv","design-results.tsv","tolerance.tsv")):
         raise ValueError("DESIGN_WORKER_UNAVAILABLE")
     assumption_status = None
     lens = check_assumptions(folder)
@@ -982,7 +1197,7 @@ def advance(folder, join, override, *, records=None, workspace=None, out=None):
         if stage=="update" and (case/"options.tsv").exists():
             import review_cycle, review_packet
             review_cycle.table(case/"options.tsv",review_packet.OPTIONS)
-        if (stage=="first" and any((case/n).exists() for n in ("readings.tsv","usage.tsv","assessment.tsv","design-results.tsv","standards.tsv",*LATER_QUANTITY))) or any(
+        if (stage=="first" and any((case/n).exists() for n in ("readings.tsv","usage.tsv","assessment.tsv","design-results.tsv","standards.tsv","tolerance.tsv",*LATER_QUANTITY))) or any(
                 (case / n).exists() for group in DRAFTS[i+1:] for n in group):
             raise ValueError("EARLY_LATER_FILES")
         required = DRAFTS[i] if extra or i else ("first.tsv",)
@@ -1091,6 +1306,12 @@ def advance(folder, join, override, *, records=None, workspace=None, out=None):
         if assumption_status=="CORE_ONLY":
             print("ASSUMPTION_AUDIT BLOCKED CORE_ONLY NO_DECISION_REVIEW NO_TRANSFER")
     print("FORMAL_REVIEW_ONLY. Review physical coverage, evidence and decisions. Product HOLD.")
+    if (folder/"functional-links.tsv").exists():
+        import functional_links
+        missing = functional_links.recheck(folder)
+        if missing:
+            print("FUNCTIONAL_RECHECK", ",".join(missing), "HOLD NO_TRANSFER")
+            return 2
     if assumption_status in {"MISSING_VIEW","PENDING_DISPOSITION","MISSING_COMPONENT"}:
         print("ASSUMPTION_AUDIT BLOCKED",assumption_status,"DECISION_USE_ON_HOLD NO_TRANSFER")
         return 2
@@ -1107,8 +1328,19 @@ def _read_tsv(path):
 
 def _recorded_inputs(folder, recheck=True):
     """Replay immutable projections, including old releases, without running research."""
+    import drawing_gate
+    drawing_gate.recheck(folder)
+    if (folder / "configuration.pin").exists():
+        import config_graph
+        config_graph.recheck(folder)
     if not (folder/"start.sha256").is_file() or (folder/"start.sha256").read_text() != manifest(folder):
         raise ValueError("INPUT_DRIFT")
+    if (folder/"revision-links.tsv").exists():
+        import revision_links
+        revision_links.recheck(folder)
+    if (folder/"functional-links.tsv").exists():
+        import functional_links
+        functional_links.recheck(folder)
     cfg = consult.info(folder)
     if not all(re.fullmatch("[a-f0-9]{64}", cfg[name]) for name in ("key", "version")):
         raise ValueError("BAD_DECISION_IDENTITY")
@@ -1190,6 +1422,10 @@ def collect_outcome(folder, records=None, workspace=None, now=None, *, receipts=
                 states[key] = dict(state="BLOCKED", dispatch="NO", flags="UNVERIFIED_COMPLETION",
                                    resume_if=reason, node=code, event="-", owner=task["recipient"],
                                    action=ledger[key]["next"], basis=na.digest(repr(task)))
+    functional_gaps = []
+    if (folder/"functional-links.tsv").exists():
+        import functional_links
+        functional_gaps = functional_links.pending(folder,ledger,states)
     for node in unresolved:
         if node in ledger:
             # Never let a text collision erase an unadjudicated workflow observation.
@@ -1256,6 +1492,7 @@ def collect_outcome(folder, records=None, workspace=None, now=None, *, receipts=
         gaps=[]
         if cfg["mode"]!="off":
             gaps=review_packet.research_gaps(folder,cfg,ROOT)
+        gaps.extend(functional_gaps)
         packet=review_packet.decision_rows(folder,outcome["pending"],lens,source_gaps=gaps)
         outcome["review_packet"]=packet
         print("REVIEW_PACKET",packet[0]["route"],packet[0]["reason"],"NO_TRANSFER")
@@ -1489,9 +1726,40 @@ def archive_plan(records, workspace, archive, work):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
+    trial = sub.add_parser("simulation-check", help="Screen one frozen design or physical evidence branch, never release")
+    trial.add_argument("folder", type=Path)
+    trial.add_argument("--root", type=Path, required=True)
+    trial.add_argument("--revision", required=True)
+    trial.add_argument("--branch", required=True)
+    trial.add_argument("--purpose", choices=("design", "physical"), required=True)
+    dual = sub.add_parser("simulation-status", help="Read-only dual design/physical scope view; never release")
+    dual.add_argument("folder", type=Path)
+    dual.add_argument("--root", type=Path, required=True)
+    dual.add_argument("--revision", required=True)
+    dual.add_argument("--branch", required=True)
+    dgcheck = sub.add_parser("drawing-check", help="Check two reviews before process planning or CAM")
+    dgcheck.add_argument("folder", type=Path)
+    dgcheck.add_argument("--revision", required=True)
     if Path(__file__).with_name("execution_evidence.py").is_file():
         import execution_evidence
         execution_evidence.arguments(sub)
+    function = sub.add_parser("functional-check", help="Verify sequence and functional review evidence for a change")
+    function.add_argument("folder", type=Path)
+    function.add_argument("--revision", required=True)
+    function.add_argument("--root", type=Path, help="Controlled CAD root for detached revision tables")
+    cg = sub.add_parser("config-check", help="Check pinned configuration data and trace invalidated consumers.")
+    cg.add_argument("folder", type=Path)
+    cg.add_argument("--revision", required=True)
+    cg.add_argument("--root", type=Path)
+    cg.add_argument("--previous", type=Path, help="Earlier configuration-graph.json")
+    cg.add_argument("--changed", action="append", default=[], help="Additional source ID for impact analysis")
+    cg.add_argument("--out", type=Path, help="Write diagnostics to a new directory, including on HOLD")
+    links = sub.add_parser("revision-check", help="Verify resolved references before a model, drawing or derived result is reused.")
+    links.add_argument("folder", type=Path)
+    links.add_argument("--configuration", type=Path, help="Detached graph bound to this revision register")
+    links.add_argument("--configuration-root", type=Path, help="Evidence root for a detached graph")
+    links.add_argument("--revision", required=True)
+    links.add_argument("--root", type=Path, help="Controlled source root for a detached historical audit")
     fits = sub.add_parser("fit-check", help="Check finished-size limits against independent linear requirements.")
     fits.add_argument("features", type=Path)
     fits.add_argument("--plan", type=Path, required=True)
@@ -1499,6 +1767,13 @@ def main():
     goals = sub.add_parser("delivery-goals", help="Check research targets, not actual delivery or approval.")
     goals.add_argument("file", type=Path)
     goals.add_argument("--baseline", type=Path, help="Retained previous goals. Changes require targeted review.")
+    plan = sub.add_parser("delivery-plan", help="Derive an ordered work list from an independent template inventory. No execution.")
+    for name in ("goals", "items", "sources", "fields", "work", "out"):
+        plan.add_argument(name, type=Path)
+    bundle = sub.add_parser("delivery-bundle", help="Check actual files against retained requirements. No release.")
+    bundle.add_argument("goals", type=Path)
+    bundle.add_argument("requirements", type=Path)
+    bundle.add_argument("folder", type=Path)
     scope = sub.add_parser("delivery-scope", help="Check a review pack against the original BOM, process and model bindings. No production release.")
     scope.add_argument("folder", type=Path)
     scope.add_argument("--plan", required=True, type=Path)
@@ -1565,6 +1840,9 @@ def main():
         if label == "start":
             cmd.add_argument("request", type=Path)
             cmd.add_argument("--goals", type=Path, help="Freeze an existing delivery plan at intake")
+            cmd.add_argument("--configuration-root", type=Path, help="Explicit evidence root for a detached graph")
+            cmd.add_argument("--drawing-review", type=Path)
+            cmd.add_argument("--drawing-revision")
             cmd.add_argument("inputs", nargs="*", type=Path)
             decision = cmd.add_mutually_exclusive_group()
             decision.add_argument("--decision", help="Stable product and decision ID across revisions")
@@ -1588,16 +1866,63 @@ def main():
                 cmd.add_argument("--author", required=True)
     a = p.parse_args()
     try:
+        if a.command == "simulation-check":
+            import simulation_scope
+            _recorded_inputs(a.folder, False)
+            if (a.folder / "implementation.sha256").read_text() != implementation(CORE):
+                raise ValueError("IMPLEMENTATION_DRIFT")
+            return simulation_scope.evaluate(a.folder, a.root, a.branch, a.revision, a.purpose)
+        if a.command == "simulation-status":
+            import simulation_scope
+            _recorded_inputs(a.folder, False)
+            if (a.folder / "implementation.sha256").read_text() != implementation(CORE):
+                raise ValueError("IMPLEMENTATION_DRIFT")
+            return simulation_scope.dual(a.folder, a.root, a.branch, a.revision)
+        if a.command == "drawing-check":
+            import drawing_gate
+            print("DRAWING_REVIEW", drawing_gate.inspect(a.folder, a.revision), "NO_TRANSFER")
+            return 0
         if a.command in ("lessons", "archive-index", "consult-status", "revision-plan") and a.out:
             import next_action
             a.out = next_action.workdir(a.out, getattr(a,"folder",None), getattr(a,"records",None),
                                         getattr(a,"archive",None))
+        if a.command == "delivery-plan":
+            import delivery_plan
+            return delivery_plan.compile_plan(ROOT, a.goals, a.items, a.sources, a.fields, a.work, a.out)
+        if a.command == "delivery-bundle":
+            # Never load Python from the candidate bundle.
+            checker = Path.home()/".codex/skills/engineering-delivery/scripts/check-bundle.py"
+            if not checker.is_file() or checker.resolve().is_relative_to(a.folder.resolve()):
+                print("BLOCKED MISSING_TRUSTED_DELIVERY_SKILL", file=sys.stderr)
+                return 1
+            return subprocess.run([sys.executable, "-IB", checker, a.goals,
+                                   a.requirements, a.folder], timeout=120).returncode
         if a.command == "delivery-goals":
             import delivery_goals as dg
             rows = dg.load(a.file, ROOT)
             old = dg.load(a.baseline, ROOT) if a.baseline else None
             dg.inspect(rows, old)
             return 2 if old is not None and old != rows else 0
+        if a.command == "functional-check":
+            import functional_links
+            return functional_links.check(a.folder,a.revision,root=a.root)
+        if a.command == "config-check":
+            import config_graph
+            config_graph.audit(a.folder, a.revision, root=a.root, previous=a.previous,
+                               changed=a.changed, out=a.out)
+            return 0
+        if a.command == "revision-check":
+            import config_graph
+            config_graph.check_revision(a.folder, a.revision, configuration=a.configuration,
+                                        evidence_root=a.configuration_root, root=a.root)
+            import revision_links
+            rev, edges, n, _ = revision_links.audit(a.folder, a.revision, root=a.root)
+            print("REFERENCE_CHECK", rev, edges, n, "HOLD NO_TRANSFER")
+            if any((a.folder/name).exists() for name in ("functional-plan.tsv","functional-drawings.tsv","functional-reviews.tsv")):
+                import functional_links
+                return functional_links.check(a.folder,rev,root=a.root)
+            print("REFERENCES_ONLY FUNCTIONAL_SCOPE_UNVERIFIED NO_TRANSFER")
+            return 0
         if a.command == "fit-check":
             import delivery_scope
             return delivery_scope.check_fits(a.plan, a.features, a.revision)
@@ -1619,7 +1944,8 @@ def main():
                 raise ValueError("ENGINEERING_REVIEW_UNAVAILABLE") from exc
             return engineering_review.inspect(a.folder, a.stage)
         if a.command == "start":
-            return intake(a.folder, a.request, a.inputs, a.consult, a.decision, a.why, a.continue_from, a.goals)
+            return intake(a.folder, a.request, a.inputs, a.consult, a.decision, a.why, a.continue_from, a.goals,
+                          a.drawing_review, a.drawing_revision, a.configuration_root)
         if a.command == "next":
             work = a.out or Path(str(a.folder) + "-next")
             outcome = preview_next(a.folder, a.records, a.workspace, work)

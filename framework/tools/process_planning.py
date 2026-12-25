@@ -6,6 +6,7 @@ from hashlib import sha256
 import re
 
 from research_trace import require
+from drawing_gate import CAM
 
 TIERS = ("open", "maker", "commercial")
 # Reuse two measured rows in a native output table. One mapping per claimed capability.
@@ -22,7 +23,7 @@ def intent(text):
                     r"(?:并且|并|且|同时|然后|另请|再|、)(?=(?:请|需)?(?:核查|审查|评估|选型|制定|安排|复核|规划|检查|校核|验证|选刀|比较))",
                     text,flags=re.I)
     ban=(r"(?:禁止|不准|不得|无需|不允许|不要|不做|不启动|仅限查证|不涉及|不进行|未授权|"
-         r"不开展|不执行|不安排|暂缓|不再|do not|must not|no production|no machining)")
+         r"不开始|暂不|不直接|暂停|不生成|不输出|不开展|不执行|不安排|暂缓|不再|do not|must not|no production|no machining)")
     editing=r"翻译|译成|译为|排序|排版|错别字|标点|行距|改名|重命名|拼写|translate|formatting|typo"
     return "，".join(re.split(ban,c,maxsplit=1,flags=re.I)[0] for c in chunks
                     if not re.search(editing,c,re.I))
@@ -30,7 +31,7 @@ def intent(text):
 
 def machining(text,paths=()):
     return bool(re.search(CUTTING,intent(text),re.I) or
-                {Path(p).suffix.lower() for p in paths} & {".tap",".nc",".gcode"})
+                {Path(p).suffix.lower() for p in paths} & CAM)
 
 
 def selection_intent(text):

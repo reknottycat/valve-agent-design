@@ -1,5 +1,7 @@
 # valve-agent-design
 
+**仓库结构：通用研发底座 → [foundation/README.md](foundation/README.md)；阀门专用框架与 R05Q 案例 → [cases/README.md](cases/README.md)。**
+
 主线是**自动研发项目**。工程人员给出产品要求和约束，系统检索知识、提出方案、追查跨零件影响，再依据独立证据修正或淘汰方案。
 
 第一项实际任务是 **DN200 止回截止阀的密封研究**。本仓库用这台阀验证流程，保留从图纸、设计计算到仿真与试验的依据。

@@ -1,9 +1,9 @@
 name: Valve flow evidence gates
 on:
   push:
-    paths: ['.agents/skills/engineering-association-research/**', 'research/wf-001/entry/**', 'framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/foundation/**', 'framework/standards/**', 'framework/formal/**', 'framework/evidence/formalgen-lift/**', 'research/reusable-framework-20261022/sources/**', 'framework/evidence/data-revalidation/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml']
+    paths: ['.agents/skills/engineering-association-research/**', 'research/wf-001/entry/**', 'framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/foundation/**', 'framework/standards/**', 'framework/formal/**', 'framework/evidence/formalgen-lift/**', 'research/reusable-framework-20261022/sources/**', 'framework/evidence/data-revalidation/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml', 'cases/**', 'foundation/**', '.agents/teams/**', 'framework/docs/rd-foundation/**']
   pull_request:
-    paths: ['.agents/skills/engineering-association-research/**', 'research/wf-001/entry/**', 'framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/foundation/**', 'framework/standards/**', 'framework/formal/**', 'framework/evidence/formalgen-lift/**', 'research/reusable-framework-20261022/sources/**', 'framework/evidence/data-revalidation/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml']
+    paths: ['.agents/skills/engineering-association-research/**', 'research/wf-001/entry/**', 'framework/cad/p08-pose/**', 'framework/tools/**', 'framework/tests/**', 'framework/foundation/**', 'framework/standards/**', 'framework/formal/**', 'framework/evidence/formalgen-lift/**', 'research/reusable-framework-20261022/sources/**', 'framework/evidence/data-revalidation/**', 'framework/evidence/physical-input-recovery/**', 'framework/evidence/official-ball-valve/**', 'verification/valve-3d-cfd-57mm/**', '.github/workflows/valve-flow-gates.yml', 'cases/**', 'foundation/**', '.agents/teams/**', 'framework/docs/rd-foundation/**']
 permissions:
   contents: read
 jobs:
@@ -16,6 +16,10 @@ jobs:
             framework
             framework/foundation
             .agents/skills/engineering-association-research
+            .agents/teams
+            cases
+            foundation
+            framework/docs/rd-foundation
             research/wf-001/entry
             verification/valve-3d-cfd-57mm
             research/reusable-framework-20261022/sources
@@ -28,6 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B framework/tools/lift_decision.py | diff -u framework/evidence/formalgen-lift/2026-12-14/research-decision.md -
+      - name: Verify the public R05Q case release package
+        run: python3 -I -B cases/r05q-20261225/复核/verify.py
       - name: Check standards adapter rejection paths without private source data
         run: python3 -B -m unittest discover -s framework/standards/tests -v
   lean-lift:
