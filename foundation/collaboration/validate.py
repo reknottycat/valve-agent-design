@@ -384,14 +384,21 @@ def load_q_map(path: Path) -> tuple[set[str], set[tuple[str, str]], set[tuple[st
     return work_packages, parents, subitems
 
 
-def load_handoff_registry(path: Path) -> tuple[set[str], set[tuple[str, str, str, str]]]:
+def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple[set[str], set[tuple[str, str, str, str]]]:
     """Load handoff registry (IDs and active dispatch keys).
+
+    Args:
+        path: Path to registry file or directory
+        require_success: If True, raise SchemaLoadError on any error; otherwise skip unreadable files
 
     Returns:
         tuple of (handoff_ids_set, active_dispatch_keys_set)
         where active_dispatch_keys are (from_role, to_role, work_package, parent_item)
         excluding CLOSED and CANCELLED entries.
     """
+    if require_success and not path.exists():
+        raise SchemaLoadError(f"registry path does not exist: {path}")
+
     all_ids: set[str] = set()
     active_keys: set[tuple[str, str, str, str]] = set()
     paths_to_process: list[Path] = []
@@ -411,7 +418,12 @@ def load_handoff_registry(path: Path) -> tuple[set[str], set[tuple[str, str, str
                 # JSONL: one JSON object per line
                 for line in content.splitlines():
                     if line.strip():
-                        item = json.loads(line)
+                        try:
+                            item = json.loads(line)
+                        except json.JSONDecodeError as e:
+                            if require_success:
+                                raise SchemaLoadError(f"invalid JSON in {reg_path}: {e}")
+                            continue
                         if isinstance(item, dict):
                             if "handoff_id" in item:
                                 all_ids.add(item["handoff_id"])
@@ -433,7 +445,12 @@ def load_handoff_registry(path: Path) -> tuple[set[str], set[tuple[str, str, str
                                 active_keys.add(key)
             else:
                 # JSON: either single object or array of objects
-                obj = json.loads(content)
+                try:
+                    obj = json.loads(content)
+                except json.JSONDecodeError as e:
+                    if require_success:
+                        raise SchemaLoadError(f"invalid JSON in {reg_path}: {e}")
+                    continue
                 if isinstance(obj, dict):
                     if "handoff_id" in obj:
                         all_ids.add(obj["handoff_id"])
@@ -472,8 +489,9 @@ def load_handoff_registry(path: Path) -> tuple[set[str], set[tuple[str, str, str
                                     item["parent_item"],
                                 )
                                 active_keys.add(key)
-        except (OSError, json.JSONDecodeError):
-            # Skip unreadable files
+        except OSError as e:
+            if require_success:
+                raise SchemaLoadError(f"cannot read {reg_path}: {e}")
             continue
 
     return all_ids, active_keys
@@ -1080,7 +1098,7 @@ def validate_file(
         assert isinstance(data, dict)
         if normalized_kind == "handoff":
             q_map = load_q_map(q_map_path) if q_map_path else None
-            registry = load_handoff_registry(registry_path) if registry_path else None
+            registry = load_handoff_registry(registry_path, require_success=bool(registry_path)) if registry_path else None
             validate_handoff(data, issues, q_map, registry)
         elif normalized_kind == "receipt":
             validate_receipt(data, issues)
