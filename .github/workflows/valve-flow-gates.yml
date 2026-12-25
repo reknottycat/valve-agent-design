@@ -23,6 +23,22 @@ jobs:
             research/wf-001/entry
             verification/valve-3d-cfd-57mm
             research/reusable-framework-20261022/sources
+      - name: Verify the committed P1 package before its self-check
+        shell: bash
+        run: |
+          set -euo pipefail
+          package=$(mktemp -d)
+          git archive HEAD:foundation/collaboration | tar -x -C "$package"
+          cd "$package"
+          sha256sum -c SHA256SUMS
+          # Only the disposable export is changed for the missing-log test.
+          mv validation-output.log validation-output.log.held
+          if sha256sum -c SHA256SUMS >/dev/null 2>&1; then
+            echo 'P1 checksums accepted a missing validation-output.log' >&2
+            exit 1
+          fi
+          mv validation-output.log.held validation-output.log
+          python3 -I -B selfcheck.py
       - name: Replay framework regression tests, including archived CFD failures
         run: python3 -B -m unittest discover -s framework/tests -v
       - name: Run reusable RD foundation tests
