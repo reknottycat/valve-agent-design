@@ -409,6 +409,39 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
         for ext in ("*.json", "*.jsonl"):
             paths_to_process.extend(path.glob(ext))
 
+    def validate_registry_item(item: Any, source_path: Path) -> None:
+        """Validate a single registry item has correct types."""
+        if not isinstance(item, dict):
+            if require_success:
+                raise SchemaLoadError(f"invalid registry item in {source_path}: expected object, got {type(item).__name__}")
+            return
+
+        # Validate handoff_id is a string if present
+        if "handoff_id" in item:
+            hid = item["handoff_id"]
+            if not isinstance(hid, str):
+                if require_success:
+                    raise SchemaLoadError(f"invalid handoff_id in {source_path}: expected string, got {type(hid).__name__}")
+                return
+            all_ids.add(hid)
+
+        # Collect active dispatch keys
+        status = item.get("status", "")
+        if (
+            isinstance(item.get("from_role"), str)
+            and isinstance(item.get("to_role"), str)
+            and isinstance(item.get("work_package"), str)
+            and isinstance(item.get("parent_item"), str)
+            and status not in {"CLOSED", "CANCELLED"}
+        ):
+            key = (
+                item["from_role"],
+                item["to_role"],
+                item["work_package"],
+                item["parent_item"],
+            )
+            active_keys.add(key)
+
     for reg_path in paths_to_process:
         try:
             content = reg_path.read_text(encoding="utf-8").strip()
@@ -424,25 +457,14 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
                             if require_success:
                                 raise SchemaLoadError(f"invalid JSON in {reg_path}: {e}")
                             continue
-                        if isinstance(item, dict):
-                            if "handoff_id" in item:
-                                all_ids.add(item["handoff_id"])
-                            # Collect active dispatch keys
-                            status = item.get("status", "")
-                            if (
-                                isinstance(item.get("from_role"), str)
-                                and isinstance(item.get("to_role"), str)
-                                and isinstance(item.get("work_package"), str)
-                                and isinstance(item.get("parent_item"), str)
-                                and status not in {"CLOSED", "CANCELLED"}
-                            ):
-                                key = (
-                                    item["from_role"],
-                                    item["to_role"],
-                                    item["work_package"],
-                                    item["parent_item"],
-                                )
-                                active_keys.add(key)
+                        # Handle array shell in JSONL
+                        if isinstance(item, list):
+                            if len(item) == 1 and isinstance(item[0], dict):
+                                validate_registry_item(item[0], reg_path)
+                            elif require_success:
+                                raise SchemaLoadError(f"invalid JSONL array in {reg_path}: expected object or single-element array")
+                        else:
+                            validate_registry_item(item, reg_path)
             else:
                 # JSON: either single object or array of objects
                 try:
@@ -451,44 +473,22 @@ def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple
                     if require_success:
                         raise SchemaLoadError(f"invalid JSON in {reg_path}: {e}")
                     continue
+
+                # Validate root type
+                if obj is None:
+                    if require_success:
+                        raise SchemaLoadError(f"invalid JSON root in {reg_path}: null is not allowed")
+                    continue
+                elif not isinstance(obj, (dict, list)):
+                    if require_success:
+                        raise SchemaLoadError(f"invalid JSON root in {reg_path}: expected object or array, got {type(obj).__name__}")
+                    continue
+
                 if isinstance(obj, dict):
-                    if "handoff_id" in obj:
-                        all_ids.add(obj["handoff_id"])
-                    status = obj.get("status", "")
-                    if (
-                        isinstance(obj.get("from_role"), str)
-                        and isinstance(obj.get("to_role"), str)
-                        and isinstance(obj.get("work_package"), str)
-                        and isinstance(obj.get("parent_item"), str)
-                        and status not in {"CLOSED", "CANCELLED"}
-                    ):
-                        key = (
-                            obj["from_role"],
-                            obj["to_role"],
-                            obj["work_package"],
-                            obj["parent_item"],
-                        )
-                        active_keys.add(key)
+                    validate_registry_item(obj, reg_path)
                 elif isinstance(obj, list):
                     for item in obj:
-                        if isinstance(item, dict):
-                            if "handoff_id" in item:
-                                all_ids.add(item["handoff_id"])
-                            status = item.get("status", "")
-                            if (
-                                isinstance(item.get("from_role"), str)
-                                and isinstance(item.get("to_role"), str)
-                                and isinstance(item.get("work_package"), str)
-                                and isinstance(item.get("parent_item"), str)
-                                and status not in {"CLOSED", "CANCELLED"}
-                            ):
-                                key = (
-                                    item["from_role"],
-                                    item["to_role"],
-                                    item["work_package"],
-                                    item["parent_item"],
-                                )
-                                active_keys.add(key)
+                        validate_registry_item(item, reg_path)
         except OSError as e:
             if require_success:
                 raise SchemaLoadError(f"cannot read {reg_path}: {e}")

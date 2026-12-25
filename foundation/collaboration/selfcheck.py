@@ -353,6 +353,50 @@ def main() -> int:
         failures=failures,
     )
 
+    # Registry validation errors - null root
+    check_case(
+        label="registry-null-root",
+        args=["--kind", "handoff", "--registry", "examples/registry-null.json", "examples/valid/handoff.valid.json"],
+        expected_exit=2,
+        expected_status="ERROR",
+        expected_codes=set(),
+        lines=lines,
+        failures=failures,
+    )
+
+    # Registry validation errors - array handoff_id
+    check_case(
+        label="registry-array-id",
+        args=["--kind", "handoff", "--registry", "examples/registry-array-id.json", "examples/valid/handoff.valid.json"],
+        expected_exit=2,
+        expected_status="ERROR",
+        expected_codes=set(),
+        lines=lines,
+        failures=failures,
+    )
+
+    # Registry validation errors - JSONL array shell
+    check_case(
+        label="registry-jsonl-array",
+        args=["--kind", "handoff", "--registry", "examples/registry-jsonl-array.jsonl", "examples/valid/handoff.valid.json"],
+        expected_exit=1,
+        expected_status="INVALID",
+        expected_codes={"DUPLICATE_HANDOFF_ID"},
+        lines=lines,
+        failures=failures,
+    )
+
+    # Auto-detect review_decision
+    check_case(
+        label="auto-detect-review-decision",
+        args=["--kind", "auto", "examples/valid/review-decision.valid.merge.json"],
+        expected_exit=0,
+        expected_status="OK",
+        expected_codes=set(),
+        lines=lines,
+        failures=failures,
+    )
+
     check_team_structures(lines, failures)
     for path in sorted(TEAMS_DIR.glob("*.team.json")):
         code, payload = run_validator(["--kind", "team", str(path.relative_to(ROOT))])

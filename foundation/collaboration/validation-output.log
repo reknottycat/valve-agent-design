@@ -32,8 +32,12 @@ PASS team-duplicate-role exit=1 expect=1 status=INVALID kind=team file=examples/
 PASS handoff-duplicate-id exit=1 expect=1 status=INVALID kind=handoff file=examples/valid/handoff.valid.json codes=DUPLICATE_DISPATCH,DUPLICATE_HANDOFF_ID
 PASS registry-nonexistent exit=2 expect=2 status=ERROR kind=unknown file=examples/valid/handoff.valid.json codes=VALIDATOR_ERROR
 PASS registry-invalid-json exit=2 expect=2 status=ERROR kind=unknown file=examples/valid/handoff.valid.json codes=VALIDATOR_ERROR
+PASS registry-null-root exit=2 expect=2 status=ERROR kind=unknown file=examples/valid/handoff.valid.json codes=VALIDATOR_ERROR
+PASS registry-array-id exit=2 expect=2 status=ERROR kind=unknown file=examples/valid/handoff.valid.json codes=VALIDATOR_ERROR
+PASS registry-jsonl-array exit=1 expect=1 status=INVALID kind=handoff file=examples/valid/handoff.valid.json codes=DUPLICATE_HANDOFF_ID
+PASS auto-detect-review-decision exit=0 expect=0 status=OK kind=pr_gate file=examples/valid/review-decision.valid.merge.json
 PASS team-structure file=teams/general-rd-foundation.team.json mode=team roles=4 candidates=3
 PASS team-structure file=teams/valve-case-execution.team.json mode=team roles=4 candidates=3
 PASS team-validator exit=0 expect=0 status=OK file=teams/general-rd-foundation.team.json
 PASS team-validator exit=0 expect=0 status=OK file=teams/valve-case-execution.team.json
-SUMMARY checks=38 failures=0
+SUMMARY checks=42 failures=0
