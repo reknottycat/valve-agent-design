@@ -4,8 +4,12 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -13,13 +17,17 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent
 VALIDATOR = ROOT / "validate.py"
 TEAMS_DIR = ROOT / "teams"
+EXAMPLES_DIR = ROOT / "examples"
 
 
-def run_validator(args: list[str]) -> tuple[int, dict[str, Any]]:
+def run_validator_capture(args: list[str]) -> dict[str, Any]:
+    """Run the validator and keep both streams for the regression record."""
     command = [sys.executable, "-B", "validate.py", *args, "--json"]
     completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
+    stdout = completed.stdout
+    stderr = completed.stderr
     try:
-        payload = json.loads(completed.stdout)
+        payload = json.loads(stdout)
     except json.JSONDecodeError:
         # If JSON parsing fails, return stderr as message
         payload = {
@@ -27,9 +35,26 @@ def run_validator(args: list[str]) -> tuple[int, dict[str, Any]]:
             "kind": "unknown",
             "file": args[-1] if args else "",
             "error_count": 1,
-            "errors": [{"path": "$", "code": "VALIDATOR_ERROR", "message": completed.stderr.strip()}],
+            "errors": [{"path": "$", "code": "VALIDATOR_ERROR", "message": stderr.strip()}],
         }
-    return completed.returncode, payload
+    return {
+        "exit": completed.returncode,
+        "payload": payload,
+        "stdout": stdout,
+        "stderr": stderr,
+        "command": ["python3", "-B", "validate.py", *args, "--json"],
+    }
+
+
+def run_validator(args: list[str]) -> tuple[int, dict[str, Any]]:
+    result = run_validator_capture(args)
+    return result["exit"], result["payload"]
+
+
+def sanitize(text: str, replacements: list[tuple[str, str]]) -> str:
+    for original, replacement in replacements:
+        text = text.replace(original, replacement)
+    return text
 
 
 def error_codes(payload: dict[str, Any]) -> set[str]:
@@ -46,10 +71,15 @@ def check_case(
     lines: list[str],
     failures: list[str],
 ) -> None:
-    code, payload = run_validator(args)
+    result = run_validator_capture(args)
+    code = result["exit"]
+    payload = result["payload"]
     actual_codes = error_codes(payload)
     missing_codes = sorted((expected_codes or set()) - actual_codes)
     ok = code == expected_exit and payload.get("status") == expected_status and not missing_codes
+    traceback_seen = "Traceback" in result["stdout"] or "Traceback" in result["stderr"]
+    if traceback_seen:
+        ok = False
     file_label = payload.get("file", args[-1] if args else "")
     kind_label = payload.get("kind", "unknown")
     if ok:
@@ -62,10 +92,152 @@ def check_case(
         message = (
             f"FAIL {label} exit={code} expect={expected_exit} status={payload.get('status')} "
             f"expect_status={expected_status} kind={kind_label} file={file_label} "
-            f"missing_codes={missing_codes} actual_codes={sorted(actual_codes)}"
+            f"missing_codes={missing_codes} actual_codes={sorted(actual_codes)} "
+            f"traceback={'yes' if traceback_seen else 'no'}"
         )
         lines.append(message)
         failures.append(message)
+
+
+def check_registry_case(
+    *,
+    label: str,
+    args: list[str],
+    expected_exit: int,
+    expected_status: str,
+    expected_codes: set[str] | None = None,
+    require_error_stream: bool = False,
+    lines: list[str],
+    failures: list[str],
+    replacements: list[tuple[str, str]] | None = None,
+) -> None:
+    """Check one registry case and record command, exit code and both streams."""
+    replacements = replacements or []
+    result = run_validator_capture(args)
+    stdout = sanitize(result["stdout"], replacements)
+    stderr = sanitize(result["stderr"], replacements)
+    command = sanitize(" ".join(result["command"]), replacements)
+    payload = result["payload"]
+    actual_codes = error_codes(payload)
+    missing_codes = sorted((expected_codes or set()) - actual_codes)
+    traceback_seen = "Traceback" in stdout or "Traceback" in stderr
+    problems: list[str] = []
+    if result["exit"] != expected_exit:
+        problems.append(f"exit={result['exit']} expect={expected_exit}")
+    if payload.get("status") != expected_status:
+        problems.append(f"status={payload.get('status')} expect={expected_status}")
+    if missing_codes:
+        problems.append(f"missing_codes={missing_codes}")
+    if traceback_seen:
+        problems.append("traceback_present")
+    if require_error_stream:
+        if not stderr.startswith("ERROR "):
+            problems.append(f"stderr_not_error_prefix={stderr!r}")
+        if stdout != "":
+            problems.append(f"stdout_not_empty={stdout!r}")
+    record = (
+        f"cmd={command} stdout={json.dumps(stdout, ensure_ascii=False)} "
+        f"stderr={json.dumps(stderr, ensure_ascii=False)}"
+    )
+    if not problems:
+        lines.append(
+            f"PASS {label} exit={result['exit']} expect={expected_exit} status={expected_status} "
+            f"traceback=none {record}"
+        )
+        return
+    message = (
+        f"FAIL {label} exit={result['exit']} expect={expected_exit} status={payload.get('status')} "
+        f"expect_status={expected_status} actual_codes={sorted(actual_codes)} "
+        f"problems={';'.join(problems)} {record}"
+    )
+    lines.append(message)
+    failures.append(message)
+
+
+def check_registry_directory_permissions(lines: list[str], failures: list[str]) -> None:
+    """Compare one registry directory while unreadable, readable and restored."""
+    contract = "examples/valid/handoff.valid.json"
+    with tempfile.TemporaryDirectory(prefix="collab-registry-") as tmp:
+        tmp_root = Path(tmp)
+        registry_dir = tmp_root / "registry-dir"
+        shutil.copytree(EXAMPLES_DIR / "registry-dir", registry_dir)
+        original_mode = stat.S_IMODE(registry_dir.stat().st_mode)
+        replacements = [(str(tmp_root), "<TMP>")]
+
+        os.chmod(registry_dir, 0o000)
+        try:
+            os.listdir(registry_dir)
+        except OSError:
+            pass
+        else:
+            message = (
+                "FAIL registry-dir-unreadable exit=na expect=2 status=ERROR "
+                "problems=environment_can_still_read_a_0000_directory "
+                "cmd=python3 -B validate.py --kind handoff --registry <TMP>/registry-dir "
+                f"{contract} stdout=\"\" stderr=\"\""
+            )
+            lines.append(message)
+            failures.append(message)
+            os.chmod(registry_dir, original_mode)
+            return
+
+        check_registry_case(
+            label="registry-dir-unreadable",
+            args=["--kind", "handoff", "--registry", str(registry_dir), contract],
+            expected_exit=2,
+            expected_status="ERROR",
+            require_error_stream=True,
+            lines=lines,
+            failures=failures,
+            replacements=replacements,
+        )
+
+        os.chmod(registry_dir, 0o700)
+        check_registry_case(
+            label="registry-dir-readable",
+            args=["--kind", "handoff", "--registry", str(registry_dir), contract],
+            expected_exit=1,
+            expected_status="INVALID",
+            expected_codes={"DUPLICATE_HANDOFF_ID", "DUPLICATE_DISPATCH"},
+            lines=lines,
+            failures=failures,
+            replacements=replacements,
+        )
+
+        os.chmod(registry_dir, original_mode)
+        check_registry_case(
+            label="registry-dir-restored",
+            args=["--kind", "handoff", "--registry", str(registry_dir), contract],
+            expected_exit=1,
+            expected_status="INVALID",
+            expected_codes={"DUPLICATE_HANDOFF_ID", "DUPLICATE_DISPATCH"},
+            lines=lines,
+            failures=failures,
+            replacements=replacements,
+        )
+
+
+def check_registry_empty_directory(lines: list[str], failures: list[str]) -> None:
+    """An empty registry directory stays a valid, duplicate-free registry."""
+    with tempfile.TemporaryDirectory(prefix="collab-registry-empty-") as tmp:
+        empty_dir = Path(tmp) / "empty"
+        empty_dir.mkdir()
+        check_registry_case(
+            label="registry-dir-empty",
+            args=[
+                "--kind",
+                "handoff",
+                "--registry",
+                str(empty_dir),
+                "examples/valid/handoff.valid.json",
+            ],
+            expected_exit=0,
+            expected_status="OK",
+            expected_codes=set(),
+            lines=lines,
+            failures=failures,
+            replacements=[(str(Path(tmp)), "<TMP>")],
+        )
 
 
 def check_schema_files(lines: list[str], failures: list[str]) -> None:
@@ -385,6 +557,59 @@ def main() -> int:
         lines=lines,
         failures=failures,
     )
+
+    # Registry load failures: unreadable directory, wrong field type, undecodable file.
+    # Each one must exit 2 with an ERROR diagnostic and no traceback.
+    check_registry_case(
+        label="registry-status-array",
+        args=[
+            "--kind",
+            "handoff",
+            "--registry",
+            "examples/registry-status-array.json",
+            "examples/valid/handoff.valid.json",
+        ],
+        expected_exit=2,
+        expected_status="ERROR",
+        require_error_stream=True,
+        lines=lines,
+        failures=failures,
+    )
+
+    check_registry_case(
+        label="registry-status-object",
+        args=[
+            "--kind",
+            "handoff",
+            "--registry",
+            "examples/registry-status-object.json",
+            "examples/valid/handoff.valid.json",
+        ],
+        expected_exit=2,
+        expected_status="ERROR",
+        require_error_stream=True,
+        lines=lines,
+        failures=failures,
+    )
+
+    check_registry_case(
+        label="registry-non-utf8",
+        args=[
+            "--kind",
+            "handoff",
+            "--registry",
+            "examples/registry-non-utf8.json",
+            "examples/valid/handoff.valid.json",
+        ],
+        expected_exit=2,
+        expected_status="ERROR",
+        require_error_stream=True,
+        lines=lines,
+        failures=failures,
+    )
+
+    check_registry_directory_permissions(lines, failures)
+    check_registry_empty_directory(lines, failures)
 
     # Auto-detect review_decision
     check_case(
