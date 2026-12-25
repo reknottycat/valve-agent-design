@@ -161,60 +161,33 @@ def check_registry_directory_permissions(lines: list[str], failures: list[str]) 
         tmp_root = Path(tmp)
         registry_dir = tmp_root / "registry-dir"
         shutil.copytree(EXAMPLES_DIR / "registry-dir", registry_dir)
+        (registry_dir / "nested.json").mkdir()
+        (registry_dir / "nested.json" / "invalid.json").write_text("invalid", encoding="utf-8")
         original_mode = stat.S_IMODE(registry_dir.stat().st_mode)
         replacements = [(str(tmp_root), "<TMP>")]
 
-        os.chmod(registry_dir, 0o000)
         try:
-            os.listdir(registry_dir)
-        except OSError:
-            pass
-        else:
-            message = (
-                "FAIL registry-dir-unreadable exit=na expect=2 status=ERROR "
-                "problems=environment_can_still_read_a_0000_directory "
-                "cmd=python3 -B validate.py --kind handoff --registry <TMP>/registry-dir "
-                f"{contract} stdout=\"\" stderr=\"\""
-            )
-            lines.append(message)
-            failures.append(message)
+            for label, mode, expected_exit in (
+                ("registry-dir-unreadable", 0o000, 2),
+                ("registry-dir-readable", 0o700, 1),
+                ("registry-dir-restored", original_mode, 1),
+            ):
+                os.chmod(registry_dir, mode)
+                check_registry_case(
+                    label=label,
+                    args=["--kind", "handoff", "--registry", str(registry_dir), contract],
+                    expected_exit=expected_exit,
+                    expected_status="ERROR" if expected_exit == 2 else "INVALID",
+                    expected_codes=set() if expected_exit == 2 else {
+                        "DUPLICATE_HANDOFF_ID", "DUPLICATE_DISPATCH",
+                    },
+                    require_error_stream=expected_exit == 2,
+                    lines=lines,
+                    failures=failures,
+                    replacements=replacements,
+                )
+        finally:
             os.chmod(registry_dir, original_mode)
-            return
-
-        check_registry_case(
-            label="registry-dir-unreadable",
-            args=["--kind", "handoff", "--registry", str(registry_dir), contract],
-            expected_exit=2,
-            expected_status="ERROR",
-            require_error_stream=True,
-            lines=lines,
-            failures=failures,
-            replacements=replacements,
-        )
-
-        os.chmod(registry_dir, 0o700)
-        check_registry_case(
-            label="registry-dir-readable",
-            args=["--kind", "handoff", "--registry", str(registry_dir), contract],
-            expected_exit=1,
-            expected_status="INVALID",
-            expected_codes={"DUPLICATE_HANDOFF_ID", "DUPLICATE_DISPATCH"},
-            lines=lines,
-            failures=failures,
-            replacements=replacements,
-        )
-
-        os.chmod(registry_dir, original_mode)
-        check_registry_case(
-            label="registry-dir-restored",
-            args=["--kind", "handoff", "--registry", str(registry_dir), contract],
-            expected_exit=1,
-            expected_status="INVALID",
-            expected_codes={"DUPLICATE_HANDOFF_ID", "DUPLICATE_DISPATCH"},
-            lines=lines,
-            failures=failures,
-            replacements=replacements,
-        )
 
 
 def check_registry_empty_directory(lines: list[str], failures: list[str]) -> None:
@@ -229,6 +202,29 @@ def check_registry_empty_directory(lines: list[str], failures: list[str]) -> Non
                 "handoff",
                 "--registry",
                 str(empty_dir),
+                "examples/valid/handoff.valid.json",
+            ],
+            expected_exit=0,
+            expected_status="OK",
+            expected_codes=set(),
+            lines=lines,
+            failures=failures,
+            replacements=[(str(Path(tmp)), "<TMP>")],
+        )
+
+
+def check_registry_empty_file(lines: list[str], failures: list[str]) -> None:
+    """A zero-byte registry file stays an empty, duplicate-free registry."""
+    with tempfile.TemporaryDirectory(prefix="collab-registry-empty-file-") as tmp:
+        empty_file = Path(tmp) / "empty.json"
+        empty_file.write_text("", encoding="utf-8")
+        check_registry_case(
+            label="registry-empty-file",
+            args=[
+                "--kind",
+                "handoff",
+                "--registry",
+                str(empty_file),
                 "examples/valid/handoff.valid.json",
             ],
             expected_exit=0,
@@ -610,6 +606,24 @@ def main() -> int:
 
     check_registry_directory_permissions(lines, failures)
     check_registry_empty_directory(lines, failures)
+    check_registry_empty_file(lines, failures)
+
+    # An empty registry table keeps the offline, duplicate-free semantics.
+    check_registry_case(
+        label="registry-empty-table",
+        args=[
+            "--kind",
+            "handoff",
+            "--registry",
+            "examples/registry-empty.json",
+            "examples/valid/handoff.valid.json",
+        ],
+        expected_exit=0,
+        expected_status="OK",
+        expected_codes=set(),
+        lines=lines,
+        failures=failures,
+    )
 
     # Auto-detect review_decision
     check_case(

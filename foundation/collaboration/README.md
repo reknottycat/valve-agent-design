@@ -32,6 +32,7 @@
 | `examples/registry-status-array.json` | 反例：登记表 `status` 为数组，字段类型非法 |
 | `examples/registry-status-object.json` | 反例：登记表 `status` 为对象，字段类型非法 |
 | `examples/registry-non-utf8.json` | 反例：登记表不是合法 UTF-8 字节流 |
+| `examples/registry-empty.json` | 边界例：空登记表（`[]`），保持离线无重复语义 |
 
 ## 快速校验
 
@@ -48,7 +49,7 @@ python3 -B validate.py --kind team teams/general-rd-foundation.team.json
 python3 -B validate.py --kind team teams/valve-case-execution.team.json
 ```
 
-自检入口 `python3 -B selfcheck.py` 当前共 49 条用例，逐例核对退出码、错误码与团队结构；末行输出 `SUMMARY checks=49 failures=0`，实际条数以 `validation-output.log` 末行为准。登记表用例另记录命令、stdout 与 stderr 两流，确认无 traceback。
+自检入口 `python3 -B selfcheck.py` 当前共 51 条用例，逐例核对退出码、错误码与团队结构；末行输出 `SUMMARY checks=51 failures=0`，实际条数以 `validation-output.log` 末行为准。登记表用例另记录命令、stdout 与 stderr 两流，确认无 traceback。
 
 可选工作包/Q 映射检查：
 
@@ -94,7 +95,7 @@ python3 -B validate.py --kind handoff --strict-legacy examples/valid/legacy-pros
 | --- | --- |
 | `0` | `OK`，或非严格模式下识别为旧记录而返回 `LEGACY_READ_ONLY` |
 | `1` | `INVALID`：结构或控制面语义不满足；严格模式下旧记录也返回 `1` |
-| `2` | 用法错误、JSON 解析失败、schema/状态机/登记表文件加载失败等运行错误；`stderr` 以 `ERROR` 开头且不含 traceback |
+| `2` | 用法错误、JSON 解析失败、schema/状态机/登记表文件加载失败等运行错误。登记表加载失败时 `stderr` 以 `ERROR` 开头且不含 traceback |
 
 兼容规则：
 

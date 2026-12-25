@@ -182,7 +182,7 @@ class SchemaStore:
         if path not in self.cache:
             try:
                 self.cache[path] = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            except (OSError, json.JSONDecodeError) as exc:
                 raise SchemaLoadError(f"cannot load schema {path.name}: {exc}") from exc
         return self.cache[path]
 
@@ -383,25 +383,22 @@ def load_q_map(path: Path) -> tuple[set[str], set[tuple[str, str]], set[tuple[st
                 parents.add((work_package, q_parent))
                 if q_subitem and q_subitem != "*":
                     subitems.add((work_package, q_parent, q_subitem))
-    except (OSError, UnicodeDecodeError) as exc:
+    except OSError as exc:
         raise SchemaLoadError(f"cannot read q-map: {exc}") from exc
     return work_packages, parents, subitems
 
 
 def collect_registry_paths(directory: Path) -> list[Path]:
-    """List registry files in a directory without swallowing permission errors.
-
-    ``Path.glob`` hides enumeration failures (an unreadable directory yields an
-    empty result), which would silently turn a broken registry into "no prior
-    dispatch". ``os.scandir`` propagates the OSError so the caller can report
-    a load failure instead of passing the check.
-    """
+    """List registry files and report directory enumeration failures."""
     try:
         with os.scandir(directory) as entries:
-            names = sorted(entry.name for entry in entries)
+            names = sorted(
+                entry.name for entry in entries
+                if entry.name.endswith(REGISTRY_SUFFIXES) and entry.is_file()
+            )
     except OSError as exc:
         raise SchemaLoadError(f"cannot read registry directory {directory}: {exc}") from exc
-    return [directory / name for name in names if name.lower().endswith(REGISTRY_SUFFIXES)]
+    return [directory / name for name in names]
 
 
 def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple[set[str], set[tuple[str, str, str, str]]]:
@@ -846,7 +843,7 @@ def load_state_machines() -> dict[str, Any]:
     path = SCHEMA_DIR / "state-machines.json"
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (OSError, json.JSONDecodeError) as exc:
         raise SchemaLoadError(f"cannot load state-machines.json: {exc}") from exc
 
 
@@ -1073,8 +1070,6 @@ def read_json(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except OSError as exc:
         raise SchemaLoadError(f"cannot read input: {exc}") from exc
-    except UnicodeDecodeError as exc:
-        raise SchemaLoadError(f"cannot decode input as UTF-8: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise SchemaLoadError(f"invalid JSON: {exc}") from exc
 
