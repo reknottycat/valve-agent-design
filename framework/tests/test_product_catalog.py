@@ -26,6 +26,7 @@ def run_cli(*args):
     )
 
 
+@unittest.skipUnless(SEED.is_file() and CONFIG_GRAPH.is_file(), "private DN200 product catalog seed and configuration graph are not distributed in the public repository")
 class ProductCatalogSeedTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

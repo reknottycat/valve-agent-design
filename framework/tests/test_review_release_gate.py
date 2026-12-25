@@ -257,6 +257,7 @@ class ReviewReleaseGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "REVIEW_GATE_BLOCKED"):
             gate.request_transition(blocked_state, "READY_FOR_HUMAN_SIGNOFF")
 
+    @unittest.skipUnless(gate.find_project_root() is not None, "private R05Q project snapshot is not distributed in the public repository")
     def test_real_r05q_export_blocks_with_current_snapshot(self):
         root = gate.find_project_root()
         self.assertIsNotNone(root)
@@ -338,6 +339,7 @@ class ReviewReleaseGateTests(unittest.TestCase):
         self.assertEqual(without_parent_result["summary"]["parent_hold_count"], 0)
         self.assertEqual(without_parent_result["summary"]["hold_count"], 11)
 
+    @unittest.skipUnless(gate.find_project_root() is not None, "private R05Q project snapshot is not distributed in the public repository")
     def test_cli_default_reports_blocked_and_reasons(self):
         process = subprocess.run(
             [sys.executable, "-B", str(TOOL)],

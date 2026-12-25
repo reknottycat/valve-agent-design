@@ -83,6 +83,7 @@ def write_history(path, rows, header=None):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+@unittest.skipUnless(GRAPH.is_file(), "private R05Q configuration graph is not distributed in the public repository")
 class RealGraph(unittest.TestCase):
     def test_real_graph_register_and_two_stale_references(self):
         graph, graph_sha = dr.load_graph(GRAPH)
