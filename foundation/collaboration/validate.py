@@ -8,6 +8,7 @@ import csv
 import json
 import os
 import re
+import stat
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -392,13 +393,19 @@ def collect_registry_paths(directory: Path) -> list[Path]:
     """List registry files and report directory enumeration failures."""
     try:
         with os.scandir(directory) as entries:
-            names = sorted(
-                entry.name for entry in entries
-                if entry.name.endswith(REGISTRY_SUFFIXES) and entry.is_file()
-            )
+            names = []
+            for entry in entries:
+                if not entry.name.endswith(REGISTRY_SUFFIXES):
+                    continue
+                try:
+                    mode = entry.stat().st_mode
+                except OSError as exc:
+                    raise SchemaLoadError(f"cannot stat registry entry {entry.path}: {exc}") from exc
+                if stat.S_ISREG(mode):
+                    names.append(entry.name)
     except OSError as exc:
         raise SchemaLoadError(f"cannot read registry directory {directory}: {exc}") from exc
-    return [directory / name for name in names]
+    return [directory / name for name in sorted(names)]
 
 
 def load_handoff_registry(path: Path, *, require_success: bool = False) -> tuple[set[str], set[tuple[str, str, str, str]]]:

@@ -49,7 +49,7 @@ python3 -B validate.py --kind team teams/general-rd-foundation.team.json
 python3 -B validate.py --kind team teams/valve-case-execution.team.json
 ```
 
-自检入口 `python3 -B selfcheck.py` 当前共 51 条用例，逐例核对退出码、错误码与团队结构；末行输出 `SUMMARY checks=51 failures=0`，实际条数以 `validation-output.log` 末行为准。登记表用例另记录命令、stdout 与 stderr 两流，确认无 traceback。
+自检入口 `python3 -B selfcheck.py` 当前共 64 条用例，逐例核对退出码、错误码与团队结构；末行输出 `SUMMARY checks=64 failures=0`，实际条数以 `validation-output.log` 末行为准。登记表用例另记录命令、stdout 与 stderr 两流，确认无 traceback。
 
 可选工作包/Q 映射检查：
 
@@ -69,6 +69,8 @@ python3 -B validate.py --kind handoff --registry examples/registry.json examples
 登记表中存在相同 ID 或活动键（from_role/to_role/work_package/parent_item）时退出 1 并给出 `DUPLICATE_HANDOFF_ID` 或 `DUPLICATE_DISPATCH`。不传 `--registry` 时维持离线校验语义。
 
 目录型登记表只收集 `.json`、`.jsonl`、`.ndjson` 条目，其余后缀忽略；目录枚举使用可传播错误的 `os.scandir`，不吞掉权限错误。
+
+匹配后缀的条目通过 `stat()` 确认普通文件，保留可读符号链接，忽略已确认的子目录。元数据读取失败（包括链接目标缺失）退出 `2`，`ERROR` 诊断包含条目路径。自检覆盖三种后缀链接的可读、暂失、恢复三态及目标目录权限不足，确认子目录与无关后缀仍被忽略。
 
 登记表加载失败（目录不可读、文件不是合法 UTF-8、字段类型非法）按退出码 `2` 处理，`stderr` 以 `ERROR` 开头且不含 traceback：
 

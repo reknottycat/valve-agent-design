@@ -107,6 +107,7 @@ def check_registry_case(
     expected_status: str,
     expected_codes: set[str] | None = None,
     require_error_stream: bool = False,
+    expected_stderr: tuple[str, ...] = (),
     lines: list[str],
     failures: list[str],
     replacements: list[tuple[str, str]] | None = None,
@@ -130,6 +131,9 @@ def check_registry_case(
         problems.append(f"missing_codes={missing_codes}")
     if traceback_seen:
         problems.append("traceback_present")
+    for fragment in expected_stderr:
+        if fragment not in result["stderr"]:
+            problems.append(f"missing_stderr={fragment!r}")
     if require_error_stream:
         if not stderr.startswith("ERROR "):
             problems.append(f"stderr_not_error_prefix={stderr!r}")
@@ -188,6 +192,80 @@ def check_registry_directory_permissions(lines: list[str], failures: list[str]) 
                 )
         finally:
             os.chmod(registry_dir, original_mode)
+
+
+def check_registry_links(lines: list[str], failures: list[str]) -> None:
+    contract = "examples/valid/handoff.valid.json"
+    data = json.loads((ROOT / contract).read_text(encoding="utf-8"))
+    record = {key: data[key] for key in ("from_role", "to_role", "work_package", "parent_item")}
+    record.update(handoff_id="H-R1-LINK-OTHER", status="OPEN")
+    with tempfile.TemporaryDirectory(prefix="collab-registry-links-") as tmp:
+        tmp_root = Path(tmp)
+        for suffix in (".json", ".jsonl", ".ndjson"):
+            registry_dir = tmp_root / suffix[1:]
+            registry_dir.mkdir()
+            target_dir = tmp_root / f"target{suffix}"
+            target_dir.mkdir()
+            target = target_dir / "records"
+            held = target_dir / "records.held"
+            content = json.dumps(record) + "\n"
+            if suffix != ".json":
+                content = '{"handoff_id":"H-R1-CLOSED","status":"CLOSED"}\n' + content
+            target.write_text(content, encoding="utf-8")
+            linked = registry_dir / f"active{suffix}"
+            linked.symlink_to(target)
+            original_mode = stat.S_IMODE(target_dir.stat().st_mode)
+            try:
+                for state, expected_exit in (("readable", 1), ("missing", 2), ("restored", 1)):
+                    if state == "missing":
+                        target.rename(held)
+                    elif state == "restored":
+                        held.rename(target)
+                    check_registry_case(
+                        label=f"registry-link-{suffix[1:]}-{state}",
+                        args=["--kind", "handoff", "--registry", str(registry_dir), contract],
+                        expected_exit=expected_exit,
+                        expected_status="ERROR" if expected_exit == 2 else "INVALID",
+                        expected_codes=set() if expected_exit == 2 else {"DUPLICATE_DISPATCH"},
+                        require_error_stream=expected_exit == 2,
+                        expected_stderr=("cannot stat registry entry", str(linked)) if expected_exit == 2 else (),
+                        lines=lines,
+                        failures=failures,
+                        replacements=[(str(tmp_root), "<TMP>")],
+                    )
+                os.chmod(target_dir, 0o000)
+                check_registry_case(
+                    label=f"registry-link-{suffix[1:]}-metadata-denied",
+                    args=["--kind", "handoff", "--registry", str(registry_dir), contract],
+                    expected_exit=2,
+                    expected_status="ERROR",
+                    require_error_stream=True,
+                    expected_stderr=("cannot stat registry entry", str(linked)),
+                    lines=lines,
+                    failures=failures,
+                    replacements=[(str(tmp_root), "<TMP>")],
+                )
+            finally:
+                os.chmod(target_dir, original_mode)
+                if held.exists():
+                    held.rename(target)
+
+
+def check_registry_ignored_entries(lines: list[str], failures: list[str]) -> None:
+    with tempfile.TemporaryDirectory(prefix="collab-registry-ignored-") as tmp:
+        registry_dir = Path(tmp)
+        (registry_dir / "nested.json").mkdir()
+        (registry_dir / "nested.json" / "invalid.json").write_text("invalid", encoding="utf-8")
+        (registry_dir / "ignored.txt").symlink_to(registry_dir / "missing")
+        check_registry_case(
+            label="registry-dir-ignored-entries",
+            args=["--kind", "handoff", "--registry", str(registry_dir), "examples/valid/handoff.valid.json"],
+            expected_exit=0,
+            expected_status="OK",
+            lines=lines,
+            failures=failures,
+            replacements=[(str(registry_dir), "<TMP>")],
+        )
 
 
 def check_registry_empty_directory(lines: list[str], failures: list[str]) -> None:
@@ -605,6 +683,8 @@ def main() -> int:
     )
 
     check_registry_directory_permissions(lines, failures)
+    check_registry_links(lines, failures)
+    check_registry_ignored_entries(lines, failures)
     check_registry_empty_directory(lines, failures)
     check_registry_empty_file(lines, failures)
 
