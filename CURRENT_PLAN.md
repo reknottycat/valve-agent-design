@@ -69,4 +69,4 @@
 
 - v18、v19 丢失上部流道且未稳定；v20–v22 完整网格质量未通过。保留原始日志、结果及源码；版本目录只作证据，不作为新设计的启动入口。防误用见[回归检查](framework/tests/test_retired_product_builds.py)。
 - 早期 state21、层流或局部模型、C0 摆盘解释、官方球阀均不作为本阀当前压力解。不采用“未收敛也先估 Kv”、经验自由升程或改求解器版本重试的旧建议。
-- **输入恢复已完成 17/17 字节核对，没有新的流场结果。** [本轮重载结果](framework/evidence/data-revalidation/v1.0.0/revalidation.summary.json)接续[原恢复记录](framework/cad/p08-pose/source_recovery.json)，原历史文件保持不变。[57 mm 参考流道实测](framework/cad/p08-pose/measured_reference.json)不能代替从关闭装配重建两套几何。两姿态的几何对照包仍待重建后验收；2026-12-23 起的原生建网与本地原生求解属另记研究观察，不替代该验收。
+- **输入恢复已完成 17/17 字节核对，没有新的流场结果。** [本轮重载结果](framework/evidence/data-revalidation/v1.0.0/revalidation.summary.json)接续[原恢复记录](framework/cad/p08-pose/source_recovery.json)，原历史文件保持不变。[57 mm 参考流道实测](framework/cad/p08-pose/measured_reference.json)不能代替从关闭装配重建两套几何。两姿态的几何对照包仍待重建后验收；2026-12-23 起的原生建网与本地原生求解属另记的研究观察，不替代该验收。两姿态几何对照包重建暂不启动。
