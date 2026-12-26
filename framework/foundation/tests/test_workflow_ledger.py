@@ -1,5 +1,8 @@
 """Tests for the append-only task/iteration event ledger and flow projection."""
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from unittest.mock import patch
 import sqlite3
 import sys
 import tempfile
@@ -111,6 +114,109 @@ class WorkflowLedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tl.start_run(self.conn, "VA-E1-ENV-001", "ENV_WORKER", "m")
             tl.start_run(self.conn, "VA-E1-ENV-001", "ENV_WORKER", "m")
+
+    def _race_run_operation(self, operation):
+        enter = Barrier(2)
+        stale_read = Barrier(2)
+        original = tl._project_internal
+
+        def controlled_projection(conn, project_id=None):
+            state = original(conn, project_id)
+            if not conn.in_transaction:
+                stale_read.wait(timeout=10)
+            return state
+
+        def actor(i):
+            conn = tl.connect(self.db)
+            try:
+                enter.wait(timeout=10)
+                try:
+                    return "OK", operation(conn, i)
+                except ValueError as exc:
+                    return "REJECTED", str(exc)
+            finally:
+                conn.close()
+
+        with patch.object(tl, "_project_internal", controlled_projection):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                return list(pool.map(actor, range(2)))
+
+    def test_concurrent_claim_has_one_open_run(self):
+        self._project_and_iteration()
+        task = "VA-E1-ENV-001"
+        tl.create_task(self.conn, "VA", "IT-VA-20261224-01", task,
+                       "Inventory", "ENV", initial_state="READY")
+        outcomes = self._race_run_operation(
+            lambda conn, i: tl.start_run(conn, task, f"WORKER_{i}", "economy-profile")
+        )
+        self.assertEqual([a for a, _ in outcomes].count("OK"), 1, outcomes)
+        self.assertIn(("REJECTED", "RUN_ALREADY_OPEN"), outcomes)
+        history = tl.load_events(self.conn, task_id=task)
+        self.assertEqual([e["run_id"] for e in history if e["event_type"] == "RUN_STARTED"],
+                         [task + "#R1"])
+
+    def test_concurrent_finish_has_one_verdict(self):
+        self._project_and_iteration()
+        task = "VA-E1-ENV-001"
+        run = task + "#R1"
+        tl.create_task(self.conn, "VA", "IT-VA-20261224-01", task,
+                       "Inventory", "ENV", initial_state="READY")
+        tl.start_run(self.conn, task, "WORKER", "economy-profile")
+        outcomes = self._race_run_operation(
+            lambda conn, i: tl.finish_run(conn, task, run, ("SUCCESS", "FAIL")[i])
+        )
+        self.assertEqual([a for a, _ in outcomes].count("OK"), 1, outcomes)
+        self.assertIn(("REJECTED", "RUN_NOT_OPEN"), outcomes)
+        finishes = [e for e in tl.load_events(self.conn, task_id=task)
+                    if e["event_type"] == "RUN_FINISHED"]
+        self.assertEqual(len(finishes), 1)
+        self.assertEqual(finishes[0]["run_id"], run)
+        projected = next(t for t in tl.project(self.conn, "VA")["tasks"] if t["task_id"] == task)
+        self.assertEqual(projected["state"], {"SUCCESS": "REVIEW", "FAIL": "READY"}[finishes[0]["payload"]["verdict"]])
+
+    def test_run_transitions_roll_back_partial_event(self):
+        self._project_and_iteration()
+        task = "VA-E1-ENV-001"
+        run = task + "#R1"
+        tl.create_task(self.conn, "VA", "IT-VA-20261224-01", task,
+                       "Inventory", "ENV", initial_state="READY")
+        original = tl._append
+
+        def fail_on(event_type):
+            def append(conn, project_id, kind, **kwargs):
+                if kind == event_type:
+                    raise RuntimeError("injected second event failure")
+                return original(conn, project_id, kind, **kwargs)
+            return append
+
+        before = tl.load_events(self.conn, task_id=task)
+        with patch.object(tl, "_append", fail_on("RUN_STARTED")):
+            with self.assertRaisesRegex(RuntimeError, "injected"):
+                tl.start_run(self.conn, task, "WORKER", "economy-profile")
+        self.assertEqual(tl.load_events(self.conn, task_id=task), before)
+        self.assertFalse(self.conn.in_transaction)
+        tl.start_run(self.conn, task, "WORKER", "economy-profile")
+        before = tl.load_events(self.conn, task_id=task)
+        with patch.object(tl, "_append", fail_on("TASK_STATE_CHANGED")):
+            with self.assertRaisesRegex(RuntimeError, "injected"):
+                tl.finish_run(self.conn, task, run, "SUCCESS")
+        self.assertEqual(tl.load_events(self.conn, task_id=task), before)
+        self.assertFalse(self.conn.in_transaction)
+        tl.finish_run(self.conn, task, run, "SUCCESS")
+
+    def test_run_transition_rejects_external_transaction_without_committing(self):
+        self._project_and_iteration()
+        task = "VA-E1-ENV-001"
+        tl.create_task(self.conn, "VA", "IT-VA-20261224-01", task,
+                       "Inventory", "ENV", initial_state="READY")
+        self.conn.execute("BEGIN")
+        try:
+            with self.assertRaisesRegex(ValueError,"TRANSACTION_ALREADY_ACTIVE"):
+                tl.start_run(self.conn, task, "WORKER", "economy-profile")
+            self.assertTrue(self.conn.in_transaction)
+        finally:
+            self.conn.rollback()
+        tl.start_run(self.conn, task, "WORKER", "economy-profile")
 
     def test_projection_writes_valid_json(self):
         self._project_and_iteration()

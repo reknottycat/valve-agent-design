@@ -1435,6 +1435,21 @@ def collect_outcome(folder, records=None, workspace=None, now=None, *, receipts=
         waiting = probes and all(t["next"].startswith(("HOLD_", "WAIT_", "STOP_")) for t in probes)
         reason_to_wait = ",".join(t["next"] for t in probes) if waiting else "-"
         work = task.get("observation") or reason
+        tested = [t for t in probes if t["finding"] in {
+            "CHALLENGE_PREMISE", "CHALLENGE_RIVAL", "BOTH_COMPATIBLE", "REOPEN_BOTH"}]
+        fresh = [t for t in probes if t["finding"] == "PENDING" and t["access"] == "ready"
+                 and t["power"] in {"DISJOINT", "OVERLAP"} and t["order"] != "STOP"]
+        review_wait = bool(tested) and not fresh
+        parents = next(r["needs"] for r in review if r["id"] == node).split(",")
+        dependency_wait = [p for p in parents if p in unresolved and
+                           states.get(p, {}).get("state") == "WAIT_EVIDENCE"] if not fresh else []
+        if review_wait:
+            work = "复核已测反例及处置：" + "；".join(dict.fromkeys(t["purpose"] for t in tested))
+            reason_to_wait = "TESTED_PROBE_NEEDS_DISPOSITION"
+        elif dependency_wait:
+            waiting = True
+            reason_to_wait = "PREREQUISITE_WAIT_EVIDENCE"
+            work = "等待前置缺证：" + ",".join(dependency_wait) + "；" + reason
         ledger[node] = {"id": node, "title": reason, "level": task.get("priority", "-"),
                         "owner": "-", "cause": node, "impact": node, "blocker": reason,
                         "next": work, "accept": task.get("decision") or reason}
@@ -1445,11 +1460,12 @@ def collect_outcome(folder, records=None, workspace=None, now=None, *, receipts=
         # holds the dispatch. Both marks stay visible in the tables.
         stub_flags = ",".join(part for part in (reason_to_wait, "MISSING_ACCEPT_PROVISIONAL")
                               if part and part != "-")
-        states[node] = {"state": "WAIT_EVIDENCE" if waiting else "OPEN",
+        states[node] = {"state": "WAIT_REVIEW" if review_wait else "WAIT_EVIDENCE" if waiting else "OPEN",
                         "action": work, "expected": task.get("expected", "-"),
                         "falsifier": task.get("opposite", "-"), "owner": "-",
                         "node": node, "event": "-", "resume_if": reason,
-                        "flags": stub_flags, "dispatch": "NO" if waiting else "YES",
+                        "depends": ",".join(dependency_wait) or "-",
+                        "flags": stub_flags, "dispatch": "NO" if review_wait or waiting else "YES",
                         "basis": na.digest(repr((task,reason,probes)))}
     try:
         import consult_budget
