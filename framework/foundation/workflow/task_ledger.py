@@ -10,6 +10,7 @@ import re
 import sqlite3
 import sys
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -101,6 +102,18 @@ def connect(db_path):
 def _require(condition, code):
     if not condition:
         raise ValueError(code)
+
+
+@contextmanager
+def _immediate(conn):
+    _require(not conn.in_transaction, "TRANSACTION_ALREADY_ACTIVE")
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
 
 
 def _append(conn, project_id, event_type, *, iteration_id=None, task_id=None, run_id=None,
@@ -475,25 +488,25 @@ def start_run(conn, task_id, role, model, provider=None, run_id=None, prompt_sha
     _require(bool(m), "BAD_TASK_ID")
     _require(bool(role) and bool(model), "ROLE_AND_MODEL_REQUIRED")
     pid = m.group(1)
-    state = _project_internal(conn, pid)
-    task = _find_task(state, task_id)
-    _require(task is not None, "UNKNOWN_TASK")
-    _require(task["state"] in {"READY", "RUNNING"}, "TASK_NOT_READY")
-    _require(not any(r["status"] == "OPEN" for r in task["runs"]), "RUN_ALREADY_OPEN")
-    if run_id is None:
-        existing = set()
-        for t in state["tasks"]:
-            for r in t["runs"]:
-                existing.add(r["run_id"])
-        n = 1
-        while f"{task_id}#R{n}" in existing:
-            n += 1
-        run_id = f"{task_id}#R{n}"
-    rm = RUN_RE.fullmatch(run_id)
-    _require(bool(rm) and rm.group(1) == task_id, "BAD_RUN_ID")
-    if any(r["run_id"] == run_id for r in task["runs"]):
-        raise ValueError("RUN_EXISTS")
-    with conn:
+    with _immediate(conn):
+        state = _project_internal(conn, pid)
+        task = _find_task(state, task_id)
+        _require(task is not None, "UNKNOWN_TASK")
+        _require(task["state"] in {"READY", "RUNNING"}, "TASK_NOT_READY")
+        _require(not any(r["status"] == "OPEN" for r in task["runs"]), "RUN_ALREADY_OPEN")
+        if run_id is None:
+            existing = set()
+            for t in state["tasks"]:
+                for r in t["runs"]:
+                    existing.add(r["run_id"])
+            n = 1
+            while f"{task_id}#R{n}" in existing:
+                n += 1
+            run_id = f"{task_id}#R{n}"
+        rm = RUN_RE.fullmatch(run_id)
+        _require(bool(rm) and rm.group(1) == task_id, "BAD_RUN_ID")
+        if any(r["run_id"] == run_id for r in task["runs"]):
+            raise ValueError("RUN_EXISTS")
         if task["state"] == "READY":
             _append(
                 conn, pid, "TASK_STATE_CHANGED", iteration_id=task["iteration_id"], task_id=task_id,
@@ -516,25 +529,25 @@ def finish_run(conn, task_id, run_id, verdict, *, summary="", artifacts=None, ev
     rm = RUN_RE.fullmatch(run_id)
     _require(bool(rm) and rm.group(1) == task_id, "BAD_RUN_ID")
     pid = m.group(1)
-    state = _project_internal(conn, pid)
-    task = _find_task(state, task_id)
-    _require(task is not None, "UNKNOWN_TASK")
-    run = next((r for r in task["runs"] if r["run_id"] == run_id), None)
-    _require(run is not None, "UNKNOWN_RUN")
-    _require(run["status"] == "OPEN", "RUN_NOT_OPEN")
-    if to_state is None:
-        to_state = {"SUCCESS": "REVIEW", "FAIL": "READY", "BLOCKED": "BLOCKED", "INTERRUPTED": "READY"}[verdict]
-    _require(to_state in STATES, "BAD_STATE")
-    if to_state != task["state"]:
-        _require(to_state in TRANSITIONS[task["state"]], f"BAD_TRANSITION {task['state']}->{to_state}")
-    payload = {
-        "verdict": verdict,
-        "summary": summary,
-        "artifacts": artifacts or [],
-        "evidence": evidence or [],
-        "cost": cost,
-    }
-    with conn:
+    with _immediate(conn):
+        state = _project_internal(conn, pid)
+        task = _find_task(state, task_id)
+        _require(task is not None, "UNKNOWN_TASK")
+        run = next((r for r in task["runs"] if r["run_id"] == run_id), None)
+        _require(run is not None, "UNKNOWN_RUN")
+        _require(run["status"] == "OPEN", "RUN_NOT_OPEN")
+        if to_state is None:
+            to_state = {"SUCCESS": "REVIEW", "FAIL": "READY", "BLOCKED": "BLOCKED", "INTERRUPTED": "READY"}[verdict]
+        _require(to_state in STATES, "BAD_STATE")
+        if to_state != task["state"]:
+            _require(to_state in TRANSITIONS[task["state"]], f"BAD_TRANSITION {task['state']}->{to_state}")
+        payload = {
+            "verdict": verdict,
+            "summary": summary,
+            "artifacts": artifacts or [],
+            "evidence": evidence or [],
+            "cost": cost,
+        }
         _append(
             conn, pid, "RUN_FINISHED", iteration_id=task["iteration_id"], task_id=task_id,
             run_id=run_id, actor_role=actor_role, receipt_sha=receipt_sha, payload=payload,

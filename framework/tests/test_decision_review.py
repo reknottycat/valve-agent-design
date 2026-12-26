@@ -176,6 +176,42 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"STALE_OR_MISSING"):
             wf.audit(self.folder,"first",seal,True)
 
+    def _resume_projection(self):
+        (self.folder/"decision.sha256").write_text(wf.implementation(wf.DECIDER))
+        for stage in wf.STAGES:
+            seal = wf.core_seal(self.case, stage)
+            (self.folder/(stage + ".pin")).write_text(seal)
+            (self.folder/("decision-" + stage + ".tsv")).write_text(d.review(self.folder, stage))
+            (self.folder/(stage + ".tsv")).write_text(wf.audit(self.folder, stage, seal, False))
+        with patch.object(wf, "_recorded_inputs", return_value={"key":"a"*64, "version":"b"*64, "mode":"off"}):
+            outcome = wf.collect_outcome(self.folder, receipts={}, history=[], verified=True)
+        return outcome, {r["issue"]:r for r in outcome["pending"]}
+
+    def test_reviewed_probe_and_prerequisite_do_not_spawn_repeat_work(self):
+        self.plan(trial("Done", "Seat"), trial("Need", "Catch", access="needs_input"))
+        self.read(("Done", "free", SCOPE))
+        outcome, rows = self._resume_projection()
+        self.assertIn("Seat", outcome["engineering"]["unresolved"])
+        self.assertEqual(rows["Seat"]["_state"], "WAIT_REVIEW")
+        self.assertFalse(rows["Seat"]["_eligible"])
+        self.assertIn("TESTED_PROBE_NEEDS_DISPOSITION", rows["Seat"]["_flags"])
+        self.assertNotEqual(rows["Seat"]["action"], "查两座反力符号和座体约束")
+
+    def test_ready_unperformed_contrast_is_not_swallowed_by_completed_probe(self):
+        self.plan(trial("Done", "Seat"), trial("New", "Seat", a="slip", b="free"))
+        self.read(("Done", "free", SCOPE))
+        _, rows = self._resume_projection()
+        self.assertEqual(rows["Seat"]["_state"], "OPEN")
+        self.assertTrue(rows["Seat"]["_eligible"])
+
+    def test_waiting_prerequisite_holds_unprobed_dependent_option(self):
+        self.plan(trial("Need", "Seat", access="needs_input"))
+        _, rows = self._resume_projection()
+        self.assertEqual(rows["Seat"]["_state"], "WAIT_EVIDENCE")
+        self.assertEqual(rows["Access"]["_state"], "WAIT_EVIDENCE")
+        self.assertFalse(rows["Access"]["_eligible"])
+        self.assertIn("Seat", rows["Access"]["depends"])
+
     def test_numerical_paths_and_true_mechanical_mixed_requests(self):
         request="切换到瞬态，选择辨别路径"
         fields=[("flow","用速度场与面通量定位湍流问题")]
