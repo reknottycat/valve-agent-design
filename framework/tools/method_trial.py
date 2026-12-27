@@ -64,6 +64,29 @@ def check_pilot(tasks, p):
             "PILOT_DRIFT_OR_REUSED_CASE")
 
 
+def evidence_versions(folder, task, run, name, row):
+    if name == "lessons.tsv":
+        require(origin.DIGEST.fullmatch(row["evidence"]), "SOURCE_DRIFT")
+        return (row["evidence"],)
+    # harvest_from_records fingerprints include issue/event IDs. Resolve the
+    # original source IDs to bytes through the same run's frozen source table.
+    raw, digest = read(folder/"sources.tsv")
+    links = [a["sha256"] for a in task["artifacts"] if a["run_id"] == run
+             and a["path"] == f"{folder.name}/sources.tsv"]
+    require(links == [digest], "SOURCE_DRIFT")
+    entries = table(raw.decode("utf-8-sig"), "id\tlabel\tpath\tsha256")
+    sources = unique([(key, (path, sha)) for key, _, path, sha in entries])
+    versions = set()
+    for key in origin.rc.ids(row["evidence"]):
+        require(key in sources, "SOURCE_DRIFT")
+        path, expected = sources[key]
+        target = origin.rc.local_source(folder, path)
+        require((folder/path).absolute() == target and read(target)[1] == expected, "SOURCE_DRIFT")
+        versions.add(expected)
+    require(versions, "SOURCE_DRIFT")
+    return tuple(sorted(versions))
+
+
 def signal(root, tasks, p):
     """Only ledger-linked WF candidate files, never a user-supplied path or glob."""
     sources, signatures, versions = set(), set(), set()
@@ -92,7 +115,7 @@ def signal(root, tasks, p):
                 and row["method"] != "待提炼" and row["opposite"] != "待构造不同预期", "NOT_A_CANDIDATE")
         sources.add(tid)
         signatures.add((row["trigger"], row["method"], row["opposite"]))
-        versions.add((row["evidence"] if name == "lessons.tsv" else row["fingerprint"]))
+        versions.add(evidence_versions(root/tid, tasks[tid], run, name, row))
     require(len(signatures) == 1, "DIFFERENT_MECHANISMS")
     require(len(sources) == len(versions) == len(p["origins"]), "DUPLICATE_ORIGIN")
     require((p["trigger"] == "repeat" and len(sources) >= 2)
@@ -145,7 +168,9 @@ def execute(conn, root, command):
     require(ledger.TASK_RE.fullmatch(tid), "BAD_TASK_ID")
     tasks = {t["task_id"]: t for t in ledger.project(conn)["tasks"]}
     task = tasks[tid]
-    require(task["is_current_iteration"] and task["acceptance"] == "method-v1:" + pin, "NOT_FROZEN")
+    historical = command in ("review", "decision", "follow-up")
+    require((historical or task["is_current_iteration"]) and task["acceptance"] == "method-v1:" + pin,
+            "NOT_FROZEN")
     run = tid + "#R1"
     runs = task["runs"]
     if command == "reserve":

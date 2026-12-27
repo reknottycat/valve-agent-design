@@ -8,7 +8,7 @@
 
 本轮假设是将经验来源、事前额度和同题对照结果绑定到一个独立任务，能识别重复认领及不合格的便宜方案。只补书面责任段可节省实现成本，但漏核须靠人发现。若可复用实现已足够、证据孤立或对照无益，保留原框架并留下拒绝理由。新机制仅为候选。没有引入新调度器、模型、团队或 Skill。
 
-1. 业务结束、阻塞或失败时保留原有 `engineering_lessons.capture` 的 `lessons.tsv`，或由 WF-001 的 `lesson_plan` 生成 `lesson-candidates.tsv`。保管人用 `task_ledger.link_artifact` 把选定文件的相对路径和 SHA-256 关联到原业务 run。只接收已结束的 run。单个失败可有多条经验，不据条数判重复。
+1. 业务结束、阻塞或失败时保留原有 `engineering_lessons.capture` 的 `lessons.tsv`，或由 WF-001 的 `lesson_plan` 生成 `lesson-candidates.tsv`。保管人用 `task_ledger.link_artifact` 把选定文件的相对路径和 SHA-256 关联到原业务 run。只接收已结束的 run。采用 `lesson-candidates.tsv` 时，同一 run 还须绑定 `<原任务号>/sources.tsv`，表内路径相对该任务目录。逐一校验引用的原件，按去重排序后的内容摘要集合识别同源，改变问题号、事件号或来源 ID 不算独立复现。单个失败可有多条经验，不据条数判重复。
 2. Lead 核实是否有相同原因、重复高成本步骤或可用工具。先查 #44 知识和 #47 工具已有方案，再按收益、复用次数、失败损失和不确定性排序。无新证据停在候选。两个任务的触发条件、方法和相反预期一致且证据有别才符合 `repeat` 的初筛。单次 `severe` 或 `high_value` 需外部确认。原因仍未核准。
 3. 由保管人冻结计划和候选，Builder 仅能写隔离开发区。直接解题 A、现有 WF-001 B、B 加单一机制 C 同模型同输入同预算。D 是独立审核过的确定性实现。无 D 需写明原因，不临时造一份。外部任务和框架试验分别编号。按[原协议](../../../benchmark/protocol.md)封题和双评。
 
@@ -49,7 +49,7 @@ python3 -IB framework/tools/method_trial.py follow-up "$ROOT" --db "$DB"
 |`-DECISION`|decision.json，记录 action（accept、reject、revert）、receipt_sha、pr、head、reason、rollback、follow_up_task|reviewer1|
 |`-EFFECT`|effect.json，记录 decision_sha、run、observed、result（gain、regression、unknown）和业务 receipt_sha|reviewer1|
 
-签认及版本材料由原系统保留。后续效果必须来自另一个更晚的已结束业务 run。发现回归时由负责人撤回、关联旧版和新证据，复核后再议。正式知识增量另走[受控晋升](knowledge-promotion.md)。本入口只核对签认关联，不写正式能力、GitHub 或产品状态。
+签认及版本材料由原系统保留。迭代推进后可用 `review`、`decision` 和 `follow-up` 核对已封存结果，计划哈希、原件与签认仍须一致。新认领及批次写入必须属于当前迭代。后续效果必须来自另一个更晚的已结束业务 run。发现回归时由负责人撤回、关联旧版和新证据，复核后再议。正式知识增量另走[受控晋升](knowledge-promotion.md)。本入口只核对签认关联，不写正式能力、GitHub 或产品状态。
 
 ## 已知证据与边界
 

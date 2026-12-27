@@ -187,6 +187,52 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CANDIDATE_ONLY"):
             trial.signal(self.root, tasks, self.p)
 
+    def test_harvested_rows_compare_underlying_bytes_not_issue_or_source_ids(self):
+        for idx, item in enumerate(self.p["origins"]):
+            tid = item["run"].split("#")[0]
+            folder = self.root/tid
+            row = lessons.read(folder/"lessons.tsv")[0]
+            source_id = f"source{idx}"
+            row.update(node=f"issue{idx}", evidence=source_id, fingerprint=sha(f"issue{idx}"))
+            (folder/"observed.txt").write_text("same observation")
+            (folder/"sources.tsv").write_text(
+                "id\tlabel\tpath\tsha256\n" + source_id + "\tcheck\tobserved.txt\t" + sha("same observation") + "\n")
+            item.update(file="lesson-candidates.tsv", fingerprint=row["fingerprint"], node=row["node"])
+            (folder/item["file"]).write_text(lessons.render(lessons.COLUMNS, [row.values()]))
+            item["sha256"] = lessons.digest((folder/item["file"]).read_bytes())
+            for name in (item["file"], "sources.tsv"):
+                ledger.link_artifact(self.conn, tid, item["run"], "ART-" + name, f"{tid}/{name}",
+                                     lessons.digest((folder/name).read_bytes()))
+        tasks = {t["task_id"]: t for t in ledger.project(self.conn)["tasks"]}
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_ORIGIN"):
+            trial.signal(self.root, tasks, self.p)
+        (folder/"observed.txt").write_text("unregistered change")
+        with self.assertRaisesRegex(ValueError, "SOURCE_DRIFT"):
+            trial.signal(self.root, tasks, self.p)
+
+        # A separately linked, different observation is a genuinely new version.
+        index = folder/"sources.tsv"
+        index.write_text(index.read_text().replace(sha("same observation"), sha("unregistered change")))
+        for link in tasks[tid]["artifacts"]:
+            if link["path"] == f"{tid}/sources.tsv":
+                link["sha256"] = lessons.digest(index.read_bytes())
+        trial.signal(self.root, tasks, self.p)
+
+    def test_closed_result_survives_iteration_change_but_cannot_reopen(self):
+        self.execute("reserve")
+        save(self.root/"receipt.json", matrix(self.p, self.pin))
+        report = self.execute("finish")
+        other = "IT-LAB-20261229-01"
+        ledger.create_iteration(self.conn, "LAB", other)
+        ledger.activate_iteration(self.conn, other)
+        self.assertEqual(self.execute("review"), report)
+        with self.assertRaisesRegex(ValueError, "NOT_FROZEN"):
+            self.execute("reserve")
+        self.p["boundary"] = "changed"
+        save(self.root/"plan.json", self.p)
+        with self.assertRaisesRegex(ValueError, "NOT_FROZEN"):
+            self.execute("review")
+
     def test_before_reservation_or_missing_prior(self):
         save(self.root/"receipt.json", matrix(self.p, self.pin))
         with self.assertRaisesRegex(ValueError, "RESULT_BEFORE_RESERVATION"):
