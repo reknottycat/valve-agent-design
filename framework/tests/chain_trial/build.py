@@ -15,7 +15,7 @@ with Path("calls.log").open("a") as calls:
         amount.write_text(str(total))
     calls.write("render\n")
     title = (source / "title").read_text()
-    Path("length.txt").write_text(f"{title} {amount.read_text()} mm\n")
+    Path("length.txt").write_bytes(f"{title} {amount.read_text()} mm\n".encode())
     # Faults after writes exercise stale files, including a zero-exit bad build.
     if title == "fail":
         sys.exit(7)
