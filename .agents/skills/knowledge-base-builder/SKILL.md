@@ -75,6 +75,8 @@ description: 为新领域、企业/ERP 数据或研发任务构建可追溯的�
 
 ### 受控晋升命令
 
+非测试应用按[交接与凭据](../../../framework/docs/rd-foundation/knowledge-promotion.md#非测试应用的交接与凭据)办理。调研员交原件和反证，知识工程负责人把 delta 与 ontology-patch.json 绑定到同一成功运行，独立复核者从原件逐项核对并签认，涉及人工权限另签。`--review-ref` 使用数据根下本次相对目录。提案登记和 APPROVED 不能代替独立验收。
+
 在受控数据根执行，不把 `.sqlite`、来源快照或领域数据提交到公共仓库：
 
 ```sh
@@ -83,7 +85,9 @@ python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" init
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" propose \
   --delta "$ROOT/knowledge-delta.json" --root "$ROOT" --proposed-by <worker> [--ledger "$ROOT/tasks.sqlite"]
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" review \
-  --proposal <id> --reviewer <independent-reviewer> --decision APPROVE --basis <text>
+  --proposal <id> --reviewer <independent-reviewer> --decision APPROVE --basis <text> --review-ref "$REVIEW_DIR"
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" binding --proposal <id> --root "$ROOT"
+# 独立逐条复核、签名和站点授权完成后才应用
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" apply --proposal <id> --root "$ROOT"
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" current --out "$ROOT/knowledge-store.json"
 ```

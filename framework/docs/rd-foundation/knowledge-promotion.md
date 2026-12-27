@@ -56,7 +56,7 @@ Schema：
 
 ## 4. 命令与状态机
 
-所有运行数据放在受控数据根，例如 `DATA_ROOT`。不要提交 `.sqlite`、来源快照或项目知识到公共仓库。
+以下命令以普通独立复核为例。先按下节指定站点身份 `OWNER`、`REVIEWER` 和数据根下的相对目录 `REVIEW_DIR`。所有运行数据放在受控数据根，例如 `DATA_ROOT`。不要提交 `.sqlite`、来源快照或项目知识到公共仓库。
 
 ```sh
 ROOT=/controlled/data/root
@@ -68,12 +68,16 @@ python3 -IB framework/foundation/knowledge/validate_delta.py \
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" init
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" propose \
   --delta "$ROOT/knowledge-delta.json" --root "$ROOT" \
-  --proposed-by "worker-agent" [--ledger "$ROOT/tasks.sqlite"]
+  --proposed-by "$OWNER" --ledger "$ROOT/tasks.sqlite"
 
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" review \
-  --proposal PR-KD-EXAMPLE-001-R1 --reviewer "independent-reviewer" \
+  --proposal PR-KD-EXAMPLE-001-R1 --reviewer "$REVIEWER" --review-ref "$REVIEW_DIR" \
   --role INDEPENDENT_REVIEWER --decision APPROVE --basis "核对来源、适用范围和置信度"
 
+# 非测试提案按下节准备同版任务回执、独立逐条复核及站点授权
+python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" binding \
+  --proposal PR-KD-EXAMPLE-001-R1 --root "$ROOT"
+# 签认和登记完成后
 python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" apply \
   --proposal PR-KD-EXAMPLE-001-R1 --root "$ROOT"
 
@@ -93,7 +97,56 @@ python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" verify --root
 - 事件表只追加（SQLite 触发器拒绝对 `events` 的 `UPDATE`/`DELETE`）；`propose` / `review` / `apply` 在同一 `BEGIN IMMEDIATE` 写事务内完成读取-判定-追加，唯一索引保证同一提案至多一个 `PROPOSAL_CREATED`、一个 `PROMOTION_APPLIED`，且 `review_id` 全局唯一；并发竞争返回 `ALREADY_APPLIED` / `PROMOTION_DB_BUSY` / `PROPOSAL_ID_CONFLICT` 等结构化错误，不会写坏账本。当前视图和 `current/export` 均由事件重放得到。
 - 非法结构（如 `items`/`sources` 非列表、条目非对象、`evidence_path` 含 NUL）由 `validate_delta.py` 输出 `ERROR ...` / `RESULT FAIL` 并以非 0 退出；证据文件不可读输出 `EVIDENCE_UNREADABLE`，`--out` 写入失败输出 `OUTPUT_ERROR`，均不回显 Python traceback。
 
-`propose --ledger tasks.sqlite` 可额外核对 `source_task` + `source_run` 是否存在于任务账本，防止引用未登记运行。
+### 非测试应用的交接与凭据
+
+`propose --ledger` 仍只检查运行已登记。`PENDING_REVIEW` 和 `APPROVED` 分别代表提案、评审登记。所有非测试 `apply` 还须通过以下检查。旧账本可读，旧评语不能单独支持新发布。合成数据继续只在隔离测试库使用。站点管理员保护数据根、两份账本、运行工具及[签认配置](../../review/execution-evidence.md)，禁止提案人替换、回滚或直接写事件。工具不创建账户或签名。
+
+1. **SCOPE / SOURCES**　调研员按问题、对象和版次冻结一手原件、许可和反例，交原件与来源清单。区分缺页、目录、推断和实证。定量值核对符号、单位、跨页表头和例外。无法确认时保留 HOLD，推断不得标作已核事实。
+2. **ONTOLOGY**　知识工程负责人按需调用 KNOWLEDGE_WORKER，核清冲突，形成 delta 及下列任务补丁。每次只提交实际变更的条目。以既有任务号启动 run，将补丁摘要传给 `task_ledger.py --db "$ROOT/tasks.sqlite" finish-run --task "$TASK" --run-id "$RUN" --verdict SUCCESS --receipt-sha "$PATCH_SHA"`。先交 REVIEW，禁止直接写 DONE。
+3. **EVAL**　独立复核人先从原件逐项得到读数和范围，保存判据、反证、未通过项，再比对补丁。核准同一 run 后通过任务账本 `set-state --task "$TASK" --state DONE --reason "$BASIS"` 留据。复核未过走 HOLD 或 REJECT。执行上节 review 时 `--review-ref` 指向此次独立目录。人工项用 `--role HUMAN_APPROVER` 和实际批准人 ID，独立复核人仍须另签。新旧任一条目要求人工时均按人工处理。
+4. **受控应用**　用上节 binding 得到待签摘要，完成下述逐条签认和登记后才可 apply。核对当前活动迭代、无未决阻断、最近一次同号成功运行、REVIEW 到 DONE、任务事件史、路径、提案、评语、补丁和来源。应用时持有任务及晋升两份账本的写锁。重开、换版或签认变化须重新核验。通过 history 查看原提案、签认摘要、逐项意见和变更，保留原签名文件供追查。只追加知识快照，不写产品或执行工程签审。
+
+#### 任务补丁
+
+`$ROOT/$REVIEW_DIR/ontology-patch.json` 示例仅示字段。摘要均按 `knowledge_schema.sha256_text(knowledge_schema.canonical_json(obj))` 计算，delta 用 `delta_sha256`。每个实体使用稳定的限定 ID，同名不同义须分配不同 ID。逐项确认含义，不能按名称推断同义。
+
+```json
+{
+  "schema": "ontology-patch/1",
+  "delta_sha256": "<delta digest>",
+  "researcher": "source-worker",
+  "owner": "knowledge-owner",
+  "entities": {"sim.port": "Port", "sim.connector": "Connector"},
+  "changes": {
+    "KN-001": {
+      "op": "ADD", "base_digest": null, "subject": "sim.port",
+      "predicate": "MAPS_TO", "object": "sim.connector", "scope": "Model A revision 2",
+      "citations": [{"source_id":"S1","version":"2","locator":"L1","quote":"Port means connector."}],
+      "counterevidence": "Excluded the geographic sense by checking the equipment glossary.",
+      "depends_on": {}
+    }
+  },
+  "reopen": []
+}
+```
+
+- 同一项目一库。changes 按 delta 项 ID 一一对应。每项一条有向关系，可选 IS_A、PART_OF、MAPS_TO、APPLIES_TO、DEPENDS_ON。每项按原顺序逐个引用来源，沿用来源 ID、版本、定位和范围。v1 仅核对 UTF-8 正文行，如 L3 或 L3-L5，逐行原文用 LF 连接。目录、二手引文、原生扫描件和无法核实的 OCR 暂停发布。标准需 OFFICIAL_TEXT 或 LOCAL_ORIGINAL，合同需 LOCAL_ORIGINAL。原始页图等仍须由复核者另行检查。
+- ADD 使用空基线。替代和撤回在 delta 中沿用 SUPERSEDE，补丁 op 分别为 SUPERSEDE 和 WITHDRAW，填原条目的 base_digest。撤回保持原关系和范围，提供撤回通知及其依据。相同内容的 NO_CHANGE 不得混入变更包。
+- depends_on 记录全部上游，如 `{"sim.rule":{"version":2,"digest":"<item digest>"}}`。DEPENDS_ON 的 object 也要列入。先应用上游，再按版本及摘要复核下游。reopen 为既有依赖图传递下游的排序键列表，排除本次变更键。复用 validate_change.impact 重算，漏列或多列均阻断。STALE、WITHDRAWN、到期条目及其依赖从 current/export 排除，report 列 unavailable_keys。版本历史保留。未登记的依赖无法自动识别。
+
+#### 签认和权限
+
+复核人在同一目录写 `kb-review.tsv`，UTF-8、制表符分隔，按 delta 顺序每项一行。表头如下。
+
+```text
+id	binding_sha	reviewer	human	verdict	claim	scope	finding	challenge
+```
+
+id 为条目 ID，binding_sha 来自 binding，reviewer 为独立复核人，human 为人工批准人或 `-`。只有 ACCEPT 可应用。claim 和 scope 填独立复核后的结论与范围，须与该条目逐字相符。finding 写原文定位、对象、版次、数值和单位等核对结果，challenge 记录否定、例外与反证处置。禁止复制候选代替复核。程序检查覆盖、分歧、签名及引用一致性，不能判定自然语言结论本身正确。
+
+按站点原有 people.tsv 授权，调研员和负责人分别为 engineer，复核者为 reviewer，人工批准者为 approver。身份、姓名和公钥分离。各自核准原件后在各自终端用现有签署能力签同一份 TSV。复核者用命名空间 `wf001-kb-review`，分离签名放 `kb-review.tsv.sig`。人工批准者另用 `wf001-kb-approve`，签名放 `kb-approve.tsv.sig`。管理员独立确认权限、人员与当前任务后在受保护的 active.tsv 保留唯一有效票，kind 为 KB，project 为项目号，subject 为任务号，plan_sha 为签认 TSV 原始字节 SHA-256。撤销时停用该票，新增应用立即阻断。已入库内容另走撤回流程。签认缺失不得用本地表、模型名或口头确认补位。
+
+复现隔离测试用 `python3 -B -m unittest discover -s framework/foundation/tests -p test_ontology_patch.py -v`。模拟成功仅替代站点授权与签名服务，未验证真实签认或独立语义质量。
 
 ## 5. 持续积累的循环
 
