@@ -221,6 +221,30 @@ class OntologyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HUMAN_APPROVER_REQUIRED"):
             self.data.approve(result["proposal_id"])
 
+    def test_unchanged_stale_consumer_rebinds_only_after_review(self):
+        state = self.publish(self.proposal("term.a"))
+        ref = {k: state["items"]["term.a"][k] for k in ("version", "digest")}
+        state = self.publish(self.proposal("term.b"), depends_on={"term.a": ref})
+        b = state["items"]["term.b"]
+        state = self.publish(self.proposal("term.a", proposed_action="SUPERSEDE", claim="Updated"),
+                             reopen=["term.b"])
+        self.assertEqual(state["items"]["term.b"]["status"], "STALE")
+        stale = self.proposal("term.b", proposed_action="SUPERSEDE")
+        patch = fixture.patch_for(self.root, stale)
+        patch["changes"]["KN-040"]["depends_on"] = {"term.a": ref}
+        fixture.finish(self.root, stale, patch)
+        self.denied(stale, "PATCH_STALE_DEPENDENCY")
+        updated = {k: state["items"]["term.a"][k] for k in ("version", "digest")}
+        state = self.publish(self.proposal("term.b", proposed_action="SUPERSEDE"),
+                             depends_on={"term.a": updated})
+        current = {r["canonical_key"]: r for r in promo.current_store(state)["items"]}
+        self.assertEqual(current["term.b"]["version"], 2)
+        self.assertEqual(current["term.b"]["digest"], b["digest"])
+        self.assertEqual(state["edges"]["term.b"]["depends_on"]["term.a"], updated)
+        same = self.data.official_item(canonical_key="term.b", proposed_action="SUPERSEDE")
+        self.assertEqual(self.data.propose(self.data.delta(items=[same], test_only=False,
+                                                          usage="STUDY"))["status"], "NO_CHANGE")
+
     def test_only_transitive_consumers_reopen_withdrawal_and_expiry(self):
         state = self.publish(self.proposal("term.a", recheck_after="2098-01-01"))
         for parent, child in [("term.a", "term.b"), ("term.b", "term.c")]:

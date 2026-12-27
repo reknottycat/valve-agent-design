@@ -131,7 +131,7 @@ python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" verify --root
 ```
 
 - 同一项目一库。changes 按 delta 项 ID 一一对应。每项一条有向关系，可选 IS_A、PART_OF、MAPS_TO、APPLIES_TO、DEPENDS_ON。每项按原顺序逐个引用来源，沿用来源 ID、版本、定位和范围。v1 仅核对 UTF-8 正文行，如 L3 或 L3-L5，逐行原文用 LF 连接。目录、二手引文、原生扫描件和无法核实的 OCR 暂停发布。标准需 OFFICIAL_TEXT 或 LOCAL_ORIGINAL，合同需 LOCAL_ORIGINAL。原始页图等仍须由复核者另行检查。
-- ADD 使用空基线。替代和撤回在 delta 中沿用 SUPERSEDE，补丁 op 分别为 SUPERSEDE 和 WITHDRAW，填原条目的 base_digest。撤回保持原关系和范围，提供撤回通知及其依据。相同内容的 NO_CHANGE 不得混入变更包。
+- ADD 使用空基线。替代和撤回在 delta 中沿用 SUPERSEDE，补丁 op 分别为 SUPERSEDE 和 WITHDRAW，填原条目的 base_digest。撤回保持原关系和范围，提供撤回通知及其依据。相同内容的 NO_CHANGE 不得混入变更包。对已标 STALE 且结论未变的下游，显式用 SUPERSEDE 提交新依赖版本和摘要，经独立复核后生成新版本。
 - depends_on 记录全部上游，如 `{"sim.rule":{"version":2,"digest":"<item digest>"}}`。DEPENDS_ON 的 object 也要列入。先应用上游，再按版本及摘要复核下游。reopen 为既有依赖图传递下游的排序键列表，排除本次变更键。复用 validate_change.impact 重算，漏列或多列均阻断。STALE、WITHDRAWN、到期条目及其依赖从 current/export 排除，report 列 unavailable_keys。版本历史保留。未登记的依赖无法自动识别。
 
 #### 签认和权限

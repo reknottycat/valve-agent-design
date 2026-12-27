@@ -388,7 +388,8 @@ def _plan_item(delta, item, current_items, policy, allow_synthetic, today):
         if existing is None:
             plan["computed_action"] = "BLOCKED"
             plan["reasons"].append("NO_EXISTING_KEY_FOR_SUPERSEDE")
-        elif existing["digest"] == digest:
+        # Revalidating a stale consumer can change only its versioned dependency.
+        elif existing["digest"] == digest and existing["status"] != "STALE":
             plan["computed_action"] = "NO_CHANGE"
         elif synthetic and not existing.get("test_only", False):
             plan["computed_action"] = "BLOCKED"
@@ -673,7 +674,7 @@ def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, to
                     or existing["digest"] != plan["base_digest"]
                 ):
                     raise ValueError("PROPOSAL_STALE " + item["id"])
-                if existing["digest"] == digest:
+                if existing["digest"] == digest and existing["status"] != "STALE":
                     skipped.append({"canonical_key": key, "reason": "ALREADY_PRESENT"})
                     continue
                 action, version, previous_version = "SUPERSEDE", existing["version"] + 1, existing["version"]
