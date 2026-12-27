@@ -21,3 +21,6 @@ Face 124 sampled radial error increased in the reviewed 2D comparison from 0.002
 `trial.py` combines unchanged `volume_law.py` with reviewed `cone_law.py`. `monitor.py` sets the isolated working directory, explicit vendor path and one-thread environment, and enforces wall/RSS limits. Gmsh address-space limit is set by `trial.py`. `check_volume.py`, `verify.py` and `identity.py` independently reopen the saved actual mesh. `plan.json` records expected surface identity and limitations before launch. `evidence/` contains full logs, raw JSON and copied reviewed 2D preflight/comparison.
 
 The ZIP includes the exact original STEP and role-rule JSON for reproducibility, with hashes; do not publish sensitive engineering source publicly. No vendor binaries or wheels are included.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)。

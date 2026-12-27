@@ -23,3 +23,6 @@ The new dimension-3/tag1 law takes the smaller of the previous finite trimmed to
 ## Evidence and next gate
 
 `trial.py`, laws, monitor, original STEP and role rules are included. `check_volume.py`, `verify.py` and `identity.py` independently read the actual saved result; full logs and JSON are in evidence/. The frozen proposal and 2D comparison are included. Root must review this artifact before requesting one independent native check. No native check or CFD was launched by this task.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)。

@@ -18,3 +18,6 @@ Fractions use all cells for determinant, all faces for face counts; not a claim 
 Native check elapsed11.539s, peak691142656B; all native processes below180s/2GiB guard. Exact absoluteargv/cwd/environment in evidence/preflight.json and per-step JSON. Oldcases untouched; no environment scripts sourced. Initial source-path string replacement pointed to older2D mesh; SHA assertion stopped preflight before any export/native action. Corrected to authorized cone-grading-volume source; only validated chain executed.
 
 All source/export/readback evidence, logs, native badsets, scripts and case retained. Archive excludes installed libraries/packages/binaries.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)。

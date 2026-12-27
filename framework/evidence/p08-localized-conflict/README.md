@@ -29,3 +29,6 @@ Use the captured local patch to set gap-aware/chord-error-based sizing for faces
 
 ## Reproduction
 trial.py+monitor.py reproduce the single diagnostic using existing vendor and original source paths. read_conflict.py is mesh readback only. check_cad.py imports unchanged CAD and projects the captured point; no meshing. evidence contains raw logs, caps receipt, node/entity mapping and analytic checks.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../docs/rd-foundation/retired-mesh-evidence/README.md)。

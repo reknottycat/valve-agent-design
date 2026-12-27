@@ -11,3 +11,6 @@ Read-only zone source: https://sources.debian.org/data/main/o/openfoam/1912.2006
 
 ## Final native diagnostic (separately authorized)
 checkMesh explicitly inspected -time1 with explicitcwd/env; no zone repair. **Failed10** despite exit0. Native55zero/negativevolume cells,min−2.72497149083334e−8m3; maxnonorthogonality174.5467588deg/983errors; maxskew1098.862364/14299highskewfaces;5877incorrectfacepyramids;84260concavecells. Numericalpolyhedralmethod failed on this0degreecandidate, notmerelymetadata loss. Native5.928s,765849600BpeakRSS; sourceanddualcorehashesunchanged. Stop: no param retry, zone editing or CFD. Previous custom71nonpositivecell count is NOT substituted for official55; differentdecomposition metrics explicitly retained.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../docs/rd-foundation/retired-mesh-evidence/README.md)。
