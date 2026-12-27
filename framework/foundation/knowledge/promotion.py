@@ -11,13 +11,15 @@ import json
 import sqlite3
 import sys
 from collections import Counter, defaultdict
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import knowledge_schema as ks
+import knowledge_acceptance as acceptance
+import ontology_patch as ontology
 
 EVENT_TYPES = {"PROPOSAL_CREATED", "PROPOSAL_REVIEWED", "PROMOTION_APPLIED"}
 DECISIONS = {"APPROVE": "APPROVED", "REJECT": "REJECTED", "HOLD": "HOLD"}
@@ -179,7 +181,8 @@ def _apply_commit(state, proposal, commit, applied_at):
     elif action == "SUPERSEDE":
         previous_version = commit.get("previous_version")
         current = state["items"].get(key)
-        if current is None or current["version"] != previous_version or current["status"] != "ACTIVE":
+        if (current is None or current["version"] != previous_version
+                or current["status"] not in {"ACTIVE", "STALE", "WITHDRAWN"}):
             raise ValueError("LEDGER_INVALID_SUPERSEDE")
         current["status"] = "SUPERSEDED"
         current["superseded_by"] = version
@@ -224,6 +227,7 @@ def project_internal(conn):
     events = load_events(conn)
     state = {
         "items": {},
+        "edges": {},
         "versions": {},
         "proposals": {},
         "events": events,
@@ -307,6 +311,18 @@ def project_internal(conn):
             state["revision"] = max(state["revision"], payload["store_revision"])
             for commit in payload["committed"]:
                 _apply_commit(state, proposal, commit, ev["occurred_at"])
+            if "acceptance" in payload:
+                receipt = payload["acceptance"]
+                proposal["apply"]["acceptance"] = receipt
+                patch = receipt["patch"]
+                for commit in payload["committed"]:
+                    key = commit["canonical_key"]
+                    edge = patch["changes"][commit["item"]["id"]]
+                    state["edges"][key] = edge
+                    if edge["op"] == "WITHDRAW":
+                        state["items"][key]["status"] = "WITHDRAWN"
+                for key in patch["reopen"]:
+                    state["items"][key]["status"] = "STALE"
         else:
             raise ValueError(f"UNKNOWN_EVENT_TYPE {event_type}")
     return state
@@ -372,7 +388,8 @@ def _plan_item(delta, item, current_items, policy, allow_synthetic, today):
         if existing is None:
             plan["computed_action"] = "BLOCKED"
             plan["reasons"].append("NO_EXISTING_KEY_FOR_SUPERSEDE")
-        elif existing["digest"] == digest:
+        # Revalidating a stale consumer can change only its versioned dependency.
+        elif existing["digest"] == digest and existing["status"] != "STALE":
             plan["computed_action"] = "NO_CHANGE"
         elif synthetic and not existing.get("test_only", False):
             plan["computed_action"] = "BLOCKED"
@@ -382,7 +399,9 @@ def _plan_item(delta, item, current_items, policy, allow_synthetic, today):
     return plan
 
 
-def _required_review_role(items, policy):
+def _required_review_role(items, policy, current):
+    # A withdrawal or lower-authority replacement must not evade the original approval.
+    items = items + [current[i["canonical_key"]] for i in items if i["canonical_key"] in current]
     human_authorities = set(policy["human_approver_authorities"])
     if any(item["authority"] in human_authorities for item in items):
         return "HUMAN_APPROVER"
@@ -449,10 +468,10 @@ def propose_delta(conn, delta, root, proposed_by, *, policy=None, allow_syntheti
     any_synthetic = bool(delta.get("test_only")) or any(
         ks.item_is_synthetic(delta, item) for item in delta["items"]
     )
-    required_role = _required_review_role(delta["items"], policy)
     policy_sha256 = ks.sha256_text(ks.canonical_json(policy))
     with write_transaction(conn):
         state = project_internal(conn)
+        required_role = _required_review_role(delta["items"], policy, state["items"])
         plans = [
             _plan_item(delta, item, state["items"], policy, allow_synthetic, today)
             for item in delta["items"]
@@ -534,7 +553,7 @@ def review_proposal(conn, proposal_id, reviewer, decision, basis, *, role="INDEP
             and reviewer.strip().casefold() == proposal["proposed_by"].strip().casefold()
         ):
             raise ValueError("SELF_REVIEW_FORBIDDEN")
-        required_role = _required_review_role(proposal["delta"]["items"], effective_policy)
+        required_role = _required_review_role(proposal["delta"]["items"], effective_policy, state["items"])
         if required_role == "HUMAN_APPROVER" and role != "HUMAN_APPROVER":
             raise ValueError("HUMAN_APPROVER_REQUIRED")
         if decision == "APPROVE":
@@ -570,9 +589,25 @@ def review_proposal(conn, proposal_id, reviewer, decision, basis, *, role="INDEP
     }
 
 
+def _store_path(conn):
+    return conn.execute("PRAGMA database_list").fetchone()["file"]
+
+
+def review_binding(conn, proposal_id, root):
+    with ExitStack() as stack:
+        state = project_internal(conn)
+        proposal = state["proposals"].get(proposal_id)
+        if not proposal or proposal["status"] != "APPROVED" or proposal["test_only"]:
+            raise ValueError("APPROVED_PRODUCTION_PROPOSAL_REQUIRED")
+        _, packet = acceptance.prepare(stack, root, _store_path(conn), proposal, state, utc_today())
+        return {"binding": packet["binding"], "binding_sha": packet["binding_sha"]}
+
+
 def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, today=None):
     today = today or utc_today()
-    with write_transaction(conn):
+    if conn.in_transaction:
+        raise ValueError("APPLY_REQUIRES_OWN_TRANSACTION")
+    with ExitStack() as stack, write_transaction(conn):
         state = project_internal(conn)
         proposal = state["proposals"].get(proposal_id)
         if proposal is None:
@@ -583,7 +618,7 @@ def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, to
             raise ValueError(f"PROPOSAL_NOT_APPROVED {proposal['status']}")
         effective_policy = _effective_policy(proposal, policy)
         review = proposal.get("review") or {}
-        required_role = _required_review_role(proposal["delta"]["items"], effective_policy)
+        required_role = _required_review_role(proposal["delta"]["items"], effective_policy, state["items"])
         if required_role == "HUMAN_APPROVER" and review.get("reviewer_role") != "HUMAN_APPROVER":
             raise ValueError("HUMAN_APPROVER_REQUIRED")
         if effective_policy.get("require_independent_review"):
@@ -639,7 +674,7 @@ def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, to
                     or existing["digest"] != plan["base_digest"]
                 ):
                     raise ValueError("PROPOSAL_STALE " + item["id"])
-                if existing["digest"] == digest:
+                if existing["digest"] == digest and existing["status"] != "STALE":
                     skipped.append({"canonical_key": key, "reason": "ALREADY_PRESENT"})
                     continue
                 action, version, previous_version = "SUPERSEDE", existing["version"] + 1, existing["version"]
@@ -672,6 +707,12 @@ def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, to
             "committed": committed,
             "skipped": skipped,
         }
+        if not all(ks.item_is_synthetic(proposal["delta"], item) for item in proposal["delta"]["items"]):
+            if skipped:
+                raise ValueError("PATCH_REQUIRES_CHANGED_ITEMS_ONLY")
+            payload["acceptance"] = acceptance.accept(
+                stack, root, _store_path(conn), proposal, state, today
+            )
         _append_event(
             conn, "PROMOTION_APPLIED", payload,
             proposal_id=proposal_id,
@@ -697,11 +738,12 @@ def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, to
 
 
 def current_store(state):
+    excluded = ontology.unavailable(state, utc_today())
     return {
         "schema": ks.STORE_SCHEMA_ID,
         "revision": state["revision"],
         "generated_at": now_iso(),
-        "items": [copy.deepcopy(state["items"][key]) for key in sorted(state["items"])],
+        "items": [copy.deepcopy(state["items"][key]) for key in sorted(state["items"]) if key not in excluded],
     }
 
 
@@ -732,7 +774,8 @@ def proposal_summary(proposal):
 
 def build_report(state, today=None):
     today = today or utc_today()
-    items = list(state["items"].values())
+    excluded = ontology.unavailable(state, today)
+    items = [v for k, v in state["items"].items() if k not in excluded]
     proposals = list(state["proposals"].values())
     by_layer = Counter(item["layer"] for item in items)
     by_authority = Counter(item["authority"] for item in items)
@@ -772,6 +815,7 @@ def build_report(state, today=None):
         "generated_at": now_iso(),
         "revision": state["revision"],
         "active_items": len(items),
+        "unavailable_keys": sorted(excluded),
         "versions_total": sum(len(versions) for versions in state["versions"].values()),
         "test_only_items": sum(1 for item in items if item.get("test_only")),
         "by_layer": dict(sorted(by_layer.items())),
@@ -840,6 +884,9 @@ def main(argv=None):
     p.add_argument("--basis", required=True)
     p.add_argument("--review-ref", default="")
     p.add_argument("--policy")
+    p = sub.add_parser("binding")
+    p.add_argument("--proposal", required=True)
+    p.add_argument("--root", required=True)
     p = sub.add_parser("apply")
     p.add_argument("--proposal", required=True)
     p.add_argument("--root", required=True)
@@ -889,6 +936,9 @@ def main(argv=None):
                     role=args.role, review_ref=args.review_ref, policy=policy,
                 )
                 _write_output(result, None)
+                return 0
+            if args.command == "binding":
+                _write_output(review_binding(conn, args.proposal, args.root), None)
                 return 0
             if args.command == "apply":
                 policy = ks.load_policy(args.policy)

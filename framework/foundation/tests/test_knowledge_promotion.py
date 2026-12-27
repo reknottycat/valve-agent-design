@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "workflow"))
 import knowledge_schema as ks
 import promotion as promo
 import task_ledger as tl
+import knowledge_fixture as fixture
 
 
 class KnowledgePromotionTests(unittest.TestCase):
@@ -46,7 +47,7 @@ class KnowledgePromotionTests(unittest.TestCase):
         return {
             "source_id": "SIM-PACK-01",
             "source_type": source_type,
-            "locator": "full",
+            "locator": "L1",
             "version": version,
             "evidence_path": rel_path,
             "sha256": digest,
@@ -117,10 +118,10 @@ class KnowledgePromotionTests(unittest.TestCase):
         )
 
     def approve(self, proposal_id, *, reviewer="independent-reviewer", role="INDEPENDENT_REVIEWER",
-                decision="APPROVE", policy=None):
+                decision="APPROVE", policy=None, review_ref=""):
         return promo.review_proposal(
             self.conn, proposal_id, reviewer, decision, "Reviewed synthetic evidence and scope.",
-            role=role, policy=policy if policy is not None else self.policy,
+            role=role, review_ref=review_ref, policy=policy if policy is not None else self.policy,
         )
 
     def promote(self, delta, *, allow_synthetic=True):
@@ -292,7 +293,7 @@ class KnowledgePromotionTests(unittest.TestCase):
         )
         official_delta = self.delta(
             items=[official_item],
-            delta_id="KD-SIM-20261224-105",
+            delta_id="KD-SIM-20261224-105", usage="STUDY",
             test_only=False,
         )
         proposed = self.propose(official_delta, allow_synthetic=False)
@@ -300,8 +301,14 @@ class KnowledgePromotionTests(unittest.TestCase):
         self.assertEqual(proposed["required_review_role"], "HUMAN_APPROVER")
         with self.assertRaisesRegex(ValueError, "HUMAN_APPROVER_REQUIRED"):
             self.approve(proposed["proposal_id"], role="INDEPENDENT_REVIEWER")
-        self.approve(proposed["proposal_id"], reviewer="human-approver", role="HUMAN_APPROVER")
-        promo.apply_proposal(self.conn, proposed["proposal_id"], self.root, policy=self.policy)
+        self.approve(proposed["proposal_id"], reviewer="human-approver", role="HUMAN_APPROVER",
+                     review_ref="review")
+        with self.assertRaisesRegex(ValueError, "TASK_LEDGER_REQUIRED"):
+            promo.apply_proposal(self.conn, proposed["proposal_id"], self.root, policy=self.policy)
+        with fixture.ready(self.root, self.conn, proposed["proposal_id"]) as external:
+            promo.apply_proposal(self.conn, proposed["proposal_id"], self.root, policy=self.policy)
+            self.assertEqual([c.args[1] for c in external["verify_signature"].call_args_list],
+                             ["kb-review", "kb-approve"])
         current = promo.current_store(promo.project_internal(self.conn))
         self.assertEqual(current["items"][0]["canonical_key"], "std.example.rule")
         self.assertFalse(current["items"][0]["test_only"])
@@ -599,7 +606,7 @@ class KnowledgePromotionTests(unittest.TestCase):
         )
         official_delta = self.delta(
             items=[self.official_item(item_id="KN-051", canonical_key="std.iso.official")],
-            delta_id="KD-SIM-20261224-511",
+            delta_id="KD-SIM-20261224-511", usage="STUDY",
             test_only=False,
         )
 
@@ -632,9 +639,10 @@ class KnowledgePromotionTests(unittest.TestCase):
         for result in (prod_first_syn, prod_first_off):
             promo.review_proposal(
                 conn2, result["proposal_id"], "independent-reviewer", "APPROVE",
-                "Reviewed synthetic evidence and scope.", policy=self.policy,
+                "Reviewed synthetic evidence and scope.", policy=self.policy, review_ref="review",
             )
-        promo.apply_proposal(conn2, prod_first_off["proposal_id"], self.root, policy=self.policy)
+        with fixture.ready(self.root, conn2, prod_first_off["proposal_id"]):
+            promo.apply_proposal(conn2, prod_first_off["proposal_id"], self.root, policy=self.policy)
         with self.assertRaisesRegex(ValueError, "SYNTHETIC_MIX_WITH_PRODUCTION_STORE"):
             promo.apply_proposal(conn2, prod_first_syn["proposal_id"], self.root, policy=self.policy)
         state2 = promo.project_internal(conn2)
