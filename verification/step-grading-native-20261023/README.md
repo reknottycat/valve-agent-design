@@ -13,3 +13,6 @@ Native Failed 3 versus baseline Failed 3. Exit0 is not PASS. No engineering rele
 | ratio | 112 (0.007505%) | 1 (0.000061%) |
 
 Maxskew 3.66000889652733→2.36008089639052; maxnonorthogonality 89.7807095209027→89.4180026389237. Fractions use allcells or allfaces as stated, not native tested subset. Native walltime14.063s, peakRSS759996416B. Totalvolume 0.0637018963656401→0.0637073024273604m³ (+0.00849%); bbox unchanged. This source surface refinement changes the faceted geometry: source/export identity does not prove geometry equivalence to prior cone. Positive cell volumes, facepyramids and facetets pass. Lowdet absolute count AND fraction worsen; average nonorthogonality25.47149→25.57188 also worsens. See full raw log for every deterioration, all geometry/topology results and volume extrema. All source/copy scripts,case,badsets,logs preserved; installed runtime binaries/packages excluded.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)。

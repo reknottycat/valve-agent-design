@@ -41,3 +41,32 @@ desktop.ini
 #   runs/**/out/parts/*.step   参数化零件模型
 #   runs/**/out/geometry_check.json
 #   *.log.blockMesh / log.checkMesh / log.simpleFoam   求解日志
+
+# Historical retired raw artifacts; recover only in a separate research workspace.
+/framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip*
+/framework/evidence/p08-boundary-grading/archives/boundary-grading-volume.zip*
+/framework/evidence/p08-boundary-grading/archives/boundary-grading.zip*
+/framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip*
+/framework/evidence/p08-gmsh-bounded-trial/p08-gmsh-bounded-trial.zip*
+/framework/evidence/p08-localized-conflict/p08-localized-conflict.zip*
+/framework/evidence/p08-meshing-sequence/valve-diagnostic-sequence-20261023.zip*
+/framework/evidence/p08-native-quality/native-quality-evidence.zip*
+/framework/evidence/p08-two-pair-volume/two-pair-volume.zip*
+/verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip*
+/verification/cone-grading-surface-20261023/archive/cone-grading-surface.zip*
+/verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip*
+/verification/local-volume-grading-20261023/archive/local-volume-grading.zip*
+/verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip*
+/verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip*
+/verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip*
+/verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip*
+/verification/step-grading-native-20261023/archive/step-grading-native-quality.zip*
+/verification/step-grading-surface-20261023/archive/step-grading-surface.zip*
+/verification/step-grading-volume-20261023/archive/step-grading-volume.zip*
+/runs/20261006/C0/T02/crops/
+/runs/20261006/C0/T12/out/assembly/*.step
+/runs/20261006/C0/T12/out/parts/*.step
+/runs/20261006/C0/T12/out/parts/*.brep
+/runs/20261006/C0/T12/out/cfd/*.step
+/runs/20261006/C0/T40/*.dxf
+/runs/20261006/C0/T40/*.dwg

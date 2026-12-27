@@ -1,0 +1,1059 @@
+{
+  "schema_version": 1,
+  "source_ref": "4939149542df15b9885630a54574ce98c24ad18d",
+  "scope": "historical raw archives and obsolete C0 derivative assets only; source drawings, text evidence, active CI fixtures and current design untouched",
+  "archive_files": [
+    {
+      "path": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip.part01",
+      "bytes": 8000000,
+      "sha256": "c26f904de57afe88746ded721d04436dab922cba8dbb31723ebe29eac66f3d48",
+      "git_blob": "d5006436f3c50bb7c9b28230553d67f9228c5f72",
+      "group": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip.part02",
+      "bytes": 8000000,
+      "sha256": "0fd48686acaa06a1f59262db9c6bd1e8487af63c3824bb46cfafec799fdb4384",
+      "git_blob": "0dc95dd14f86a7feb125a42f4646461c504dc332",
+      "group": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip.part03",
+      "bytes": 1591975,
+      "sha256": "9393d32c56f52c1ec5780c96e9ef2bd5e35b64e9a565604685744a2e7c2fded7",
+      "git_blob": "300f226c379971d789d75ef822544cf3f0c322d0",
+      "group": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-boundary-grading/archives/boundary-grading-volume.zip",
+      "bytes": 6584002,
+      "sha256": "5286f3226fa6ecc32a471d558c57b6dea9357096c2cfa436130d94634187c886",
+      "git_blob": "9ba444dfd8aadbaa1d84076576753d3fc1faec1f",
+      "group": "framework/evidence/p08-boundary-grading/archives/boundary-grading-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-boundary-grading/archives/boundary-grading.zip",
+      "bytes": 3821620,
+      "sha256": "c3fa2c4ab15e8db0c6400d389ae7082132b88399dfdab96bc3615607954afaff",
+      "git_blob": "f740ed3fd39264a5bafc620ec0c77b6e19107d58",
+      "group": "framework/evidence/p08-boundary-grading/archives/boundary-grading.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part01",
+      "bytes": 8000000,
+      "sha256": "f8556cce5b9edbb007bdd91beb1b8397787c4ef0c0a6c213913abdf6d3bec6b7",
+      "git_blob": "33dc46b9c3ff16d392d8fc1572840e17571e704f",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part02",
+      "bytes": 8000000,
+      "sha256": "9f7b9c394fffc0f5ea6aa9eec22483c1d664a9cb4a0710e2ea8483a491c35aba",
+      "git_blob": "e86b0676c63db98b55930825c1d3b3b30aff1525",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part03",
+      "bytes": 8000000,
+      "sha256": "7dc26516e4fb2d2304bd6d94820575816d8daa620852363ae461573674d96119",
+      "git_blob": "ae853f6c1e217609d0d7aaed4d0148d9081c7e1b",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part04",
+      "bytes": 8000000,
+      "sha256": "b9027f6332ba5eb9f60bd8ca105611b637878c9d1ef9e65b5baaa275b2008121",
+      "git_blob": "13b998bb1952c3ece6f310646190c57d147cb0e3",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part05",
+      "bytes": 8000000,
+      "sha256": "b4b99338fc2a29b1becb6db0a660f473e44efdda8f24b49f3e3fc1c9a9c65459",
+      "git_blob": "e11d1573b86fe5022543d277d0834803b2f5a08b",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part06",
+      "bytes": 8000000,
+      "sha256": "e3b7cdc2c294cdf4e5b62e8789cc9a8d5467a1d42fd5b1b881857e78eb6ebacc",
+      "git_blob": "be17d5c62cca885349e3a262904b845977539227",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part07",
+      "bytes": 2865181,
+      "sha256": "12dd24b09d474569bfab0a8db0557a74f6b0f2ce574b6d1647a562ae9e1949af",
+      "git_blob": "4393eab40e8bd3fae2e9f61886d763b0fca6c06e",
+      "group": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-gmsh-bounded-trial/p08-gmsh-bounded-trial.zip",
+      "bytes": 2959622,
+      "sha256": "cc46214a4b979308aecadde9612bfba6a219448244d1e2601180e6f0c520a00f",
+      "git_blob": "b5d0aa07cc86bc7b248e49705278efb514d2d40f",
+      "group": "framework/evidence/p08-gmsh-bounded-trial/p08-gmsh-bounded-trial.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-localized-conflict/p08-localized-conflict.zip",
+      "bytes": 2884793,
+      "sha256": "9ec3e43fb2764aee9b8c5fe0886ecfe87fa718f670b46a8dd61849ff98684400",
+      "git_blob": "5dc55436770b6e59365be59edd99be1b658b4ddc",
+      "group": "framework/evidence/p08-localized-conflict/p08-localized-conflict.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-meshing-sequence/valve-diagnostic-sequence-20261023.zip",
+      "bytes": 12491548,
+      "sha256": "05155d89f098f4827155972f7dd12f8b10625963d77d60a30be484b9417d912f",
+      "git_blob": "027b3740d6f73d0ba2a72c968b97f726fdf50382",
+      "group": "framework/evidence/p08-meshing-sequence/valve-diagnostic-sequence-20261023.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-native-quality/native-quality-evidence.zip.part01",
+      "bytes": 8000000,
+      "sha256": "f5893570cc935b621331170de22b3d8b85717e077ca7c9a959bc76eb722f2f22",
+      "git_blob": "e24f77f8fa85cc6bfbf39eb074b249bcfe633321",
+      "group": "framework/evidence/p08-native-quality/native-quality-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-native-quality/native-quality-evidence.zip.part02",
+      "bytes": 7062172,
+      "sha256": "63613c7978b6daa239a8fc83e861247cce8beb51c5ba77cebf3f19bd7dac699a",
+      "git_blob": "206cc71cbf242b3e835793ebc3df7dd385f0b37f",
+      "group": "framework/evidence/p08-native-quality/native-quality-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "framework/evidence/p08-two-pair-volume/two-pair-volume.zip",
+      "bytes": 5608825,
+      "sha256": "68294c65a22c7259a99c54f97021a6dd52837ec202c2cfab0e5973cd42f3e89c",
+      "git_blob": "9d842ca44c913ef31d2eca33ee80f4deb8b7386d",
+      "group": "framework/evidence/p08-two-pair-volume/two-pair-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part01",
+      "bytes": 8000000,
+      "sha256": "79c59ec813d3f2e06f2c88eceab6a4d3d60f56be48fc25f0a5ef3af0db14c7cf",
+      "git_blob": "879c3381f0ce90ff64cce075299cd66a42f489a4",
+      "group": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part02",
+      "bytes": 8000000,
+      "sha256": "62dee6f60391c4aa7c60f10478f3c75d6cdf5f14343fec5e0e9ffaa34f7e77b8",
+      "git_blob": "0877c2a59a9d0ae4b1466f3497d1bf48592a33e1",
+      "group": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part03",
+      "bytes": 8000000,
+      "sha256": "d887eda5299d6f439c6d8e6b1d7096d012aa70a1595802d448e4697e12d3e358",
+      "git_blob": "3d71d041dba8af7dbdfcd41b08ea82716d01fa9a",
+      "group": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part04",
+      "bytes": 8000000,
+      "sha256": "eb3b65ea4c3c78a0fdf1ab62e80da8023b343aa9a21d48c758213519491ca89f",
+      "git_blob": "65c5b0ff4126ec951567803c1c20e63cbb40d9b1",
+      "group": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part05",
+      "bytes": 8000000,
+      "sha256": "6ba1333477d1172359aedf65bf346a72faedacb05d64b90f6e98dd73bf1f5761",
+      "git_blob": "dd66789917378b735bffc867e5b88454d1ea87f3",
+      "group": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part06",
+      "bytes": 893717,
+      "sha256": "0975d12bdf4214098c2c6e3f6a64cfc9d758774535dbcc61fa2617bba7a2db07",
+      "git_blob": "3ddbf12d1b36db27fcbc76ec9854ce54abf861b4",
+      "group": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-surface-20261023/archive/cone-grading-surface.zip.part001",
+      "bytes": 4528075,
+      "sha256": "fe81cd6a31b40f686fe5e0676c7f4f0279774a79974c6345bc11d7a62c4fbcfc",
+      "git_blob": "fd19554257444a3b70ec6144fba9bf3346c12b6e",
+      "group": "verification/cone-grading-surface-20261023/archive/cone-grading-surface.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip.part001",
+      "bytes": 8000000,
+      "sha256": "559635e22f987632fbbbdb6e92b07132c1ded3349ee799f9c1421a44f584eded",
+      "git_blob": "c7f0eabcbf24e1b841669d892df269fb7ba22d66",
+      "group": "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip.part002",
+      "bytes": 7050324,
+      "sha256": "bfbf546c335102e6eca9a6bee95fd29a57c3f60fc2f9eab18839fc7c7733aa00",
+      "git_blob": "e5510b9998fe3717ab0cc7b1b35ab6060ee7ce86",
+      "group": "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-20261023/archive/local-volume-grading.zip.part01",
+      "bytes": 8000000,
+      "sha256": "6c20110d39d7714e3ecae94aada3854887fcd6c533be19f92c3bb1eb96f03504",
+      "git_blob": "17ca500a2554a2087dffddd558da6c494b70aff9",
+      "group": "verification/local-volume-grading-20261023/archive/local-volume-grading.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-20261023/archive/local-volume-grading.zip.part02",
+      "bytes": 5012610,
+      "sha256": "1879172bc08e7ab3c95ebd6799729b4e42d4b340ad975bbfd010dfd713f993c1",
+      "git_blob": "3cabba5a8882e5560bf54a25580881f3b735933a",
+      "group": "verification/local-volume-grading-20261023/archive/local-volume-grading.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part01",
+      "bytes": 8000000,
+      "sha256": "248ad490f693cd83f2f4cab20a98d2ebb3e262b7b042145287776f0eadbfb6d8",
+      "git_blob": "4826d9bbfb897a5789ad2fa0e85afb33b79f8337",
+      "group": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part02",
+      "bytes": 8000000,
+      "sha256": "e87475e67af2929c522d179c8abfca6244d715af8e0c9ba807ed1514edb1a7fa",
+      "git_blob": "260dd995573ea5f29a3dd4ee76ec9cd13540211c",
+      "group": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part03",
+      "bytes": 8000000,
+      "sha256": "89214c2d6ccec1434a3a65da82476a75312ac3881779e67460c4d29242fe1991",
+      "git_blob": "3e3441dd1ce6503dc6ab926ccb82f4f815c8afc6",
+      "group": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part04",
+      "bytes": 8000000,
+      "sha256": "d4117047e83d14ec1ccceccc2314dffbcc3ea51a59b33b008582d35dd2847bf1",
+      "git_blob": "8846cea8f69376469cbe166b6c1a6989fabeca83",
+      "group": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part05",
+      "bytes": 3812306,
+      "sha256": "acf85381299efa3472ca60a18cc49a31fa1889df171e2169e55b6da10c656472",
+      "git_blob": "349aa2dfa4679f86248196c55608a5c719948c06",
+      "group": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part01",
+      "bytes": 8000000,
+      "sha256": "89d642781484ba20b20502b9f2299f5ce655f6d0e3db129fc2acd437ab6677d8",
+      "git_blob": "5f249050a417b5caa81caa6ef5140cbf258e2899",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part02",
+      "bytes": 8000000,
+      "sha256": "fec8eeaa0c4714fc00fdadb3dc94b64a719137cea6a282eb8692ddb9c1de16e6",
+      "git_blob": "a89eadcff0dbc2cd86b91f384ac5282c175824dc",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part03",
+      "bytes": 8000000,
+      "sha256": "949d520b31f08b2bf800363024c2da676f035f8b2974ac3c00fdca93a95c3e63",
+      "git_blob": "07813b5fc7d50d2634c5c1bbdbd52c3db907d9b1",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part04",
+      "bytes": 8000000,
+      "sha256": "0ca12b4e48076e02441e772126ba6b765d99773cadd475ef678dd74d4ade0b12",
+      "git_blob": "f804c16d011baf23da88f55ceedde5ebf4e167f0",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part05",
+      "bytes": 8000000,
+      "sha256": "7c00ca12672c0166e17b87741ab9230d145b7b999b08fefb3cda2aaa3de08488",
+      "git_blob": "3f054800efdf596b56e3b5eb6621f63dcdd84ec1",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part06",
+      "bytes": 8000000,
+      "sha256": "7af0feaf62dc1779bdd1d71bc012d08847cdcb10fb36584cba2a6178834bb622",
+      "git_blob": "5bc5541e5f2876ff51020965c069a8c8144729e7",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part07",
+      "bytes": 8000000,
+      "sha256": "e33b32b69b5382796512168de0392d8f9ec13878a96f8f446299655848c3b942",
+      "git_blob": "40f2c62bcbbd269289e6beaf942f4285949841bd",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part08",
+      "bytes": 5885438,
+      "sha256": "5c084a429b67fe68bd6b285b54adb962a13c76b60b72295fbad73eb680c8336d",
+      "git_blob": "db8214575e55abb7f79d418c90928daf56d8b9c3",
+      "group": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part01",
+      "bytes": 8000000,
+      "sha256": "bfb15849ba8c1ebd2c5c7500aac631ac05d73d0237f345a68a3640c54481d5c9",
+      "git_blob": "48f40a2ed07aa5b0e83a95436892d6e43363a160",
+      "group": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part02",
+      "bytes": 8000000,
+      "sha256": "7a8e1cd5e410d2a2506fbdb6ba08bf80dc77182494a67c2459b57f979bf8665c",
+      "git_blob": "bb6a4b317819221eeb59cd0d61047805222a8791",
+      "group": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part03",
+      "bytes": 8000000,
+      "sha256": "e5ee811399ff98cb81c540a2bf528f23d0aa678535279483dc65840d809a2e5e",
+      "git_blob": "f2af16c2e01d12e81f634364860c1a5cafa2a50b",
+      "group": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part04",
+      "bytes": 115898,
+      "sha256": "b41ba90a7dec9eef5266a7a69c29297c919f56f179f4311289284802091bb3b1",
+      "git_blob": "576e9285b2e0b1528e64a9bb01d38f418e6b76bb",
+      "group": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part01",
+      "bytes": 8000000,
+      "sha256": "42822ad92012c42f41ac3f1cd1935729af8e1ba269a8000baa9d56850f6b9128",
+      "git_blob": "1204df8a6fcb1500be0c79abe7b31d3b293e3694",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part02",
+      "bytes": 8000000,
+      "sha256": "f9eeba5896b46637430b426980a6bc19dcc0584e0d41189d6d65ba315310368b",
+      "git_blob": "c472858ec7d457d1594858b08c8dc306425405da",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part03",
+      "bytes": 8000000,
+      "sha256": "a79e483a16565827172c5fa33d5639d7423df0babdbeae626218ec520ccd368f",
+      "git_blob": "32f562339dec1eb9136323c1d93c5eacc5f9fdf2",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part04",
+      "bytes": 8000000,
+      "sha256": "58dd059f74ad9a4389dc891ce01d8f3f08c1207ecd5b5f5d2a95ff4d5be593ec",
+      "git_blob": "9643642b755a9e19b24d358642991489620532f3",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part05",
+      "bytes": 8000000,
+      "sha256": "3fbb9d2e5e7aa4ea4d708cf491490ffa506fa5f9f00da093205e152e3f21aa91",
+      "git_blob": "ed3c5f9d552752013b3b38e87317a4b824178fbd",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part06",
+      "bytes": 8000000,
+      "sha256": "4d7f8fc544afb2d36832c849506b41ccc74798e322b14a6e9cbca9b967c400c2",
+      "git_blob": "d03afc3b557848e43ab87da9ca5339f491cc89d7",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part07",
+      "bytes": 2860945,
+      "sha256": "e98d2a8a7640bd9a4a5ef0c595eb1730908a9e3afe87080f9c73b596fb2e9563",
+      "git_blob": "70cdbf10846fb2f6ac7d027c91d5a651ef642e0d",
+      "group": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part01",
+      "bytes": 8000000,
+      "sha256": "d3e88fbfcc4e9deacd4c061102aa7191e6c71a75a5a2685fdf04eab1aa086740",
+      "git_blob": "0cf87186a775e2506c13792d7388fca6027b33dc",
+      "group": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part02",
+      "bytes": 8000000,
+      "sha256": "477172ff3e03c6df4ad2ed7ffcf50f71a5951a3ca2ba149a500b3cbf46299371",
+      "git_blob": "fcfbc7a27c614cac440f13182b1f282c26e6f042",
+      "group": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part03",
+      "bytes": 8000000,
+      "sha256": "4fd23466fbcf3622f74f9e1b69f6369b144be92ace65247401e486b249a8cce4",
+      "git_blob": "e6b79b5124dd007cdbba52fa453637b4017c2eae",
+      "group": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part04",
+      "bytes": 8000000,
+      "sha256": "5253a94b6c5c6052c71d788809ee4164afc3b32cfa8b76fda2c5fb5629c65971",
+      "git_blob": "b344437b1ce31d4f52372c980bf936cbeb72450b",
+      "group": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part05",
+      "bytes": 8000000,
+      "sha256": "1def77a9fdcbd03ca68a40dc85b97a9738011a64cf2a4b5f71c30f2e8bd05500",
+      "git_blob": "379ccd9629d912360eba9b3dd5e7a6d289470228",
+      "group": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part06",
+      "bytes": 5259451,
+      "sha256": "0773dfc8e41029d697036ba0aadf1d3adce23e6fd147f555eba09ab9429fd6e2",
+      "git_blob": "4f67e95189762d7c20b8c0e78a3cd70c99321d4e",
+      "group": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-surface-20261023/archive/step-grading-surface.zip.part001",
+      "bytes": 5182795,
+      "sha256": "df9855a2e9ad3a84fa81a08e274bbb125299ec7579b806b690a605552df3168e",
+      "git_blob": "a9a8d130893e300fd69071da7fe8e5ce7ad60d67",
+      "group": "verification/step-grading-surface-20261023/archive/step-grading-surface.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip.part001",
+      "bytes": 8000000,
+      "sha256": "d3e32f9e6c2b4585c98805655b964344361c5c81bf6aefec9c299eab8790168d",
+      "git_blob": "f505e97deae0a559f8bf7b4fd3b3e54356fbf013",
+      "group": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip.part002",
+      "bytes": 8000000,
+      "sha256": "d98ef0e9830d105151ecff7d6b785e1ed339189cb1a2a822259c532946471f4d",
+      "git_blob": "f5f7d552e384413c578ebd4f97df380fe0bfac2d",
+      "group": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip.part003",
+      "bytes": 693194,
+      "sha256": "cbd2ee85d68961ec2402e044940bce5aa4e297443dbc5b0f48e2b3b81b2ac77c",
+      "git_blob": "4ca60585a0d5b1238a16d8f0e43c1b99b18af937",
+      "group": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip",
+      "reason": "historical proxy mesh or non-accepted numerical diagnostics; not eligible as current product mesh"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L1_general.png",
+      "bytes": 6199010,
+      "sha256": "2813edd8521f13aabe2313e731921c131da82cb1c64a583d76212715a7113fcc",
+      "git_blob": "89e6d6debfe1a27f6bae0af164fbac9a943f92bc",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L1_poz31.png",
+      "bytes": 2798859,
+      "sha256": "5c7d8f96f989ef26e7aec5b29d618e181abbaf5e8b0e25c3b61a2ab6adb4d0b0",
+      "git_blob": "a61c593781aba068027b95d3d89c393d80cd1450",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L1_ris1.png",
+      "bytes": 7470715,
+      "sha256": "89f0d556f476b8a4dec31736d3d0c6097b69415fa7b5822334a91e390a2fb3be",
+      "git_blob": "f14e89cf5d1bf1ba92f572c705e197e8dc6591f9",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L1_ris1_bottom.png",
+      "bytes": 5117803,
+      "sha256": "b0fafc90ba940b0a18782f413b472cd47b684550315173215bca339bc5a04cca",
+      "git_blob": "f141da752aa19a0b55e6a038e7b90e726e4e1872",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L2_otr.png",
+      "bytes": 5977793,
+      "sha256": "ecefadf74b85bb96145c57f9d6f6238ebafcfd673225ea9ed8450fb7a166b3d8",
+      "git_blob": "9b85f332b5c3b76650bdc5153129f4c7cb98e03a",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L2_req_mid.png",
+      "bytes": 4492869,
+      "sha256": "86d8b567fc0808fbfa48687611f30552ec7a3a0ee4921162eac68ec143efd26c",
+      "git_blob": "2d7af28ec14d20f2f52c9021a6eb035dd0716477",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/L2_titleblock.png",
+      "bytes": 1626265,
+      "sha256": "7cba11aa3f6b96104085b25aa9073963c5fd6793973b3d12c1dd64fd61694aa4",
+      "git_blob": "076baee772119ea0974a05cb15f4dd93c3e34193",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/TITLE_DU_RU_zoom.png",
+      "bytes": 278511,
+      "sha256": "615b6ddf81f362bf5f64116397cf9c50554d9eb3b273f8e2feb9e013fce8726e",
+      "git_blob": "4bfe79e3827847f1ce55ec61ff015fcfe64cd528",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/TITLE_product_line.png",
+      "bytes": 749950,
+      "sha256": "974709d7d2b296b02e83022d2a4a3137b22e3c14234fdb753b8b404550cc0178",
+      "git_blob": "f9ae43ceb6cd321f96cd29d0c3dba9d74fb1b4db",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/TITLE_ru_line.png",
+      "bytes": 1111130,
+      "sha256": "355bd48fb82bed30bdf31720967864b66a8a3165fe3356e9ea9f26c9b746aa5c",
+      "git_blob": "44f9cb608430ae35d0c7efa3dcf1c636d14fbfd2",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/chk_file_sheet1_topleft.png",
+      "bytes": 1370606,
+      "sha256": "edbf69353a1821c194d819ea21bc2a5389f1747f54075de7e632b1a1060c3aad",
+      "git_blob": "0bb1371be27c85cb2ebbc55499f4de526a87c5af",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/chk_file_sheet2_topleft.png",
+      "bytes": 1698137,
+      "sha256": "49cdda0b359c222d640464c304f8db3f002ba71aa4e460914703744552de172a",
+      "git_blob": "4799db361ba70675b1bd1cacc76eaf450af0a210",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/s2_otr.png",
+      "bytes": 5962721,
+      "sha256": "e45a6e1eb2b8cba1840315633ef83c03992216e366a163c99b2fda6ddf9e8202",
+      "git_blob": "fac77dd5f61cbfc2071ee351990a3c05f1d12e73",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/s2_reqs_1to18.png",
+      "bytes": 4097050,
+      "sha256": "5256956a8e255205f429e078e0963d576cb53c8444241920271254770dc85e1a",
+      "git_blob": "574dff53f8fb000dd1fe8127d0e8f9fa187882f9",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/s2_reqs_21to30.png",
+      "bytes": 1864681,
+      "sha256": "769a02a513a420cc56087e88992130ea4f2ae2441b5e243d7377b833aa16d6cf",
+      "git_blob": "6e87eb60b4b6215792019e2ba67b4d53e21461ab",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/s2_table.png",
+      "bytes": 1004645,
+      "sha256": "d34e7152065c2b0284ac624b9ba3633e192609f8a4e9b0b205a74943b0300d5d",
+      "git_blob": "a318f5a6fa9ccf49e3ec7a6c72bd105cef342b4c",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/s2_title.png",
+      "bytes": 1566651,
+      "sha256": "0cda7f3ccb57529e792709b224bb404dfdf18b2d2817be06cea19ac8861b58d5",
+      "git_blob": "2471e321d82d479bd6e504b3207ee34b18bcabbf",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T02/crops/s2_vida.png",
+      "bytes": 1996909,
+      "sha256": "59ab801ba96c2678168ee6b7dd64afd4cb3e0cbf1aadc517df2de4a07da4827f",
+      "git_blob": "cb74fb628ab94469a42dbd0cbf3cb99d1ace9a55",
+      "group": "C0",
+      "reason": "derived image crop; original input sheets and OCR text retained"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/assembly/body_asm.step",
+      "bytes": 297101,
+      "sha256": "f3edf41711a939a5600d8bf436e0617bf13731c5bd6bebd3a571cd039d1b8fae",
+      "git_blob": "19b0414176fbfad2e5ac984fd979463bb085d9c6",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/assembly/bonnet_asm.step",
+      "bytes": 31331,
+      "sha256": "87dc616ab0d024728d820069eea662b550c4150bb8e7f74c52db86af2de4d59a",
+      "git_blob": "e25a57b7def341cd8851fa8112c25781556adc45",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/assembly/disc_asm.step",
+      "bytes": 57001,
+      "sha256": "0ad975ad07eea9d53e73eb1f20594b07d9d37533a676dcf43be4b57eae5cea24",
+      "git_blob": "770dff64db04a5b8ebf78cbe32e803fe5edce710",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/assembly/lever_asm.step",
+      "bytes": 39603,
+      "sha256": "e7d9e16e31fa97caa9719e2c44dac31997a01ae9f406507bc28423a26ea147a7",
+      "git_blob": "67922e388176f2e5c1ec2c7a78045a666dc3921a",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/assembly/seat_ring_asm.step",
+      "bytes": 88066,
+      "sha256": "14d17af0a247ba1fe6f2f39c3abc3fcb72d5f28f4d1d4c6f15da7407e221379a",
+      "git_blob": "d9e38e2f0cfa8b61e02017875df68eb351bde003",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/assembly/stem_asm.step",
+      "bytes": 110229,
+      "sha256": "222524091ec2a2d59069c4b03705d733f21d945d121ded116047f0fa9846d54c",
+      "git_blob": "11c645d88933e2df2305bd029b7f1cd060af6500",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/cfd/fluid_domain.step",
+      "bytes": 14453,
+      "sha256": "213553ca4b691a72b656aafa8b14d72327fcca0af5fa0a35bafb8999ce212363",
+      "git_blob": "e868939c6f727e2ebb24bf6edce2229cf6bc97df",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/body.brep",
+      "bytes": 122675,
+      "sha256": "b3d102373fdbf0067982f665c7c96d71784df06b4d29444c2dba2db7b267f324",
+      "git_blob": "f15e4bbcef2b06e5f23f7cec78c8f20ae407d3ae",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/body.step",
+      "bytes": 297101,
+      "sha256": "1a4fbc2d565a1b779f9161ea43115c15415a361aab53add7565a1788c34cc69b",
+      "git_blob": "26dfdbaf16737fb858f528a256f8fafd0271aaf9",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/bonnet.brep",
+      "bytes": 8292,
+      "sha256": "d43ab3762403d76c1cf135cae832d33b94aefb8a87aa329b8521b6da45507eb5",
+      "git_blob": "f35f8f3199aedfe2710fec2bbd3ef6c7e66bcffe",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/bonnet.step",
+      "bytes": 31329,
+      "sha256": "a05d7b2c01b98f8dcb4ad70c536ffade539f3cf6e0cc015b9a9f45dac8d3d376",
+      "git_blob": "b1abf419cfeab9fa8411d5f3db957799a4c064f8",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/disc.brep",
+      "bytes": 13768,
+      "sha256": "bc006a4ced91d88a9daaf3a7b16df285271f176d4dd539544380c388cbcdd549",
+      "git_blob": "6b93eb4a34114c6d9e721f9faae8686e357895b5",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/disc.step",
+      "bytes": 57001,
+      "sha256": "d4b4879d1677d6cec0f4dde0eee0bc976ad206d6598a5734d2962a953a3b498e",
+      "git_blob": "13beb91cfe01c8810b00accc8335f49361e11d3d",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/lever.brep",
+      "bytes": 7525,
+      "sha256": "44056bb7027f6d6ac245b25a73b399f94a08b69ccfedcf835af7fda10582eb84",
+      "git_blob": "1c613cefb1bfd4029cd255be0a0105a223057086",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/lever.step",
+      "bytes": 39597,
+      "sha256": "bf3698a13295cf31d425075462733e3ce54d7c7043bd3e6ad77751c54d189167",
+      "git_blob": "70adc39372590fc39ab396da65144d141f0a9268",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/seat_ring.brep",
+      "bytes": 46389,
+      "sha256": "fc41f338bbcdb8f18069d3a1855b027a9c0334b7d46bf7f7f21651e8e2abdf2f",
+      "git_blob": "5dcb66f0320fd7f6790d2e255bf937dae1e91227",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/seat_ring.step",
+      "bytes": 88066,
+      "sha256": "966005e5bda22c2ef9780fc976f749e927e4c262346c9a3adfcfa4b90262f43c",
+      "git_blob": "a00cf3ae764ef377fa966047516b11cce4148a06",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/stem.brep",
+      "bytes": 58426,
+      "sha256": "21b4065b1c3c53db67e073d9b2b4613d475c162652fff36ef8d782d18acbc6cf",
+      "git_blob": "88a8f61796e93c8f48aa7e22b17969feea31e736",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T12/out/parts/stem.step",
+      "bytes": 110227,
+      "sha256": "f623d3f4aa03155ba595f529d21fb4014c156b6d828e8623f247d67f4ffaa427",
+      "git_blob": "37f0f599252ae79fd2e7ca7c145b75fc0c7396c3",
+      "group": "C0",
+      "reason": "obsolete tilted-disc/lever prototype CAD, not the axial-lift product model"
+    },
+    {
+      "path": "runs/20261006/C0/T40/522-35.4179_C0_GA_envelope.dxf",
+      "bytes": 15805,
+      "sha256": "aed03bd39671342595eec65405d71c7e93e9b8ba2892022c2f60f9e5cfb7c86d",
+      "git_blob": "19941a75f11a90447539d31e726496eaff879005",
+      "group": "C0",
+      "reason": "obsolete C0 envelope CAD; source script and historical report retained"
+    },
+    {
+      "path": "runs/20261006/C0/T40/verified_by_autocad.dwg",
+      "bytes": 22854,
+      "sha256": "1e97ef4264c5112518c34fadd1411a931592d4a9df47f9bfd2fce368a77ab36f",
+      "git_blob": "2a1142118d4cdd676d676ec3df8cf4fe587b4752",
+      "group": "C0",
+      "reason": "obsolete C0 envelope CAD; source script and historical report retained"
+    }
+  ],
+  "archive_groups": [
+    {
+      "archive": "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip",
+      "parts": [
+        "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip.part01",
+        "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip.part02",
+        "framework/evidence/p08-boundary-grading/archives/boundary-grading-native-quality.zip.part03"
+      ],
+      "assembled_sha256": "0238639e09229efad9a1eef273d2c9304ebc345aa9e4af59006f57937d44f334",
+      "zip_crc_verified": true,
+      "log_entries": 10
+    },
+    {
+      "archive": "framework/evidence/p08-boundary-grading/archives/boundary-grading-volume.zip",
+      "parts": [
+        "framework/evidence/p08-boundary-grading/archives/boundary-grading-volume.zip"
+      ],
+      "assembled_sha256": "5286f3226fa6ecc32a471d558c57b6dea9357096c2cfa436130d94634187c886",
+      "zip_crc_verified": true,
+      "log_entries": 4
+    },
+    {
+      "archive": "framework/evidence/p08-boundary-grading/archives/boundary-grading.zip",
+      "parts": [
+        "framework/evidence/p08-boundary-grading/archives/boundary-grading.zip"
+      ],
+      "assembled_sha256": "c3fa2c4ab15e8db0c6400d389ae7082132b88399dfdab96bc3615607954afaff",
+      "zip_crc_verified": true,
+      "log_entries": 4
+    },
+    {
+      "archive": "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip",
+      "parts": [
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part01",
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part02",
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part03",
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part04",
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part05",
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part06",
+        "framework/evidence/p08-dual-zero-rejected/archives/dual-zero-diagnostic.zip.part07"
+      ],
+      "assembled_sha256": "f7f1fdee1b14ad3d6eb5cad9b28b63695502b03f96381069c4a9623d9bc9256a",
+      "zip_crc_verified": true,
+      "log_entries": 5
+    },
+    {
+      "archive": "framework/evidence/p08-gmsh-bounded-trial/p08-gmsh-bounded-trial.zip",
+      "parts": [
+        "framework/evidence/p08-gmsh-bounded-trial/p08-gmsh-bounded-trial.zip"
+      ],
+      "assembled_sha256": "cc46214a4b979308aecadde9612bfba6a219448244d1e2601180e6f0c520a00f",
+      "zip_crc_verified": true,
+      "log_entries": 7
+    },
+    {
+      "archive": "framework/evidence/p08-localized-conflict/p08-localized-conflict.zip",
+      "parts": [
+        "framework/evidence/p08-localized-conflict/p08-localized-conflict.zip"
+      ],
+      "assembled_sha256": "9ec3e43fb2764aee9b8c5fe0886ecfe87fa718f670b46a8dd61849ff98684400",
+      "zip_crc_verified": true,
+      "log_entries": 1
+    },
+    {
+      "archive": "framework/evidence/p08-meshing-sequence/valve-diagnostic-sequence-20261023.zip",
+      "parts": [
+        "framework/evidence/p08-meshing-sequence/valve-diagnostic-sequence-20261023.zip"
+      ],
+      "assembled_sha256": "05155d89f098f4827155972f7dd12f8b10625963d77d60a30be484b9417d912f",
+      "zip_crc_verified": true,
+      "log_entries": 12
+    },
+    {
+      "archive": "framework/evidence/p08-native-quality/native-quality-evidence.zip",
+      "parts": [
+        "framework/evidence/p08-native-quality/native-quality-evidence.zip.part01",
+        "framework/evidence/p08-native-quality/native-quality-evidence.zip.part02"
+      ],
+      "assembled_sha256": "a88263ec63a98e2585f08931da6506b7e7fd7e3dbe32ba3ab34cf2b469af89a3",
+      "zip_crc_verified": true,
+      "log_entries": 10
+    },
+    {
+      "archive": "framework/evidence/p08-two-pair-volume/two-pair-volume.zip",
+      "parts": [
+        "framework/evidence/p08-two-pair-volume/two-pair-volume.zip"
+      ],
+      "assembled_sha256": "68294c65a22c7259a99c54f97021a6dd52837ec202c2cfab0e5973cd42f3e89c",
+      "zip_crc_verified": true,
+      "log_entries": 3
+    },
+    {
+      "archive": "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip",
+      "parts": [
+        "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part01",
+        "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part02",
+        "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part03",
+        "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part04",
+        "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part05",
+        "verification/cone-grading-native-20261023/archive/cone-grading-native-quality.zip.part06"
+      ],
+      "assembled_sha256": "9b9ed629a4987de00fb1cbd29981ce1f5e6f733e3fc5d6ed8ac71fabfb3a7780",
+      "zip_crc_verified": true,
+      "log_entries": 6
+    },
+    {
+      "archive": "verification/cone-grading-surface-20261023/archive/cone-grading-surface.zip",
+      "parts": [
+        "verification/cone-grading-surface-20261023/archive/cone-grading-surface.zip.part001"
+      ],
+      "assembled_sha256": "fe81cd6a31b40f686fe5e0676c7f4f0279774a79974c6345bc11d7a62c4fbcfc",
+      "zip_crc_verified": true,
+      "log_entries": 3
+    },
+    {
+      "archive": "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip",
+      "parts": [
+        "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip.part001",
+        "verification/cone-grading-volume-20261023/archive/cone-grading-volume.zip.part002"
+      ],
+      "assembled_sha256": "bd9c4d991b5c17d37721be9b2537592b2f83e34fce4ea1351257f11db0425e20",
+      "zip_crc_verified": true,
+      "log_entries": 5
+    },
+    {
+      "archive": "verification/local-volume-grading-20261023/archive/local-volume-grading.zip",
+      "parts": [
+        "verification/local-volume-grading-20261023/archive/local-volume-grading.zip.part01",
+        "verification/local-volume-grading-20261023/archive/local-volume-grading.zip.part02"
+      ],
+      "assembled_sha256": "0d7ced9b0b269f0c8a217642161077379623a5db1604ad94547001d196292891",
+      "zip_crc_verified": true,
+      "log_entries": 5
+    },
+    {
+      "archive": "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip",
+      "parts": [
+        "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part01",
+        "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part02",
+        "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part03",
+        "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part04",
+        "verification/local-volume-grading-native-20261023/archive/local-volume-grading-native-quality.zip.part05"
+      ],
+      "assembled_sha256": "b5d143dfd98c216c0235218da488f6017de2df2e915f9d9781724a4fd63c44c0",
+      "zip_crc_verified": true,
+      "log_entries": 8
+    },
+    {
+      "archive": "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip",
+      "parts": [
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part01",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part02",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part03",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part04",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part05",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part06",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part07",
+        "verification/poisson-diagnostics-20261023/archive/poisson-diagnostics-evidence.zip.part08"
+      ],
+      "assembled_sha256": "4eb940e86bc49e5ba020445dea92c54350f069942b99dc2fb6d386e67cf41a8a",
+      "zip_crc_verified": true,
+      "log_entries": 24
+    },
+    {
+      "archive": "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip",
+      "parts": [
+        "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part01",
+        "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part02",
+        "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part03",
+        "verification/poisson-local-residual-20261023/archive/read-only-residual-supplement-final.zip.part04"
+      ],
+      "assembled_sha256": "8f349dee97ff7bf5513181e3b9b504f86d4bd571a27b9f64468eb6b2302a896b",
+      "zip_crc_verified": true,
+      "log_entries": 3
+    },
+    {
+      "archive": "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip",
+      "parts": [
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part01",
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part02",
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part03",
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part04",
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part05",
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part06",
+        "verification/poisson-step759760-20261023/archive/step759760-poisson-evidence.zip.part07"
+      ],
+      "assembled_sha256": "bc35995e8a0cbed5c0ecbfb22ba0dfe877940493fd67acec43648a31ea30d87a",
+      "zip_crc_verified": true,
+      "log_entries": 11
+    },
+    {
+      "archive": "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip",
+      "parts": [
+        "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part01",
+        "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part02",
+        "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part03",
+        "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part04",
+        "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part05",
+        "verification/step-grading-native-20261023/archive/step-grading-native-quality.zip.part06"
+      ],
+      "assembled_sha256": "23244da105e19ef22e66f503ea75061a888fa121cd5ad7b5faa0697f72d3f221",
+      "zip_crc_verified": true,
+      "log_entries": 7
+    },
+    {
+      "archive": "verification/step-grading-surface-20261023/archive/step-grading-surface.zip",
+      "parts": [
+        "verification/step-grading-surface-20261023/archive/step-grading-surface.zip.part001"
+      ],
+      "assembled_sha256": "df9855a2e9ad3a84fa81a08e274bbb125299ec7579b806b690a605552df3168e",
+      "zip_crc_verified": true,
+      "log_entries": 6
+    },
+    {
+      "archive": "verification/step-grading-volume-20261023/archive/step-grading-volume.zip",
+      "parts": [
+        "verification/step-grading-volume-20261023/archive/step-grading-volume.zip.part001",
+        "verification/step-grading-volume-20261023/archive/step-grading-volume.zip.part002",
+        "verification/step-grading-volume-20261023/archive/step-grading-volume.zip.part003"
+      ],
+      "assembled_sha256": "f7a99903b26f72b3af6deb6bdab34f4c8d9571515e6e52067e41d0212558bf02",
+      "zip_crc_verified": true,
+      "log_entries": 4
+    }
+  ],
+  "text_pack": {
+    "path": "historical-mesh-text-evidence.zip",
+    "sha256": "3edae7e5d017f3aa84404f4d3932973c7ff521533a35a2db85709686d9f3eeff",
+    "bytes": 614943,
+    "indexed_text_members": 578,
+    "unique_text_objects": 345,
+    "log_or_failure_members": 138,
+    "credential_like_original_only": 0
+  },
+  "recovery": "git show <source_ref>:<path> > original file; verify SHA256 then reassemble split ZIPs by listed order; pinned ancestor must not be purged without independent verified archive",
+  "history_not_rewritten": true
+}

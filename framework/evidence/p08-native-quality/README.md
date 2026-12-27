@@ -19,3 +19,6 @@ Official sources:
 - https://packages.debian.org/trixie/amd64/libopenfoam/download
 - https://manpages.debian.org/trixie/openfoam/gmshToFoam.1.en.html
 - https://manpages.debian.org/trixie/openfoam/transformPoints.1.en.html
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../docs/rd-foundation/retired-mesh-evidence/README.md)。

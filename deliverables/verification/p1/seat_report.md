@@ -1,5 +1,8 @@
 # P1 阀座/阀盘几何实测报告 — A-03 验证
 
+> **历史 C0 原型，不是当前阀型。** 倾斜摆盘/铰轴模型及其测量仅供历史反证，不是当前轴向升降研究或产品验收依据。旧 CAD 已移出当前树，原件可按[固定归档索引](../../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)恢复。下文保留当时记录。
+
+
 日期: 2026-11-23 | 方法: STEP AP214 文本解析（measure_seat.py，无 FreeCAD 环境下的直接实体提取）
 数据来源: reknottycat/valve-agent-design @ consolidated-main,
 `runs/20261006/C0/T12/out/assembly/{seat_ring_asm,disc_asm}.step`（gh api 单文件下载）

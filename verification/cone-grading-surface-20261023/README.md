@@ -45,3 +45,6 @@ Cone vertices lie on the analytic CAD radii to approximately 1.3e−11 mm. Sampl
 These are **sampled values, not full-facet bounds**. Face 124's sampled geometric deviation increased even though triangle aspect improved. No unverified engineering tolerance is introduced to declare this acceptable. Shape quality and geometric approximation are distinct checks.
 
 The result supports a limited conclusion: cone transition triangle shapes improved substantially with complete boundary controls, while checked neighbor shapes and earlier gap guards remain sound. It does not prove native tetrahedral quality, full geometric error acceptance, flow convergence, or engineering release. The existing native Failed 4 status remains open. Stop for review before any 3D experiment.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)。

@@ -21,3 +21,6 @@ Guide and retainer whole-linear-facet radial separation guards remain 0.88146415
 ## Reproduction
 
 The frozen reviewed proposal, source STEP, role rules, candidate law and analytic unit tests are included. `trial.py` performs the single 2D trial; `monitor.py` sets explicit cwd/environment and 180-second / 2-GiB RSS limits; trial address space is capped at 4 GiB. `verify.py`, `compare.py`, `identity.py` and `identity_rounded.py` reopen actual meshes without regeneration. All logs and JSON are in evidence/. The old manufactured-solution outcome and this surface improvement must not be combined into a claim of flow or numerical acceptance. Parent review is required before any 3D stage.
+
+
+> **2026-12-28 归档状态：** 本文原始观察与结论不变。大体积历史代理网格/数值场/混合包已从当前 Git 树迁出；原件按固定提交、SHA-256 与合卷顺序恢复，日志与轻量证据按统一索引追溯。 [历史证据归档与恢复](../../framework/docs/rd-foundation/retired-mesh-evidence/README.md)。
