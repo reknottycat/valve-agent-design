@@ -70,6 +70,8 @@ def evidence_versions(folder, task, run, name, row):
         return (row["evidence"],)
     # harvest_from_records fingerprints include issue/event IDs. Resolve the
     # original source IDs to bytes through the same run's frozen source table.
+    # Allow an aliased workspace root, but keep each evidence path lexical.
+    folder = folder.resolve(strict=True)
     raw, digest = read(folder/"sources.tsv")
     links = [a["sha256"] for a in task["artifacts"] if a["run_id"] == run
              and a["path"] == f"{folder.name}/sources.tsv"]
@@ -81,7 +83,7 @@ def evidence_versions(folder, task, run, name, row):
         require(key in sources, "SOURCE_DRIFT")
         path, expected = sources[key]
         target = origin.rc.local_source(folder, path)
-        require((folder/path).absolute() == target and read(target)[1] == expected, "SOURCE_DRIFT")
+        require(folder/path == target and read(target)[1] == expected, "SOURCE_DRIFT")
         versions.add(expected)
     require(versions, "SOURCE_DRIFT")
     return tuple(sorted(versions))

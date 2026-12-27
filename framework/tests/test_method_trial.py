@@ -187,23 +187,39 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CANDIDATE_ONLY"):
             trial.signal(self.root, tasks, self.p)
 
-    def test_harvested_rows_compare_underlying_bytes_not_issue_or_source_ids(self):
+    def harvested(self, observations):
         for idx, item in enumerate(self.p["origins"]):
             tid = item["run"].split("#")[0]
             folder = self.root/tid
             row = lessons.read(folder/"lessons.tsv")[0]
             source_id = f"source{idx}"
             row.update(node=f"issue{idx}", evidence=source_id, fingerprint=sha(f"issue{idx}"))
-            (folder/"observed.txt").write_text("same observation")
+            (folder/"observed.txt").write_text(observations[idx])
             (folder/"sources.tsv").write_text(
-                "id\tlabel\tpath\tsha256\n" + source_id + "\tcheck\tobserved.txt\t" + sha("same observation") + "\n")
+                "id\tlabel\tpath\tsha256\n" + source_id + "\tcheck\tobserved.txt\t" + sha(observations[idx]) + "\n")
             item.update(file="lesson-candidates.tsv", fingerprint=row["fingerprint"], node=row["node"])
             (folder/item["file"]).write_text(lessons.render(lessons.COLUMNS, [row.values()]))
             item["sha256"] = lessons.digest((folder/item["file"]).read_bytes())
             for name in (item["file"], "sources.tsv"):
                 ledger.link_artifact(self.conn, tid, item["run"], "ART-" + name, f"{tid}/{name}",
                                      lessons.digest((folder/name).read_bytes()))
-        tasks = {t["task_id"]: t for t in ledger.project(self.conn)["tasks"]}
+        return {t["task_id"]: t for t in ledger.project(self.conn)["tasks"]}
+
+    def test_alias_root_accepts_distinct_sources_but_rejects_linked_evidence(self):
+        tasks = self.harvested(["first", "second"])
+        alias = self.root/"alias"
+        alias.symlink_to(".", target_is_directory=True)
+        trial.signal(alias, tasks, self.p)
+        observed = self.root/"LAB-E2-VER-002"/"observed.txt"
+        observed.rename(observed.with_suffix(".original"))
+        observed.symlink_to("observed.original")
+        with self.assertRaisesRegex(ValueError, "SOURCE_DRIFT"):
+            trial.signal(alias, tasks, self.p)
+
+    def test_harvested_rows_compare_underlying_bytes_not_issue_or_source_ids(self):
+        tasks = self.harvested(["same observation", "same observation"])
+        tid = self.p["origins"][-1]["run"].split("#")[0]
+        folder = self.root/tid
         with self.assertRaisesRegex(ValueError, "DUPLICATE_ORIGIN"):
             trial.signal(self.root, tasks, self.p)
         (folder/"observed.txt").write_text("unregistered change")
