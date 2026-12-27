@@ -10,6 +10,8 @@ project's current status or product data.
 - [Task/iteration event ledger](task-iteration-ledger.md): task IDs, append-only
   events, current/historical iterations, dynamic flow projection and frontend
   data contract.
+- [Method trials](method-trial.md) connect lesson candidates to a pre-registered
+  ledger run, paired comparisons, independent review and follow-up evidence.
 - [Knowledge increment and controlled promotion](knowledge-promotion.md):
   task-scoped knowledge delta, evidence/SHA validation, proposal -> independent
   or human review -> apply, versioned shared snapshot and recheck report.
