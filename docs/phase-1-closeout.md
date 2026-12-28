@@ -21,26 +21,21 @@
 | [#52](https://github.com/reknottycat/valve-agent-design/pull/52) | [经验候选](../framework/docs/rd-foundation/method-trial.md)接入预登记、单批次对照和独立复核。每批只考察一项机制。 |
 | [#53](https://github.com/reknottycat/valve-agent-design/pull/53) | 发布[阀门标准适用性与知识抽取公开诊断 v1.1](../benchmark/valve-scope-v1/README.md)。 |
 | [#54](https://github.com/reknottycat/valve-agent-design/pull/54) | 提供开放词表候选关系复核工具，保留 [v0.1.0-alpha.1](https://github.com/reknottycat/valve-agent-design/tree/v0.1.0-alpha.1/research/open-vocabulary-review) 基线。 |
-| [#55](https://github.com/reknottycat/valve-agent-design/pull/55) | 整理[工业研发架构](../framework/docs/industrial-rd.md)，用[离心泵案例](../research/industrial-transfer/cp158.md)验证需求变更后的复核范围。 |
+| [#55](https://github.com/reknottycat/valve-agent-design/pull/55) | 整理[工业研发架构](../framework/docs/industrial-rd.md)，在[离心泵模拟询价](../research/industrial-transfer/cp158.md)中筛查需求变更后需要复核的项目。 |
 | [#56](https://github.com/reknottycat/valve-agent-design/pull/56) | 按属性传播变更，复核[离心泵归因与减速机原始 PDF 首投](../research/open-vocabulary-review/gp42c.md)。例如，压力变化时单独追踪压力对工单的影响。 |
 | [#57](https://github.com/reknottycat/valve-agent-design/pull/57) | 支持版本化领域关系、候选图接入和变更复核，兼容五种内置关系。 |
 
 ### 评测与题集
 
 - 公开题集 [benchmark/valve-scope-v1](../benchmark/valve-scope-v1/README.md)包含 58 道冷启动题、5 道维护题和 3 道稳定性对照。离线检查可核对题包并重放知识晋升场景，模型成绩待测。
-- 内部脱敏档案 v4.1 包含 10 道真实题和 50 组配对对照，已通过独立复审。原件受控，不公开。v3.1 包含 10 道校准题和 50 组对照。
-- **正式未见题 0/10、三族盲测/独立保管/双评签认未完成**。上述复审只覆盖相应档案。
-
-### 指令与技能审计
-
-已按冻结协议完成独立对照复核；现有证据不足以支持删改现行指令与技能，因此维持现状。
+- **正式未见题验收 0/10**。三族盲测、独立保管和双评签认均未完成。
 
 ## 已知限制与第二阶段待办
 
 - **产品验证**。R05Q 仍为 HOLD，工程签审和制造放行均未完成。相关设计与验证仍需实物和试验证据。
 - **适用范围**。现有验证只覆盖有限的阀门和相邻机械样本。通用性仍待验证，现有证据不足以认定框架已成品化或优于现成方案。
 - **独立验收**。[#44 知识抽取与维护](https://github.com/reknottycat/valve-agent-design/issues/44)和 [#48 研发方法验证](https://github.com/reknottycat/valve-agent-design/issues/48)仍为 OPEN。真实站点签认、正式未见题、三族盲测、独立保管、独立双评签认与成本结算均待完成。
-- **后续工作**。已暂缓的研究本阶段未恢复。协作契约仍需收敛，预算版入口尚未启用，两条解析问题待处理。这些工作转入第二阶段。
+- **后续工作**。[当前研究计划](../CURRENT_PLAN.md)继续暂停全量手册提取和批量接入。部分后续工作转入第二阶段。
 
 ## 版本记录
 
@@ -57,7 +52,7 @@
 | [#41](https://github.com/reknottycat/valve-agent-design/pull/41) | 补充阀门案例与通用底座的证据核对方法。 |
 | [#43](https://github.com/reknottycat/valve-agent-design/pull/43) | 修复研究任务重复领取和过期探查重复派发。 |
 | [#49](https://github.com/reknottycat/valve-agent-design/pull/49) | 归档早期错误阀型与未通过的网格，保留失败证据和恢复索引。 |
-| [#50](https://github.com/reknottycat/valve-agent-design/pull/50) | 验证多项技能的批内复用与工具生命周期，保留现有工程入口。 |
+| [#50](https://github.com/reknottycat/valve-agent-design/pull/50) | 在隔离合成试验中检查多项技能的批内复用与工具生命周期。图形运行时使用替身，现有工程入口保留。 |
 
 ## 参考入口
 
