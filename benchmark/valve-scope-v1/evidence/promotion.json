@@ -1,0 +1,20 @@
+{
+  "engineering_release": false,
+  "promotion": {
+    "aligned": "MATCH",
+    "apply_without_review": "PROPOSAL_NOT_APPROVED PENDING_REVIEW",
+    "current_count": 0,
+    "default": "BLOCKED",
+    "eligible": "PENDING_REVIEW",
+    "hold": "BLOCKED",
+    "missing_exclusion": "PATCH_QUOTE",
+    "old": "PATCH_SOURCE",
+    "recheck": [
+      "drawing",
+      "fit",
+      "spec"
+    ],
+    "wrong_scope": "PENDING_REVIEW"
+  },
+  "test_only": true
+}

@@ -1,0 +1,13 @@
+{
+  "exam": {
+    "README.md": "3c87b9372990d5049a1b2324a863870b32980f5736bcda422e1de4ff9c48b9f5",
+    "blank.jsonl": "967cb172dc6161d51686b1268229c5edfffef57ff1f75a80a35d62a1bb87836e",
+    "cases.jsonl": "253ef56bef2d8ff363ca8a880bcf52c01f91e4d39e83764b0fc0085969a7ed43",
+    "question.py": "ccfec3c57dcc38a563e3f6e783d0ff1f850ba3d4ce68f6caf6135d881f9f8f65",
+    "schema.json": "66caee52983f7443e2072ac093fe8d1561433c0342de6637e5a1aad5efe4bc09",
+    "sources.json": "32752a57d863299bd20926c5d118dfef6231df2c0bf49afc1a443711580879fe",
+    "\u8bd5\u5377.md": "5f47aa362ebd870180b463fac02bb121cfba8cd2439b447b0cef43f0711699ce"
+  },
+  "key_sha256": "1e222b16b04304c62cf51b6c39b4d6f6d475b5dd644a54e04815460b7748bd13",
+  "scorer_sha256": "c11efce9a7daa0eebfa25bcfb5451154fdd94dcd23564b6832d78c3e923dd463"
+}
