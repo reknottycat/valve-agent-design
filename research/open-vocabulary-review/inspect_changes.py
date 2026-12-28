@@ -1,11 +1,13 @@
-"""Report review paths for declared record changes. Never modifies the inputs."""
+"""Location warnings or exact, versioned field differences. Always read-only."""
 import argparse
 import json
-import sys
 from pathlib import Path
+import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from candidate import names, read, require
+from field_impact import compare_fields
+from handoff import apply_delta
 from replay_contract import inspect_graph
 
 
@@ -13,21 +15,45 @@ def trace(packet, sources, pin, subjects, changed):
     require(names(subjects) and names(changed), 'unique, nonempty subject and change lists required')
     result = inspect_graph(packet, sources, pin, subjects, changed)
     for entry in result['changes'].values():
-        entry['state'] = ('UNOBSERVED' if not entry['observed'] else
-                          'REVIEW' if entry['paths'] else 'NO_DECLARED_PATH')
+        if not entry['observed']:
+            entry['state'] = 'UNOBSERVED'
+        elif entry['needs_attribute']:
+            entry['state'] = 'ATTRIBUTE_REQUIRED'
+        else:
+            entry['state'] = 'REVIEW' if entry['paths'] else 'NO_DECLARED_PATH'
     result['status'] = 'RESEARCH_ONLY'
+    result['requires_review'] = any(v['needs_attribute'] or not v['observed']
+                                    for v in result['changes'].values())
     return result
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('records', type=Path)
     parser.add_argument('proposal', type=Path)
     parser.add_argument('--pin', required=True)
     parser.add_argument('--subjects', nargs='+', required=True)
-    parser.add_argument('--changed', nargs='+', required=True)
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument('--changed', nargs='+')
+    choice.add_argument('--compare', nargs=2, type=Path, metavar=('NEW_RECORDS','NEW_GRAPH'))
+    choice.add_argument('--delta', nargs=2, type=Path, metavar=('NEW_RECORDS','PATCH'))
+    parser.add_argument('--new-pin')
     args = parser.parse_args()
-    output = trace(read(args.proposal),read(args.records),args.pin,args.subjects,args.changed)
+    comparison = args.compare or args.delta
+    if bool(comparison) != bool(args.new_pin):
+        parser.error('supply --new-pin only and always with --compare or --delta')
+    old, graph = read(args.records), read(args.proposal)
+    if comparison:
+        new_records, proposal = map(read, comparison)
+        if args.delta:
+            proposal = apply_delta(graph, proposal)
+        output = compare_fields(old, graph, args.pin, new_records, proposal,
+                                args.new_pin, args.subjects)
+    else:
+        output = trace(graph,old,args.pin,args.subjects,args.changed)
     print(json.dumps(output,indent=2,ensure_ascii=False,sort_keys=True))
-    if any(not entry['observed'] for entry in output['changes'].values()):
-        sys.exit(2)
+    return 2 if output['requires_review'] else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

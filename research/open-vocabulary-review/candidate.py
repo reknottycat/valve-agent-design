@@ -57,7 +57,8 @@ def check(packet, records):
     held = set()
     fingerprints = {}
     for key, c in claims.items():
-        fields(c, 'subject predicate object scope kind status evidence upstream')
+        spec = 'subject predicate object scope kind status evidence upstream'
+        fields(c, spec + (' citation' if isinstance(c,dict) and 'citation' in c else ''))
         s, p, o = (c[k] for k in ('subject','predicate','object'))
         require(all(present(z) for z in [s, p, o, c['scope'], c['kind']]), 'claim '+key)
         require(s != o and s in entities and o in entities and p in predicates, 'endpoints '+key)
@@ -69,6 +70,10 @@ def check(packet, records):
             held.add(key)
         ev = c['evidence']
         require(type(ev) is dict and ev, 'missing evidence '+key)
+        if 'citation' in c:
+            refs = c['citation']
+            require(type(refs) is dict and refs.keys() == ev.keys() and all(
+                present(x) for x in refs.values()), 'unbound citation '+key)
         for loc, ref in ev.items():
             require(loc in records and ref == digest(records[loc]), 'missing/changed record '+loc)
         parents = c['upstream']
@@ -83,25 +88,38 @@ def check(packet, records):
                 blocked_by_status=sorted(held), parents=incoming, fingerprints=fingerprints)
 
 
-def impact(before, after, seeds=()):
-    """Return one shortest explanation per affected claim, preserving removed edges."""
-    old, new = before['fingerprints'], after['fingerprints']
-    changed = {k for k in old.keys() | new.keys() if old.get(k) != new.get(k)}
-    require(set(seeds) <= old.keys() | new.keys(), 'unknown seed')
-    changed.update(seeds)
-    downstream = defaultdict(set)
-    for version in (before, after):
-        for consumer, parents in version['parents'].items():
-            for parent in parents:
-                downstream[parent].add(consumer)
+def consumers(version):
+    index = defaultdict(set)
+    for consumer, parents in version['parents'].items():
+        for parent in parents:
+            index[parent].add(consumer)
+    return {k:sorted(v) for k,v in index.items()}
+
+
+def walk(downstream, changed):
+    """One shortest route in one snapshot, never across versions."""
     paths = {v: [v] for v in sorted(changed)}
     queue = deque(paths)
     while queue:
         v = queue.popleft()
-        for u in sorted(downstream[v]):
+        for u in downstream.get(v, ()):
             if u not in paths:
                 paths[u] = paths[v] + [u]
                 queue.append(u)
+    return paths
+
+
+def impact(before, after, seeds=()):
+    """Structural comparison only. Use compare_fields for causal attribution."""
+    old, new = before['fingerprints'], after['fingerprints']
+    changed = {k for k in old.keys() | new.keys() if old.get(k) != new.get(k)}
+    require(set(seeds) <= old.keys() | new.keys(), 'unknown seed')
+    changed.update(seeds)
+    paths = {}
+    for version in (before,after):
+        for key, path in walk(consumers(version),changed & version['parents'].keys()).items():
+            if key not in paths or len(path) < len(paths[key]):
+                paths[key] = path
     return paths
 
 
@@ -114,7 +132,7 @@ def main():
     args = parser.parse_args()
     before = check(read(args.packet), read(args.records))
     after = check(*map(read, args.new)) if args.new else before
-    print(json.dumps({**after, 'review_paths': impact(before, after, args.changed)},
+    print(json.dumps({**after, 'basis':'STRUCTURAL_ONLY', 'review_paths': impact(before, after, args.changed)},
                      indent=2, ensure_ascii=False, sort_keys=True))
 
 
