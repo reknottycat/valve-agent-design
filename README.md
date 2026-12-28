@@ -1,8 +1,8 @@
 # valve-agent-design
 
-**仓库结构：通用研发底座 → [foundation/README.md](foundation/README.md)；阀门专用框架与 R05Q 案例 → [cases/README.md](cases/README.md)。**
+**面向工业产品自主研发的 Agent 框架。** 从一个有验收要求的工程问题出发，找出适用的证据、可比较的方案和需要复核的下游对象。保留输入版本、计算条件和反例，让工程人员能判断哪些结论可以沿用，哪些应当重算。
 
-主线是**自动研发项目**。工程人员给出产品要求和约束，系统检索知识、提出方案、追查跨零件影响，再依据独立证据修正或淘汰方案。
+[工业研发架构与数据来源](framework/docs/industrial-rd.md) · [研究计划](CURRENT_PLAN.md) · [通用研发底座](foundation/README.md) · [阀门案例](cases/README.md)
 
 第一项实际任务是 **DN200 止回截止阀的密封研究**。本仓库用这台阀验证流程，保留从图纸、设计计算到仿真与试验的依据。
 
