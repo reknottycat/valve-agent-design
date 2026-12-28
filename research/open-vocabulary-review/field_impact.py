@@ -1,4 +1,6 @@
 """Compare stable input slots, not arbitrary paths from a shared source."""
+import re
+
 from candidate import digest, require
 from replay_contract import paths_from, snapshot
 
@@ -29,6 +31,30 @@ def _pending(old, new, key, why):
                 set(paths['after'])), paths=paths)
 
 
+def _text_edits(before, after):
+    # This is only a display index. Give irregular edits their full text.
+    a, b = (re.findall(r'\d+|[A-Za-z]+|.', text, re.S) for text in (before, after))
+    if len(a) != len(b):
+        return ((before, after),)
+    return tuple(dict.fromkeys((x,y) for x,y in zip(a,b) if x != y))
+
+
+def _scope_groups(pending, before, after):
+    """Index similar edits by source, retaining each unresolved claim and path."""
+    groups = {}
+    for event in pending:
+        if event['reason'] != 'SCOPE_REVIEW':
+            continue
+        key = event['claim']
+        sources = tuple(sorted(before[key]['evidence']))
+        edits = _text_edits(before[key]['scope'], after[key]['scope'])
+        group = groups.setdefault((sources,edits),dict(evidence=list(sources),
+            edits=[dict(before=x,after=y) for x,y in edits], claims=[], candidates=[]))
+        group['claims'].append(key)
+        group['candidates'] = sorted(set(group['candidates']).union(event['candidates']))
+    return list(groups.values())
+
+
 def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_pin, subjects):
     """Find all changed leaf values; identify each cause separately in each version.
 
@@ -44,12 +70,15 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
                             if k not in old_records or k not in new_records
                             or digest(old_records[k]) != digest(new_records[k]))
     changes, reasons, pending, provenance = {}, {}, [], []
+    citations = {}
     downstream_edits, reached, accounted = [], set(), set()
     for key in sorted(before.keys() | after.keys()):
         a, b = before.get(key), after.get(key)
         if not a or not b:
             pending.append(_pending(old,new,key,'ADDED_OR_MISSING'))
             continue
+        if a.get('citation') != b.get('citation'):
+            citations[key] = dict(before=a.get('citation'), after=b.get('citation'))
         if _signature(old,a) != _signature(new,b):
             pending.append(_pending(old,new,key,'IDENTITY_OR_DEFINITION'))
             continue
@@ -81,6 +110,9 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
             if a['scope'] != b['scope']:
                 pending.append(_pending(old,new,key,'SCOPE_REVIEW'))
             continue
+        if ('citation' in a or 'citation' in b) and a['scope'] != b['scope']:
+            # Separate locators make this a potential change of operating conditions.
+            pending.append(_pending(old,new,key,'SCOPE_REVIEW'))
         paths = _routes(old,new,key,reached)
         changes[key] = dict(event=event, before=_fact(old,key), after=_fact(new,key), paths=paths)
         accounted.update(a['evidence'])
@@ -103,4 +135,5 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
                 before_pin=old_pin, after_pin=new_pin, graph_digests=[digest(old_graph),digest(new_graph)],
                 field_changes=changes, reasons={k:sorted(v) for k,v in sorted(reasons.items())},
                 review_subjects=sorted(reasons), provenance_or_scope=provenance,
+                citation_changes=citations, scope_groups=_scope_groups(pending,before,after),
                 pending=pending, requires_review=bool(pending))

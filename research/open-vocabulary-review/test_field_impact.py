@@ -144,5 +144,56 @@ class Fields(unittest.TestCase):
             self.assertEqual(json.loads(b)['reasons'],{'joint':['y']})
 
 
+class LocationChecks(unittest.TestCase):
+    def setUp(self):
+        self.data, self.graph = sample()
+        self.next = deepcopy(self.graph)
+        self.a, self.b = [g['claims'] for g in (self.graph,self.next)]
+        self.a['x']['citation'] = {'sheet':'page 1 row 4'}
+        self.b['x']['citation'] = {'sheet':'page 1 row 8'}
+
+    def report(self):
+        pin = digest(self.data)
+        return compare_fields(self.data,self.graph,pin,self.data,self.next,pin,['joint','left'])
+
+    def test_citation_is_separate_from_value_and_condition(self):
+        r = self.report()
+        self.assertFalse(r['pending'] or r['reasons'])
+        self.assertEqual(r['citation_changes']['x']['after'],self.b['x']['citation'])
+        self.b['x']['scope'] = 'only for dry operation'
+        r = self.report()
+        self.assertEqual(r['pending'][0]['candidates'],['joint','left'])
+        self.assertTrue(r['requires_review'])
+
+    def test_shared_scope_edits_cannot_clear_a_real_condition(self):
+        for k in ['x','y','z']:
+            self.a[k]['scope'] = k + ' upper limit 40'
+            self.b[k]['scope'] = k + ' upper limit 60'
+        r = self.report()
+        self.assertEqual(len(r['pending']),3)
+        self.assertEqual(len(r['scope_groups']),1)
+        group, = r['scope_groups']
+        self.assertEqual(group['claims'],['x','y','z'])
+        self.assertEqual(group['candidates'],['joint','left'])
+        self.assertTrue(r['requires_review'])
+        self.assertFalse(r['reasons'])
+
+    def test_citation_cannot_hide_an_actual_input_change(self):
+        self.b['x']['object'] = 'high'
+        self.assertEqual(self.report()['reasons'],{'joint':['x'],'left':['x']})
+
+    def test_changed_limit_and_qualifier(self):
+        self.b['x'].update(object='high', scope='intermittent')
+        report = self.report()
+        self.assertEqual(report['reasons']['left'],['x'])
+        self.assertEqual(report['pending'][0]['reason'],'SCOPE_REVIEW')
+
+    def test_unbound_locator_rejected(self):
+        for bad in [{'desk':'p.1'}, {'sheet':''}, 'p.1']:
+            self.b['x']['citation'] = bad
+            with self.assertRaisesRegex(ValueError,'unbound citation'):
+                self.report()
+
+
 if __name__=='__main__':
     unittest.main()

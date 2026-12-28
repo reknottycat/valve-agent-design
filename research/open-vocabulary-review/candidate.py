@@ -57,7 +57,8 @@ def check(packet, records):
     held = set()
     fingerprints = {}
     for key, c in claims.items():
-        fields(c, 'subject predicate object scope kind status evidence upstream')
+        spec = 'subject predicate object scope kind status evidence upstream'
+        fields(c, spec + (' citation' if isinstance(c,dict) and 'citation' in c else ''))
         s, p, o = (c[k] for k in ('subject','predicate','object'))
         require(all(present(z) for z in [s, p, o, c['scope'], c['kind']]), 'claim '+key)
         require(s != o and s in entities and o in entities and p in predicates, 'endpoints '+key)
@@ -69,6 +70,10 @@ def check(packet, records):
             held.add(key)
         ev = c['evidence']
         require(type(ev) is dict and ev, 'missing evidence '+key)
+        if 'citation' in c:
+            refs = c['citation']
+            require(type(refs) is dict and refs.keys() == ev.keys() and all(
+                present(x) for x in refs.values()), 'unbound citation '+key)
         for loc, ref in ev.items():
             require(loc in records and ref == digest(records[loc]), 'missing/changed record '+loc)
         parents = c['upstream']

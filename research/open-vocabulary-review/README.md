@@ -4,6 +4,8 @@
 
 在同一份资料中，压力改变不应被解释为温度改变。本工具比较两个版本的输入主张，沿每个发生变化的属性单独查找受影响工单。使用 Python 3.10+ 标准库，只读运行。保留 [v0.1.0-alpha.1 基线](https://github.com/reknottycat/valve-agent-design/tree/v0.1.0-alpha.1/research/open-vocabulary-review)。
 
+[查看离心泵反例与减速机原始 PDF 对照试验](gp42c.md)
+
 ## 如何选择入口
 
 |已有资料|入口|输出含义|
@@ -48,6 +50,12 @@ python3 -IB inspect_changes.py "$work/a.json" "$work/old.json" --pin "$a" --subj
 python3 -IB test_field_impact.py
 python3 -IB test_changes.py NewChecks
 ~~~
+
+## 分开保存适用条件和原文位置
+
+新图可在每条主张上增加 citation 对象。键须和 evidence 中的资料编号完全相同，值写非空页、行、列或图位。举例，evidence 为 `["P"]`，citation 可写 `{"P":"第 3 页表 2，A 列"}`。scope 专写适用条件。位置变化单列在 citation_changes。证据绑定、摘要和条件照常校验，新增定位字段无法清除任何待核项。若实际限值和适用条件一起变化，既报告新旧值，又提示条件需要复核。
+
+旧图常把料号、列号与条件混进 scope。值未变时，scope_groups 将同源、相同文本替换归在一组。分组只为方便浏览，保留全部 pending、候选工单和各自的路径。不得因替换模式相同就认定两版语义相同。旧图的值与范围同时变化时，两侧 scope 和 provenance_or_scope 仍须复核。
 
 ## 接入
 
