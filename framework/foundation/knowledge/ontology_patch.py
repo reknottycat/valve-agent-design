@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import knowledge_schema as ks
+import relation_contract as relations
 from validate_change import impact
 
 
@@ -60,7 +61,9 @@ def unavailable(state, today):
 def validate(patch, proposal, state, root, today):
     """Recompute coverage, versions, relations and exact reopening set under the apply lock."""
     fields(patch, "schema delta_sha256 researcher owner entities changes reopen")
-    require(patch["schema"] == "ontology-patch/1" and patch["delta_sha256"] == proposal["delta_sha256"],
+    typed = proposal["delta"].get("schema") == relations.DELTA
+    expected = relations.PATCH if typed else "ontology-patch/1"
+    require(patch["schema"] == expected and patch["delta_sha256"] == proposal["delta_sha256"],
             "PATCH_DELTA")
     require(text(patch["researcher"]) and patch["owner"] == proposal["proposed_by"], "PATCH_HANDOFF")
     entities, changes = patch["entities"], patch["changes"]
@@ -92,10 +95,12 @@ def validate(patch, proposal, state, root, today):
         require(all(isinstance(k, str) and k in entities for k in pair) and pair[0] != pair[1],
                 "PATCH_ORPHAN_OR_AMBIGUOUS")
         used.update(pair)
-        require(change["predicate"] in ("IS_A", "PART_OF", "MAPS_TO", "APPLIES_TO", "DEPENDS_ON"),
-                "PATCH_RELATION")
         deps = change["depends_on"]
         require(isinstance(deps, dict) and key not in deps, "PATCH_DEPENDENCY")
+        require(typed == ("ontology" in item), "PATCH_ONTOLOGY_SCHEMA")
+        if typed:
+            relations.validate_term(key, item["ontology"], ks.CANONICAL_KEY_RE)
+        relations.check_change(item, change, entities, state)
         if op == "WITHDRAW":
             prior = state["edges"].get(key)
             require(not deps and (not prior or all(prior[k] == change[k]
@@ -116,6 +121,8 @@ def validate(patch, proposal, state, root, today):
                     and isinstance(ref, dict) and type(ref.get("version")) is int
                     and ref == {k: state["items"][key][k] for k in ("version", "digest")},
                     "PATCH_STALE_DEPENDENCY")
+    if typed:
+        relations.check_entity_types(state, proposal["delta"]["items"], new, blocked)
     triples = set()
     for key, change in {**old, **new}.items():
         if key in withdrawn or change["op"] == "WITHDRAW":

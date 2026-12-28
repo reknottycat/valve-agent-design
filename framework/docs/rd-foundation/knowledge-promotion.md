@@ -23,6 +23,8 @@ Schema：
 - `framework/foundation/schema/knowledge-delta.schema.json`
 - `framework/foundation/schema/knowledge-store.schema.json`
 
+0.1 增量配合 ontology-patch/1，保留五种内置关系。0.2 增量配合 ontology-patch/2，用于[登记和引用领域关系](#领域关系登记)。两种格式共用证据、签认和版本流程。
+
 任务增量顶层字段：`schema`、`delta_id`、`project_id`、`iteration_id`、`source_task`、`source_run`、`created_at`、`usage`、`items`，可选 `test_only`。项目/迭代/任务/运行号沿用[任务账本](task-iteration-ledger.md)格式。
 
 每个 item 的核心字段：
@@ -130,9 +132,44 @@ python3 -IB framework/foundation/knowledge/promotion.py --db "$DB" verify --root
 }
 ```
 
-- 同一项目一库。changes 按 delta 项 ID 一一对应。每项一条有向关系，可选 IS_A、PART_OF、MAPS_TO、APPLIES_TO、DEPENDS_ON。每项按原顺序逐个引用来源，沿用来源 ID、版本、定位和范围。v1 仅核对 UTF-8 正文行，如 L3 或 L3-L5，逐行原文用 LF 连接。目录、二手引文、原生扫描件和无法核实的 OCR 暂停发布。标准需 OFFICIAL_TEXT 或 LOCAL_ORIGINAL，合同需 LOCAL_ORIGINAL。原始页图等仍须由复核者另行检查。
+- 同一项目一库。changes 按 delta 项 ID 一一对应。每项一条有向关系，v1 可选 IS_A、PART_OF、MAPS_TO、APPLIES_TO、DEPENDS_ON。每项按原顺序逐个引用来源，沿用来源 ID、版本、定位和范围。v1 仅核对 UTF-8 正文行，如 L3 或 L3-L5，逐行原文用 LF 连接。目录、二手引文、原生扫描件和无法核实的 OCR 暂停发布。标准需 OFFICIAL_TEXT 或 LOCAL_ORIGINAL，合同需 LOCAL_ORIGINAL。原始页图等仍须由复核者另行检查。
 - ADD 使用空基线。替代和撤回在 delta 中沿用 SUPERSEDE，补丁 op 分别为 SUPERSEDE 和 WITHDRAW，填原条目的 base_digest。撤回保持原关系和范围，提供撤回通知及其依据。相同内容的 NO_CHANGE 不得混入变更包。对已标 STALE 且结论未变的下游，显式用 SUPERSEDE 提交新依赖版本和摘要，经独立复核后生成新版本。
 - depends_on 记录全部上游，如 `{"sim.rule":{"version":2,"digest":"<item digest>"}}`。DEPENDS_ON 的 object 也要列入。先应用上游，再按版本及摘要复核下游。reopen 为既有依赖图传递下游的排序键列表，排除本次变更键。复用 validate_change.impact 重算，漏列或多列均阻断。STALE、WITHDRAWN、到期条目及其依赖从 current/export 排除，report 列 unavailable_keys。版本历史保留。未登记的依赖无法自动识别。
+
+#### 领域关系登记
+
+领域关系与其他知识共用同一项目的版本账本。每批选择一种格式。既有 0.1 增量和 v1 补丁仍按原规则校验。需要自定义关系时，增量使用 `rd-foundation-knowledge-delta/0.2`，每个 item 增加 `ontology`，补丁使用 `ontology-patch/2`。其余证据和签认要求沿用上文。v2 的 entities 值表示类型。下面只列新增片段，所有示意值均须核验。
+
+**第一批登记定义。** 取稳定的项目内键，例如 `predicate.has_substrate`，存入 item 的 canonical_key。在 ontology 中写入主客体类型、含义与反例。
+
+```json
+{"kind":"definition","subject_type":"Component","object_type":"Material",
+ "meaning":"零件的基材","counterexample":"仅用于表面覆层的材料"}
+```
+
+对应的补丁关系为 `predicate.has_substrate IS_A ontology.predicate`，两个实体类型依次为 `Predicate`、`Class`。逐条核对定义的方向、原始依据和适用边界，完成独立签认与应用。关系名由项目登记，每次增加关系无需修改程序。不同含义使用独立 ID，禁止借用内置 DEPENDS_ON 绕过版本依赖。
+
+**第二批提交事实。** 从 current 中读取已登记定义的 version 和 digest。以 `fact.seat` 为例，下列占位符必须换成实际 64 位十六进制摘要。
+
+```json
+{"kind":"assertion","subject":"unit.seat","subject_type":"Component",
+ "predicate":"predicate.has_substrate","object":"material.x","object_type":"Material",
+ "definition_ref":{"version":1,"digest":"<definition item digest>"}}
+```
+
+补丁主谓宾与该片段一致，entities 声明 `unit.seat` 为 Component，`material.x` 为 Material。depends_on 必须以关系定义键为键，值与 definition_ref 相同，另外逐项补齐其他真实上游。禁止在同批使用新定义。类型、方向、状态、版本和摘要均在原绑定及应用流程内重查。类型冲突时先解决实体身份，关系与反例的实际含义仍由复核人核准。
+
+**修订与导出。** 定义和实例的 ontology 均纳入条目摘要。仅改含义也要 SUPERSEDE，完整列出传递下游 reopen。受影响项从 current 排除，重审后使用新版本重新绑定。撤回须保持原 ontology 和关系范围，按原流程留存撤回依据并清空依赖。已登记条目不能降为无类型的 v1 条目。旧库仍导出 0.1，出现类型化记录后导出 `rd-foundation-knowledge-store/0.2`，可同时包含原有条目。先升级读取端，旧程序无法可靠处理 0.2 账本。
+
+**研究候选接入。** 使用已由研究工具核对的 entities、predicates、claims 三表。为每个候选显式指定正式 ID，先核准同义性。示例在仓库根目录执行。
+
+```sh
+python3 -IB framework/foundation/knowledge/draft_relation.py \
+  --graph candidate.json --claim material --predicate-key predicate.has_substrate \
+  --subject-id unit.seat --object-id material.x --store knowledge-store.json
+```
+
+第一次可省略 --store。REVIEW_DEFINITION 表示需要登记或核对定义。REVIEW_ASSERTION 给出待复核的 ontology 和最低定义依赖。原候选的证据、范围与上游保留在 original_claim；原始证据摘要、其他依赖到受控键的映射、身份和范围仍须独立核验。HOLD 时先解决缺口。该命令不写库、不生成签名、不替代研究图校验。合成数据可离线检查结构，禁止借用跳过正式补丁的合成应用路径发布 v2。scope 仍为文本，程序不自动求值、换算或推断因果。
 
 #### 签认和权限
 

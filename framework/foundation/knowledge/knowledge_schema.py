@@ -12,6 +12,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 from foundation_schema import load_json
+import relation_contract as relations
 
 DELTA_SCHEMA_ID = "rd-foundation-knowledge-delta/0.1"
 STORE_SCHEMA_ID = "rd-foundation-knowledge-store/0.1"
@@ -163,6 +164,8 @@ def normalize_item_for_digest(item):
         "last_checked": item["last_checked"],
         "recheck_after": item.get("recheck_after", ""),
     }
+    if "ontology" in item:
+        normalized["ontology"] = item["ontology"]
     return normalized
 
 
@@ -198,7 +201,8 @@ def validate_structure(delta):
     for field in sorted(set(delta) - allowed):
         errors.append(f"UNKNOWN_FIELD: {field}")
 
-    if delta.get("schema") != DELTA_SCHEMA_ID:
+    typed = delta.get("schema") == relations.DELTA
+    if not typed and delta.get("schema") != DELTA_SCHEMA_ID:
         errors.append(f"BAD_SCHEMA: {delta.get('schema')!r}")
     delta_id = delta.get("delta_id")
     if not isinstance(delta_id, str) or not DELTA_ID_RE.fullmatch(delta_id):
@@ -238,6 +242,12 @@ def validate_structure(delta):
             errors.append(f"{prefix}: NOT_OBJECT")
             continue
         allowed_item = ITEM_REQUIRED | ITEM_OPTIONAL
+        if typed:
+            allowed_item = allowed_item | {"ontology"}
+            try:
+                relations.validate_term(item.get("canonical_key"), item.get("ontology"), CANONICAL_KEY_RE)
+            except ValueError as exc:
+                errors.append(f"{prefix}: {exc}")
         for field in sorted(ITEM_REQUIRED - set(item)):
             errors.append(f"{prefix}: MISSING_ITEM_FIELD {field}")
         for field in sorted(set(item) - allowed_item):
@@ -520,6 +530,8 @@ def promotion_eligibility(delta, item, policy, allow_synthetic=False, today=None
         reasons.append(f"SEARCH_ROUNDS_BELOW_{policy['min_search_rounds']}:{item['search_rounds']}")
     synthetic = item_is_synthetic(delta, item)
     if synthetic:
+        if "ontology" in item:
+            reasons.append("TYPED_PATCH_REQUIRES_REVIEW")
         if item["authority"] in {"STANDARD", "CONTRACT"}:
             reasons.append("SYNTHETIC_AUTHORITY_FORBIDDEN")
         if policy.get("synthetic_requires_flag", True) and not allow_synthetic:

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RD Foundation Knowledge Delta v0.1",
+  "title": "RD Foundation Knowledge Delta v0.1 and v0.2",
   "description": "Task-scoped candidate knowledge. No promotion or approval is implied.",
   "type": "object",
   "additionalProperties": false,
@@ -16,7 +16,7 @@
     "items"
   ],
   "properties": {
-    "schema": {"const": "rd-foundation-knowledge-delta/0.1"},
+    "schema": {"enum": ["rd-foundation-knowledge-delta/0.1", "rd-foundation-knowledge-delta/0.2"]},
     "delta_id": {"type": "string", "pattern": "^KD-[A-Z0-9][A-Z0-9._-]{2,}$"},
     "project_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{1,7}$"},
     "iteration_id": {"type": "string", "pattern": "^IT-[A-Z][A-Z0-9]{1,7}-[0-9]{8}-[0-9]{2,}$"},
@@ -27,7 +27,49 @@
     "test_only": {"type": "boolean"},
     "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/item"}}
   },
+  "if": {"properties": {"schema": {"const": "rd-foundation-knowledge-delta/0.1"}}},
+  "then": {"properties": {"items": {"items": {"not": {"required": ["ontology"]}}}}},
+  "else": {"properties": {"items": {"items": {"required": ["ontology"]}}}},
   "$defs": {
+    "entity_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z0-9][a-z0-9_-]*)+$"},
+    "predicate_id": {"type": "string", "pattern": "^predicate(?:\\.[a-z0-9][a-z0-9_-]*)+$"},
+    "ontology": {
+      "type": "object",
+      "required": ["kind", "subject_type", "object_type"],
+      "properties": {
+        "subject_type": {"$ref": "#/$defs/text"},
+        "object_type": {"$ref": "#/$defs/text"}
+      },
+      "oneOf": [
+        {
+          "required": ["meaning", "counterexample"],
+          "properties": {
+            "kind": {"const": "definition"},
+            "meaning": {"$ref": "#/$defs/text"},
+            "counterexample": {"$ref": "#/$defs/text"}
+          }
+        },
+        {
+          "required": ["subject", "predicate", "object", "definition_ref"],
+          "properties": {
+            "kind": {"const": "assertion"},
+            "subject": {"$ref": "#/$defs/entity_id"},
+            "predicate": {"$ref": "#/$defs/predicate_id"},
+            "object": {"$ref": "#/$defs/entity_id"},
+            "definition_ref": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "digest"],
+              "properties": {
+                "version": {"type": "integer", "minimum": 1},
+                "digest": {"$ref": "#/$defs/sha256"}
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "text": {"type": "string", "minLength": 1},
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "source": {
@@ -83,7 +125,14 @@
         "last_checked",
         "proposed_action"
       ],
+      "if": {"required": ["ontology"]},
+      "then": {
+        "if": {"properties": {"ontology": {"properties": {"kind": {"const": "definition"}}}}},
+        "then": {"properties": {"canonical_key": {"$ref": "#/$defs/predicate_id"}}},
+        "else": {"properties": {"canonical_key": {"not": {"$ref": "#/$defs/predicate_id"}}}}
+      },
       "properties": {
+        "ontology": {"$ref": "#/$defs/ontology"},
         "id": {"type": "string", "pattern": "^KN-[A-Z0-9][A-Z0-9._-]{1,}$"},
         "canonical_key": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z0-9][a-z0-9_-]*)+$"},
         "layer": {"enum": ["SOURCE", "FACT", "METHOD", "ADAPTER", "FAILURE"]},
