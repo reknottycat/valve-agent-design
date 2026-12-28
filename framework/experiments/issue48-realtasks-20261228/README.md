@@ -28,3 +28,15 @@
 在本目录运行 `sha256sum -c SHA256SUMS` 检查报告字节；该检查只证实本报告未被改动，**不验证来源真伪、任务金标、未见性或评分接口**。本轮没有完整题集、自检评分接口或模型实验，无法报告其退出码。变更报告须重算 SHA256SUMS，且该清单本身不是独立签认。
 
 最小后续行动：由具备权限的独立保管人核查 SciCode 官方 README 链接的数值金标是否公开可获取、其许可、固定哈希和与数据版本的对应关系；在无需付费或新增凭据前提下抽取并逐题复算至少 10 个覆盖三族的可交付任务，独立设计并审查五类配对对照。任一不满足继续 HOLD。确定真实待测系统的历史后核验未见、独立封存，预算、候选、D、评审角色及同模型同预算另按现有 method-trial 预登记。公开试题选择和金标不能被当作隐藏测试；不通过本报告自签。
+
+## 2026-12-28 续查：金标文件已定位，本机读取受阻
+
+本次继续核验同一 SciCode，不扩展新的 benchmark。结论仍为 **HOLD**：未读取金标字节或逐题复算，不能冻结题集、对照和评分器。以下状态是实际工具响应，不代表上游不存在文件或其对所有人不可访问。
+
+1. 固定版本 [官方 README](https://github.com/scicode-bench/SciCode/blob/e3158ea011d4235245a547460d3688d7ccbf9900/README.md) 指向 [Google Drive 文件夹](https://drive.google.com/drive/folders/1W5GZW6_bdiDAiipuFMqdUhvUaHIj6-pR)。本环境执行 `curl -IL --max-time 20 'https://drive.google.com/drive/folders/1W5GZW6_bdiDAiipuFMqdUhvUaHIj6-pR?usp=drive_link'` 返回代理 CONNECT `HTTP/1.1 403 Forbidden`，curl 退出码 56。云环境网络策略已生效且未列 drive.google.com；这是环境出站阻断，不是 Google 对文件权限的结论。
+2. 用现有 Google Drive 连接按官方文件夹列目录成功，发现 [test_data.h5](https://drive.google.com/file/d/17G_k65N_6yFFZ2O-jQH00Lh6iaw3z-AW/view)，大小 1,049,345,865 字节，修改时间 `2024-07-05T00:17:09.000Z`。Google 元数据给出的 SHA-256 为 `48b0272a88b17dbd29777c217e1b4fb2b019b92e11cc2add847409db9541b890`，MD5 为 `96d5d815aee54434deba01eb27646f22`。这是**服务端元数据，不是本地实际计算的哈希**。文件夹和文件均返回 `shared: true`，但权限元数据未返回，`source_visibility_status: access_not_verified`；故连接能列出不证明匿名可下载。不存在已验证的官方文件版本历史或数据与此哈希绑定声明。
+3. 连接对该文件执行 `fetch(download_raw_file=true, include_base64=false)` 返回 `HTTP 413`：`File too large to download: 1049345865 bytes exceeds the 268435456-byte limit.` 因此未下载、未落盘。当前环境有约 30 GiB 空闲，但空间充足不解决连接的请求上限。
+4. [官方 Hugging Face 数据固定版本](https://huggingface.co/datasets/SciCode1/SciCode/tree/4510f6a6aa27c43fad7b43da2c59602a86e88480) 的目录仅含 `.gitattributes`、README 和 `problems_dev.jsonl`、`problems_test.jsonl`，未包含 HDF5。数据卡标注 Apache-2.0，但没有明示外置 Drive 文件许可。官方 [scicode.py](https://github.com/scicode-bench/SciCode/blob/e3158ea011d4235245a547460d3688d7ccbf9900/eval/inspect_ai/scicode.py) 用 `step_id` 和测试数从 HDF5 装载 `target`；[parse.py](https://github.com/scicode-bench/SciCode/blob/e3158ea011d4235245a547460d3688d7ccbf9900/src/scicode/parse/parse.py) 使用 `<step_id>/test<序号>` 寻址。可见接口的对应机制，但由于没有读取 HDF5，未确认该文件的具体键、完整覆盖和与固定数据版本的逐项一致性。
+5. 发现非官方公开镜像 [xantheocracy/scicode-mirror@2f903a64](https://huggingface.co/datasets/xantheocracy/scicode-mirror/tree/2f903a64a1c4eb62c7c649b0caf7ecb2c0217590)，列出的 `test_data.h5` 大小与 Drive 文件一致，镜像卡仅含 `license: apache-2.0`。相同大小不能证明同一文件，第三方标签也不能单独证明版权人对官方外置文件的许可。`curl -sS -L --max-time 20 -o /dev/null -w 'HTTP %{http_code}\\n' 'https://huggingface.co/datasets/xantheocracy/scicode-mirror/resolve/2f903a64a1c4eb62c7c649b0caf7ecb2c0217590/test_data.h5'` 在本环境返回 `HTTP 000`、`curl: (56) CONNECT tunnel failed, response 403`；Hugging Face 连接的文本读取则返回 `binary file type; use hf_repo_paths_info for metadata`，不返回文件字节。镜像尚未校验 SHA-256，不能视为官方一致。
+
+**具体阻塞和最小下一步：** 在允许匿名访问上述文件的环境中取得实际文件，计算 SHA-256 并与 Google 元数据比对；核实其许可或使用条款、版本与测试的对应，离线读取全部候选测试键后逐题复算。若允许的匿名路径仍不可用或许可不允许评测，则按委托停止。之后才能制作并自检至少 10 题及五类对照；未见性、独立保管和签认仍须独立角色确认。本次未调用付费模型、未生成真实模型结果，也没有题集或评分自检退出码。
