@@ -83,25 +83,38 @@ def check(packet, records):
                 blocked_by_status=sorted(held), parents=incoming, fingerprints=fingerprints)
 
 
-def impact(before, after, seeds=()):
-    """Return one shortest explanation per affected claim, preserving removed edges."""
-    old, new = before['fingerprints'], after['fingerprints']
-    changed = {k for k in old.keys() | new.keys() if old.get(k) != new.get(k)}
-    require(set(seeds) <= old.keys() | new.keys(), 'unknown seed')
-    changed.update(seeds)
-    downstream = defaultdict(set)
-    for version in (before, after):
-        for consumer, parents in version['parents'].items():
-            for parent in parents:
-                downstream[parent].add(consumer)
+def consumers(version):
+    index = defaultdict(set)
+    for consumer, parents in version['parents'].items():
+        for parent in parents:
+            index[parent].add(consumer)
+    return {k:sorted(v) for k,v in index.items()}
+
+
+def walk(downstream, changed):
+    """One shortest route in one snapshot, never across versions."""
     paths = {v: [v] for v in sorted(changed)}
     queue = deque(paths)
     while queue:
         v = queue.popleft()
-        for u in sorted(downstream[v]):
+        for u in downstream.get(v, ()):
             if u not in paths:
                 paths[u] = paths[v] + [u]
                 queue.append(u)
+    return paths
+
+
+def impact(before, after, seeds=()):
+    """Structural comparison only. Use compare_fields for causal attribution."""
+    old, new = before['fingerprints'], after['fingerprints']
+    changed = {k for k in old.keys() | new.keys() if old.get(k) != new.get(k)}
+    require(set(seeds) <= old.keys() | new.keys(), 'unknown seed')
+    changed.update(seeds)
+    paths = {}
+    for version in (before,after):
+        for key, path in walk(consumers(version),changed & version['parents'].keys()).items():
+            if key not in paths or len(path) < len(paths[key]):
+                paths[key] = path
     return paths
 
 
@@ -114,7 +127,7 @@ def main():
     args = parser.parse_args()
     before = check(read(args.packet), read(args.records))
     after = check(*map(read, args.new)) if args.new else before
-    print(json.dumps({**after, 'review_paths': impact(before, after, args.changed)},
+    print(json.dumps({**after, 'basis':'STRUCTURAL_ONLY', 'review_paths': impact(before, after, args.changed)},
                      indent=2, ensure_ascii=False, sort_keys=True))
 
 

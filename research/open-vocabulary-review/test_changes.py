@@ -44,8 +44,10 @@ class NewChecks(unittest.TestCase):
     def test_paired_scope_and_multiple_hops(self):
         r = self.report()
         self.assertIs(r['engineering_release'],False)
-        self.assertEqual(r['changes']['guide']['paths'],
-                         {'print':['p','t','rp'], 'web':['w','rw']})
+        guide = r['changes']['guide']
+        self.assertEqual(guide['state'], 'ATTRIBUTE_REQUIRED')
+        self.assertEqual(guide['candidate_subjects'], ['print','web'])
+        self.assertEqual(guide['paths'], {})
         self.assertEqual(r['changes']['term']['paths'], {'print':['t','rp']})
 
     def test_empty_vs_missing(self):

@@ -1,0 +1,148 @@
+"""Targeted field-change probes. No product vocabulary in the engine."""
+import json
+import sys
+import unittest
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
+from candidate import digest
+from field_impact import compare_fields
+from inspect_changes import trace
+
+
+def sample():
+    evidence = {'sheet':'both values', 'desk':'joint and single checks'}
+    entities = {'unit':'device','low':'quantity','mid':'quantity','high':'quantity',
+                'upper':'quantity','cap':'quantity','rule':'quantity','flag':'operation',
+                'joint':'job','left':'job'}
+    predicates = {}
+    def slot(s,p,o,parents=(),kind='input'):
+        predicates[p]=dict(subject_type=entities[s],object_type=entities[o],
+                           meaning='meaning of '+p,counterexample='exception '+p)
+        return dict(subject=s,predicate=p,object=o,scope='sample',kind=kind,
+                    status='HOLD' if kind=='review' else 'CANDIDATE',
+                    evidence=['desk' if kind=='review' else 'sheet'],upstream=list(parents))
+    claims = {'x':slot('unit','left value','low'),
+              'y':slot('unit','right value','mid'),
+              'z':slot('unit','spare','cap'),
+              'calc':slot('unit','joint value','rule',['x','y'],'derived'),
+              'r1':slot('joint','check','flag',['calc'],'review'),
+              'r2':slot('left','check','flag',['x'],'review')}
+    return evidence, dict(entities=entities,predicates=predicates,claims=claims)
+
+
+class Fields(unittest.TestCase):
+    def setUp(self):
+        self.records,self.old=sample()
+        self.new=deepcopy(self.old)
+        self.c=self.new['claims']
+        self.r=dict(self.records)
+        self.jobs=['joint','left']
+
+    def report(self):
+        return compare_fields(self.records,self.old,digest(self.records),
+                              self.r,self.new,digest(self.r),self.jobs)
+
+    def test_record_only_does_not_choose_a_convenient_cause(self):
+        row=trace(self.old,self.records,digest(self.records),self.jobs,['sheet'])['changes']['sheet']
+        self.assertEqual(row['state'],'ATTRIBUTE_REQUIRED')
+        self.assertEqual(row['candidate_subjects'],self.jobs)
+        self.assertEqual(row['paths'],{})
+
+    def test_right_only_even_with_refreshed_output_and_record_digest(self):
+        self.r['sheet']='right changed'
+        self.c['y']['object']='upper'
+        self.c['calc']['object']='high'
+        self.c['r1']['scope']='recalculated'
+        r=self.report()
+        self.assertEqual(r['reasons'],{'joint':['y']})
+        self.assertEqual(r['field_changes']['y']['paths']['after']['joint'],['y','calc','r1'])
+        self.assertEqual(r['field_changes']['y']['before']['value'],'mid')
+        self.assertEqual(r['field_changes']['y']['after']['value'],'upper')
+        self.assertFalse(r['pending'])
+        self.assertIs(r['engineering_release'],False)
+
+    def test_keep_both_independent_causes_of_one_job(self):
+        self.c['x']['object']='high'
+        self.c['y']['object']='upper'
+        self.assertEqual(self.report()['reasons'],{'joint':['x','y'],'left':['x']})
+
+    def test_unused_column_is_not_an_unobserved_record(self):
+        self.c['z']['object']='upper'
+        r=self.report()
+        self.assertEqual(r['review_subjects'],[])
+        self.assertIn('z',r['field_changes'])
+        self.assertFalse(r['pending'])
+
+    def test_updated_evidence_without_a_new_extraction(self):
+        self.r['sheet']='changed'
+        r=self.report()
+        self.assertEqual(r['reasons'],{})
+        self.assertEqual(r['pending'][0]['reason'],'SOURCE_WITHOUT_FIELD_DIFF')
+        self.assertTrue(r['requires_review'])
+
+    def test_definition_scope_and_unsupported_derived_change(self):
+        self.new['predicates']['left value']['meaning']='a new meaning'
+        self.c['y']['scope']='new condition'
+        self.c['calc']['object']='high'
+        r=self.report()
+        self.assertEqual(r['reasons'],{})
+        self.assertEqual({x['reason'] for x in r['pending']},
+                         {'IDENTITY_OR_DEFINITION','SCOPE_REVIEW','OUTPUT_WITHOUT_CHANGED_INPUT'})
+
+    def test_order_only(self):
+        self.c['calc']['upstream'].reverse()
+        self.assertFalse(self.report()['field_changes'])
+        self.assertFalse(self.report()['pending'])
+
+    def test_withdrawal_keeps_the_old_path(self):
+        self.c['y']['status']='WITHDRAWN'
+        self.c['calc']['upstream']=['x']
+        r=self.report()
+        self.assertEqual(r['field_changes']['y']['event'],'WITHDRAWN')
+        paths=r['field_changes']['y']['paths']
+        self.assertEqual(paths['before']['joint'],['y','calc','r1'])
+        self.assertEqual(paths['after'],{})
+        self.assertEqual(r['pending'][0]['reason'],'DEPENDENCIES_CHANGED')
+
+    def test_renumbering_cannot_invent_a_match(self):
+        self.c['zz']=self.c.pop('z')
+        r=self.report()
+        self.assertEqual(r['field_changes'],{})
+        self.assertEqual(len(r['pending']),2)
+
+    def test_nonatomic_and_invalid_pins_rejected(self):
+        with self.assertRaisesRegex(ValueError,'frozen version'):
+            compare_fields(self.records,self.old,digest(self.records),self.r,self.new,'bad',self.jobs)
+        self.c['z']['upstream']=['x']
+        with self.assertRaisesRegex(ValueError,'non-atomic'):
+            self.report()
+
+    def test_no_hybrid_path(self):
+        self.c['y']['object']='high'
+        self.c['calc']['upstream']=['x']
+        self.c['r2']['upstream']=['calc']
+        r=self.report()
+        self.assertEqual(r['reasons'],{'joint':['y']})
+        self.assertNotIn('left',r['field_changes']['y']['paths']['before'])
+
+    def test_compare_cli_and_ambiguous_exit(self):
+        with TemporaryDirectory() as d:
+            self.c['y']['object']='high'
+            for fn,v in [('old',self.old),('new',self.new),('data',self.records)]:
+                (Path(d)/fn).write_text(json.dumps(v))
+            cmd=[sys.executable,'-IB',str(ROOT/'inspect_changes.py'),'data','old',
+                 '--pin',digest(self.records),'--subjects',*self.jobs]
+            ambiguous=subprocess.run(cmd+['--changed','sheet'],cwd=d,capture_output=True)
+            self.assertEqual(ambiguous.returncode,2)
+            self.assertTrue(json.loads(ambiguous.stdout)['requires_review'])
+            b=subprocess.check_output(cmd+['--compare','data','new','--new-pin',digest(self.r)],cwd=d)
+            self.assertEqual(json.loads(b)['reasons'],{'joint':['y']})
+
+
+if __name__=='__main__':
+    unittest.main()
