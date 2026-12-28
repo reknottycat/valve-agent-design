@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from candidate import names, read, require
 from field_impact import compare_fields
+from handoff import apply_delta
 from replay_contract import inspect_graph
 
 
@@ -35,14 +36,19 @@ def main():
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument('--changed', nargs='+')
     choice.add_argument('--compare', nargs=2, type=Path, metavar=('NEW_RECORDS','NEW_GRAPH'))
+    choice.add_argument('--delta', nargs=2, type=Path, metavar=('NEW_RECORDS','PATCH'))
     parser.add_argument('--new-pin')
     args = parser.parse_args()
-    if bool(args.compare) != bool(args.new_pin):
-        parser.error('--compare and --new-pin are required together')
+    comparison = args.compare or args.delta
+    if bool(comparison) != bool(args.new_pin):
+        parser.error('supply --new-pin only and always with --compare or --delta')
     old, graph = read(args.records), read(args.proposal)
-    if args.compare:
-        output = compare_fields(old, graph, args.pin, read(args.compare[0]),
-                                read(args.compare[1]), args.new_pin, args.subjects)
+    if comparison:
+        new_records, proposal = map(read, comparison)
+        if args.delta:
+            proposal = apply_delta(graph, proposal)
+        output = compare_fields(old, graph, args.pin, new_records, proposal,
+                                args.new_pin, args.subjects)
     else:
         output = trace(graph,old,args.pin,args.subjects,args.changed)
     print(json.dumps(output,indent=2,ensure_ascii=False,sort_keys=True))

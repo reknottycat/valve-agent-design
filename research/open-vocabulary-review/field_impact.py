@@ -27,8 +27,12 @@ def _routes(old, new, key, reached=None):
 
 def _pending(old, new, key, why):
     paths = _routes(old, new, key)
-    return dict(claim=key, reason=why, candidates=sorted(set(paths['before']) |
+    item = dict(claim=key, reason=why, candidates=sorted(set(paths['before']) |
                 set(paths['after'])), paths=paths)
+    if why == 'SCOPE_REVIEW':
+        item['before_scope'] = old['graph']['claims'][key]['scope']
+        item['after_scope'] = new['graph']['claims'][key]['scope']
+    return item
 
 
 def _text_edits(before, after):
@@ -48,8 +52,10 @@ def _scope_groups(pending, before, after):
         key = event['claim']
         sources = tuple(sorted(before[key]['evidence']))
         edits = _text_edits(before[key]['scope'], after[key]['scope'])
-        group = groups.setdefault((sources,edits),dict(evidence=list(sources),
-            edits=[dict(before=x,after=y) for x,y in edits], claims=[], candidates=[]))
+        changed = before[key]['object'] != after[key]['object']
+        group = groups.setdefault((sources,edits,changed),dict(evidence=list(sources),
+            edits=[dict(before=x,after=y) for x,y in edits], value_changed=changed,
+            claims=[], candidates=[]))
         group['claims'].append(key)
         group['candidates'] = sorted(set(group['candidates']).union(event['candidates']))
     return list(groups.values())
@@ -89,12 +95,25 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
         if moved or a['scope'] != b['scope']:
             provenance.append(key)
         if a['upstream']:
-            if (a['object'],a['scope'],a['status']) != (b['object'],b['scope'],b['status']) or moved:
+            # An upstream value delta can explain a new result, but cannot
+            # resolve a conflict or justify switching evidence.
+            if moved:
+                pending.append(_pending(old,new,key,'SOURCE_BINDING_CHANGED'))
+            if a['status'] != b['status']:
+                pending.append(_pending(old,new,key,'STATUS_CHANGED'))
+            separate_scope = 'citation' in a or 'citation' in b
+            if separate_scope and a['scope'] != b['scope']:
+                pending.append(_pending(old,new,key,'SCOPE_REVIEW'))
+            if a['object'] != b['object'] or (not separate_scope and a['scope'] != b['scope']):
                 downstream_edits.append(key)
             continue
         if moved:
             pending.append(_pending(old,new,key,'SOURCE_BINDING_CHANGED'))
             continue
+        # Old proposals mix conditions and locators. A simultaneous value
+        # change does not make an unexplained qualifier safe to ignore.
+        if a['scope'] != b['scope']:
+            pending.append(_pending(old,new,key,'SCOPE_REVIEW'))
         if a['status'] != b['status']:
             if b['status']=='WITHDRAWN':
                 event='WITHDRAWN'
@@ -107,12 +126,7 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
                 continue
             event='VALUE_CHANGED'
         else:
-            if a['scope'] != b['scope']:
-                pending.append(_pending(old,new,key,'SCOPE_REVIEW'))
             continue
-        if ('citation' in a or 'citation' in b) and a['scope'] != b['scope']:
-            # Separate locators make this a potential change of operating conditions.
-            pending.append(_pending(old,new,key,'SCOPE_REVIEW'))
         paths = _routes(old,new,key,reached)
         changes[key] = dict(event=event, before=_fact(old,key), after=_fact(new,key), paths=paths)
         accounted.update(a['evidence'])
@@ -131,9 +145,11 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
             roots = [k for k,c in v['graph']['claims'].items() if loc in c['evidence']]
             jobs.update(paths_from(v,roots))
         pending.append(dict(record=loc,reason='SOURCE_WITHOUT_FIELD_DIFF',candidates=sorted(jobs)))
+    candidates = {job for item in pending for job in item['candidates']}
     return dict(status='RESEARCH_ONLY', engineering_release=False, source_changes=source_changes,
                 before_pin=old_pin, after_pin=new_pin, graph_digests=[digest(old_graph),digest(new_graph)],
                 field_changes=changes, reasons={k:sorted(v) for k,v in sorted(reasons.items())},
                 review_subjects=sorted(reasons), provenance_or_scope=provenance,
+                pending_only_subjects=sorted(candidates - reasons.keys()),
                 citation_changes=citations, scope_groups=_scope_groups(pending,before,after),
                 pending=pending, requires_review=bool(pending))

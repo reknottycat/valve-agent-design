@@ -38,8 +38,9 @@ def inspect_graph(proposal, records, pin, subjects, changes):
         require(loc in records, 'unregistered change')
         roots = sorted(k for k,c in claims.items() if k not in reviews and loc in c['evidence'])
         paths = paths_from(view, roots)
-        # A source containing several facts is not a specific change notification.
-        ambiguous = len(roots) > 1 and bool(paths)
+        # A shared record or a citation on a computed result does not
+        # identify which input triggered review.
+        ambiguous = bool(paths) and (len(roots) != 1 or claims[roots[0]]['kind'] == 'derived')
         results[loc] = dict(seeds=roots, paths={} if ambiguous else paths,
                             candidate_subjects=sorted(paths), needs_attribute=ambiguous,
                             observed=bool(roots))

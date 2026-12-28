@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
 from candidate import digest
 from field_impact import compare_fields
+from handoff import apply_delta
 from inspect_changes import trace
 
 
@@ -78,6 +79,65 @@ class Fields(unittest.TestCase):
         self.assertIn('z',r['field_changes'])
         self.assertFalse(r['pending'])
 
+    def test_same_result_still_depends_on_the_changed_condition(self):
+        self.old['claims']['y']['predicate'] = self.c['y']['predicate'] = 'mode'
+        for g in (self.old, self.new):
+            g['predicates']['mode'] = g['predicates'].pop('right value')
+        self.c['y']['object'] = 'upper'
+        self.c['x']['scope'] = 'different limit applicability'
+        report = self.report()
+        self.assertEqual(report['reasons'], {'joint':['y']})
+        self.assertEqual(report['pending_only_subjects'], ['left'])
+        self.assertEqual(report['pending'][0]['candidates'], ['joint', 'left'])
+
+    def test_legacy_value_change_cannot_mask_scope_change(self):
+        self.c['y'].update(object='upper', scope='only for short duty')
+        self.c['z']['scope'] = 'only for short duty'
+        report = self.report()
+        self.assertEqual(report['reasons'], {'joint':['y']})
+        self.assertTrue(report['requires_review'])
+        self.assertEqual([i['claim'] for i in report['pending']], ['y', 'z'])
+        self.assertEqual(report['pending'][0]['before_scope'], 'sample')
+        self.assertEqual(report['pending'][0]['after_scope'], 'only for short duty')
+        self.assertEqual({g['value_changed']:g['claims'] for g in report['scope_groups']},
+                         {True:['y'], False:['z']})
+
+    def test_reachable_result_can_still_have_conflicting_evidence(self):
+        self.c['y']['object'] = 'high'
+        self.c['calc'].update(status='CONFLICT', evidence=['desk'])
+        report = self.report()
+        self.assertEqual(report['reasons'], {'joint':['y']})
+        self.assertEqual({i['reason'] for i in report['pending']},
+                         {'SOURCE_BINDING_CHANGED', 'STATUS_CHANGED'})
+
+    def test_derived_citation_is_not_a_change_root(self):
+        self.c['calc']['evidence'] = ['desk']
+        row = trace(self.new,self.r,digest(self.r),self.jobs,['desk'])['changes']['desk']
+        self.assertEqual(row['candidate_subjects'], ['joint'])
+        self.assertEqual(row['state'], 'ATTRIBUTE_REQUIRED')
+        self.assertFalse(row['paths'])
+
+    def test_delta_replaces_entries_and_leaves_initial_graph_intact(self):
+        delta = dict(entities={'mid':None}, predicates={},
+                     claims={'y':dict(self.c['y'], object='upper')})
+        self.new = apply_delta(self.old, delta)
+        self.assertEqual(self.report()['reasons'], {'joint':['y']})
+        self.assertNotIn('mid', self.new['entities'])
+        self.new['claims']['y']['upstream'].append('x')
+        self.assertEqual(self.old, sample()[1])
+        self.assertFalse(delta['claims']['y']['upstream'])
+
+    def test_reject_bad_delta_and_dangling_dependencies(self):
+        empty = dict(entities={}, predicates={}, claims={})
+        for patch in ({}, dict(empty, other={}), dict(empty, entities=[]),
+                      dict(empty, claims={'missing':None})):
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                apply_delta(self.old, patch)
+        for edit in ({'y':None}, {'y':{'object':'upper'}}):
+            self.new = apply_delta(self.old, dict(empty, claims=edit))
+            with self.assertRaises(ValueError):
+                self.report()
+
     def test_updated_evidence_without_a_new_extraction(self):
         self.r['sheet']='changed'
         r=self.report()
@@ -142,6 +202,11 @@ class Fields(unittest.TestCase):
             self.assertTrue(json.loads(ambiguous.stdout)['requires_review'])
             b=subprocess.check_output(cmd+['--compare','data','new','--new-pin',digest(self.r)],cwd=d)
             self.assertEqual(json.loads(b)['reasons'],{'joint':['y']})
+            delta = dict(entities={},predicates={},claims={'y':self.c['y']})
+            (Path(d)/'patch').write_text(json.dumps(delta))
+            args = cmd+['--delta','data','patch']
+            self.assertEqual(subprocess.check_output(args+['--new-pin',digest(self.r)],cwd=d), b)
+            self.assertEqual(subprocess.run(args,cwd=d,capture_output=True).returncode, 2)
 
 
 class LocationChecks(unittest.TestCase):
@@ -187,6 +252,14 @@ class LocationChecks(unittest.TestCase):
         report = self.report()
         self.assertEqual(report['reasons']['left'],['x'])
         self.assertEqual(report['pending'][0]['reason'],'SCOPE_REVIEW')
+
+    def test_explicit_derived_condition_survives_value_change(self):
+        self.b['y']['object'] = 'upper'
+        self.b['calc'].update(scope='short duty', citation={'sheet':'page 5'})
+        report = self.report()
+        self.assertEqual(report['pending'][0]['reason'], 'SCOPE_REVIEW')
+        self.assertEqual(report['pending'][0]['claim'], 'calc')
+        self.assertEqual(report['reasons'], {'joint':['y']})
 
     def test_unbound_locator_rejected(self):
         for bad in [{'desk':'p.1'}, {'sheet':''}, 'p.1']:
