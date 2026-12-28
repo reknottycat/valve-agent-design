@@ -4,6 +4,8 @@
 
 [工业研发架构与数据来源](framework/docs/industrial-rd.md) · [研究计划](CURRENT_PLAN.md) · [通用研发底座](foundation/README.md) · [阀门案例](cases/README.md)
 
+[阶段一收口 2026-12-29](docs/phase-1-closeout.md) · 已交付内容、版本记录与已知限制
+
 第一项实际任务是 **DN200 止回截止阀的密封研究**。本仓库用这台阀验证流程，保留从图纸、设计计算到仿真与试验的依据。
 
 [工程研发评测](benchmark/README.md) ｜ [如何衡量模型独立交付率与项目已核覆盖](benchmark/protocol.md)
