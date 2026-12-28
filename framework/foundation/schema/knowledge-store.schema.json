@@ -1,17 +1,58 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RD Foundation Knowledge Store v0.1",
+  "title": "RD Foundation Knowledge Store v0.1 and v0.2",
   "description": "Exported projection of the append-only controlled-promotion ledger.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "revision", "generated_at", "items"],
   "properties": {
-    "schema": {"const": "rd-foundation-knowledge-store/0.1"},
+    "schema": {"enum": ["rd-foundation-knowledge-store/0.1", "rd-foundation-knowledge-store/0.2"]},
     "revision": {"type": "integer", "minimum": 0},
     "generated_at": {"type": "string", "format": "date-time"},
     "items": {"type": "array", "items": {"$ref": "#/$defs/store_item"}}
   },
+  "if": {"properties": {"schema": {"const": "rd-foundation-knowledge-store/0.1"}}},
+  "then": {"properties": {"items": {"items": {"not": {"required": ["ontology"]}}}}},
   "$defs": {
+    "entity_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z0-9][a-z0-9_-]*)+$"},
+    "predicate_id": {"type": "string", "pattern": "^predicate(?:\\.[a-z0-9][a-z0-9_-]*)+$"},
+    "ontology": {
+      "type": "object",
+      "required": ["kind", "subject_type", "object_type"],
+      "properties": {
+        "subject_type": {"$ref": "#/$defs/text"},
+        "object_type": {"$ref": "#/$defs/text"}
+      },
+      "oneOf": [
+        {
+          "required": ["meaning", "counterexample"],
+          "properties": {
+            "kind": {"const": "definition"},
+            "meaning": {"$ref": "#/$defs/text"},
+            "counterexample": {"$ref": "#/$defs/text"}
+          }
+        },
+        {
+          "required": ["subject", "predicate", "object", "definition_ref"],
+          "properties": {
+            "kind": {"const": "assertion"},
+            "subject": {"$ref": "#/$defs/entity_id"},
+            "predicate": {"$ref": "#/$defs/predicate_id"},
+            "object": {"$ref": "#/$defs/entity_id"},
+            "definition_ref": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "digest"],
+              "properties": {
+                "version": {"type": "integer", "minimum": 1},
+                "digest": {"$ref": "#/$defs/sha256"}
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "text": {"type": "string", "minLength": 1},
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "source": {
@@ -69,7 +110,14 @@
         "applied_at",
         "supersedes_version"
       ],
+      "if": {"required": ["ontology"]},
+      "then": {
+        "if": {"properties": {"ontology": {"properties": {"kind": {"const": "definition"}}}}},
+        "then": {"properties": {"canonical_key": {"$ref": "#/$defs/predicate_id"}}},
+        "else": {"properties": {"canonical_key": {"not": {"$ref": "#/$defs/predicate_id"}}}}
+      },
       "properties": {
+        "ontology": {"$ref": "#/$defs/ontology"},
         "canonical_key": {"type": "string"},
         "version": {"type": "integer", "minimum": 1},
         "status": {"const": "ACTIVE"},

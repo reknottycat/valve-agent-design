@@ -33,10 +33,10 @@ flowchart TD
 |---|---|---|
 | 任务和运行记录 | [任务账本](rd-foundation/task-iteration-ledger.md)、[环境登记](rd-foundation/environment-capabilities.md)、[模型路由](rd-foundation/model-routing.md) | 保存来源、权限、版本和交接结果。模型档位不能证明结论正确 |
 | 产品和计算 | [产品对象图](../foundation/README.md)、[变更追踪](../foundation/tools/validate_change.py) | 12 类产品对象承接配置、零件、物料、图纸和证据。工具按接口使用，是否可执行另核 |
-| 受控知识 | [本体变更校验](../foundation/knowledge/ontology_patch.py)、[知识复核](rd-foundation/knowledge-promotion.md) | 变更协议允许分类、组成、映射、适用和依赖五类关系。独立核验后才能进入受控快照 |
-| 研究候选 | [冻结版本 v0.1.0-alpha.1](https://github.com/reknottycat/valve-agent-design/tree/20e50c4cd484a7c17707992d49254ba84825de43/research/open-vocabulary-review) · [草稿 #54](https://github.com/reknottycat/valve-agent-design/pull/54) | 上游模型或人员交付实体表、关系定义表和主张表。程序校验引用、版本、类型和路径，输出候选复核项 |
+| 受控知识 | [本体变更校验](../foundation/knowledge/ontology_patch.py)、[知识复核](rd-foundation/knowledge-promotion.md) | v1 保留五种内置关系。v2 按项目登记有类型、方向和反例的关系定义，逐条引用已复核的版本与摘要 |
+| 研究候选 | [冻结版本 v0.1.0-alpha.1](https://github.com/reknottycat/valve-agent-design/tree/20e50c4cd484a7c17707992d49254ba84825de43/research/open-vocabulary-review) · [基线 #54](https://github.com/reknottycat/valve-agent-design/pull/54) · [属性复核 #56](https://github.com/reknottycat/valve-agent-design/pull/56) | 上游模型或人员交付实体表、关系定义表和主张表。程序校验引用、版本、类型和路径，输出候选复核项 |
 
-在研究阶段，模型可根据资料给部件、量值和关系命名，写出含义、反例与有效条件。行业词表可以变化。证据定位、版本、状态、计量单位、依赖和复核责任必须能核对。候选中出现的新关系若无法无损映射到现有协议，就保留原语义待审，不强转成最相近的五类关系。
+在研究阶段，模型可根据资料给部件、量值和关系命名，写出含义、反例与有效条件。行业词表可以变化。证据定位、版本、状态、计量单位、依赖和复核责任必须能核对。内置关系无法无损表达时，按[领域关系登记](rd-foundation/knowledge-promotion.md#领域关系登记)先审定义再审实例。缺证或含义冲突时保留原语义待审。
 
 ## 什么时候复用 NVIDIA
 

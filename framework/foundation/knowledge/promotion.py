@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import knowledge_schema as ks
 import knowledge_acceptance as acceptance
 import ontology_patch as ontology
+import relation_contract as relations
 
 EVENT_TYPES = {"PROPOSAL_CREATED", "PROPOSAL_REVIEWED", "PROMOTION_APPLIED"}
 DECISIONS = {"APPROVE": "APPROVED", "REJECT": "REJECTED", "HOLD": "HOLD"}
@@ -219,6 +220,8 @@ def _apply_commit(state, proposal, commit, applied_at):
         "applied_at": applied_at,
         "supersedes_version": commit.get("previous_version") if action == "SUPERSEDE" else None,
     }
+    if "ontology" in item:
+        record["ontology"] = copy.deepcopy(item["ontology"])
     versions.append(record)
     state["items"][key] = record
 
@@ -739,8 +742,9 @@ def apply_proposal(conn, proposal_id, root, *, policy=None, occurred_at=None, to
 
 def current_store(state):
     excluded = ontology.unavailable(state, utc_today())
+    typed = any("ontology" in item for item in state["items"].values())
     return {
-        "schema": ks.STORE_SCHEMA_ID,
+        "schema": relations.STORE if typed else ks.STORE_SCHEMA_ID,
         "revision": state["revision"],
         "generated_at": now_iso(),
         "items": [copy.deepcopy(state["items"][key]) for key in sorted(state["items"]) if key not in excluded],
