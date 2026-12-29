@@ -85,6 +85,12 @@ description: 为新领域、企业/ERP 数据或研发任务构建可追溯的�
 
 开放词表三表可用 `framework/foundation/knowledge/draft_relation.py` 准备草稿。逐项核对实体映射、来源、反例、条件和全部依赖。禁止把草稿状态当作来源核验、独立签认或产品放行。
 
+### 可计算属性与适用条件
+
+当输入含单位、区间、枚举、工况组合或标准表不同单位列时，按[公共计算接口](../../../framework/foundation/engineering_semantics/README.md)用 semantic_inputs.py 从当前三表逐版起草标注。先查现有物理量、控制列、声明的上游和证据，按本产品定义轴、条件与反例。未知项保留 null。新增比例单位只能按有来源的局部定义提出。不能新增产品专属比较器、猜单位、把公式比值当换算因子或沿用别的产品的结论。
+
+同一对象改版可用 --reuse 复用指纹未变的候选。逐项核对值、基准、材料集合和规则的依赖，测试区间端点、单位改写、反例和前后路径。固定标注摘要，用 inspect_changes.py --semantics 与 --semantic-pins 比较，分别列出变量变化、条件域差异、当前点翻转及待核项。支持范围外先交反例与缺失证据。标注只供研究，不代替登记、独立签认或正式库晋升。
+
 ### 受控晋升命令
 
 非测试应用按[交接与凭据](../../../framework/docs/rd-foundation/knowledge-promotion.md#非测试应用的交接与凭据)办理。调研员交原件和反证，知识工程负责人把 delta 与 ontology-patch.json 绑定到同一成功运行，独立复核者从原件逐项核对并签认，涉及人工权限另签。`--review-ref` 使用数据根下本次相对目录。提案登记和 APPROVED 不能代替独立验收。

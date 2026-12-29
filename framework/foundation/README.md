@@ -5,6 +5,13 @@ object graph, four read-only validators, a controlled knowledge-promotion
 ledger and synthetic regression tests. It does not contain product CAD data,
 proprietary evidence, approvals or release authority.
 
+## Computable engineering inputs
+
+Use [engineering_semantics](engineering_semantics/README.md) for pinned research
+quantities, intervals, categorical domains and joint conditions. Agents draft
+product-specific slots from the existing candidate graph. Drawing, inspection
+and controlled promotion retain their original evidence and unit checks.
+
 ## What is in this directory
 
 ```text

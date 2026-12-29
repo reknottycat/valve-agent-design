@@ -43,7 +43,7 @@ def _text_edits(before, after):
     return tuple(dict.fromkeys((x,y) for x,y in zip(a,b) if x != y))
 
 
-def _scope_groups(pending, before, after):
+def _scope_groups(pending, before, after, results=None):
     """Index similar edits by source, retaining each unresolved claim and path."""
     groups = {}
     for event in pending:
@@ -53,6 +53,9 @@ def _scope_groups(pending, before, after):
         sources = tuple(sorted(before[key]['evidence']))
         edits = _text_edits(before[key]['scope'], after[key]['scope'])
         changed = before[key]['object'] != after[key]['object']
+        if results is not None:
+            same = results.get(key, {}).get('equal')
+            changed = not same if type(same) is bool else None
         group = groups.setdefault((sources,edits,changed),dict(evidence=list(sources),
             edits=[dict(before=x,after=y) for x,y in edits], value_changed=changed,
             claims=[], candidates=[]))
@@ -61,15 +64,22 @@ def _scope_groups(pending, before, after):
     return list(groups.values())
 
 
-def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_pin, subjects):
+def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_pin, subjects,
+                   *, semantics=None):
     """Find all changed leaf values; identify each cause separately in each version.
 
     Stable claim IDs are the cross-version join key. A fact's object identifies its
-    value including the unit. A reviewed scope, source binding or vocabulary may
+    value including the unit in legacy mode. Pinned annotations enable typed comparisons. A reviewed scope, source binding or vocabulary may
     itself need inspection but is never guessed to be a physical value change.
     """
     old = snapshot(old_graph, old_records, old_pin, subjects)
     new = snapshot(new_graph, new_records, new_pin, subjects)
+    semantic_results = {}
+    if semantics is not None:
+        from semantic_inputs import compare_slot, load_slots
+        (profile_a, pin_a), (profile_b, pin_b) = semantics
+        left = load_slots(profile_a, old_graph, old_pin, pin_a)
+        right = load_slots(profile_b, new_graph, new_pin, pin_b)
     before, after = (v['graph']['claims'] for v in (old,new))
     require(old['reviews'] == new['reviews'], 'review identity changed')
     source_changes = sorted(k for k in old_records.keys() | new_records.keys()
@@ -120,6 +130,27 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
             else:
                 pending.append(_pending(old,new,key,'STATUS_CHANGED'))
                 continue
+        elif semantics is not None and a['kind'] == 'input':
+            if b['status'] != 'CANDIDATE':
+                pending.append(_pending(old,new,key,'UNRESOLVED_INPUT'))
+                continue
+            result = compare_slot(old, new, left, right, key)
+            if result is None:
+                if a['object'] == b['object']:
+                    continue
+                event = 'VALUE_CHANGED'
+            else:
+                semantic_results[key] = result
+                if result['equal'] == 'UNKNOWN':
+                    pending.append(_pending(old,new,key,'SEMANTICS_UNKNOWN'))
+                    continue
+                if result.get('point_changed') == 'UNKNOWN':
+                    pending.append(_pending(old,new,key,'POINT_UNKNOWN'))
+                if result['equal']:
+                    continue
+                if a == b:
+                    pending.append(_pending(old,new,key,'ANNOTATION_ONLY'))
+                event = 'CONDITION_CHANGED' if result['kind'] == 'condition' else 'VALUE_CHANGED'
         elif a['object'] != b['object']:
             if b['status']!='CANDIDATE':
                 pending.append(_pending(old,new,key,'UNRESOLVED_INPUT'))
@@ -146,10 +177,14 @@ def compare_fields(old_records, old_graph, old_pin, new_records, new_graph, new_
             jobs.update(paths_from(v,roots))
         pending.append(dict(record=loc,reason='SOURCE_WITHOUT_FIELD_DIFF',candidates=sorted(jobs)))
     candidates = {job for item in pending for job in item['candidates']}
-    return dict(status='RESEARCH_ONLY', engineering_release=False, source_changes=source_changes,
+    groups = _scope_groups(pending, before, after, semantic_results if semantics is not None else None)
+    report = dict(status='RESEARCH_ONLY', engineering_release=False, source_changes=source_changes,
                 before_pin=old_pin, after_pin=new_pin, graph_digests=[digest(old_graph),digest(new_graph)],
                 field_changes=changes, reasons={k:sorted(v) for k,v in sorted(reasons.items())},
                 review_subjects=sorted(reasons), provenance_or_scope=provenance,
                 pending_only_subjects=sorted(candidates - reasons.keys()),
-                citation_changes=citations, scope_groups=_scope_groups(pending,before,after),
+                citation_changes=citations, scope_groups=groups,
                 pending=pending, requires_review=bool(pending))
+    if semantics is not None:
+        report.update(semantic_pins=[pin_a, pin_b], semantic_results=semantic_results)
+    return report
