@@ -61,7 +61,7 @@ python3 -IB inspect_changes.py "$work/a.json" "$work/old.json" --pin "$a" --subj
 - kind=derived 要有上游。工况、限值、位置等实际条件应各自建输入并成为有关结论的上游。多个来源共同支持一个结论时保留全部必要依赖。不得把共享文档、整行、标题、料号机械地挂在每项推导上。
 - 比较器只在身份、类型、定义和绑定可对齐时比较输入值或记录撤回。对每个根在两版内各自找一条最短路径，保留所有根。新旧边不会拼成一条路径。下游结果变动本身不充当原因。没有路径只表示图上未声明，可能存在漏边。
 - pending 单独保留错位、范围疑问、定义或依赖变化、来源更新却没有相应属性变化、无输入支持的输出变化等情况。pending_only_subjects 列出仅因待核差异涉及的工单。同一工单可以有明确原因且另有待核项，须保留 pending 的逐项记录。requires_review 表示有待消歧项，退出 2。输入校验失败会报错。退出 0 仅表示完成计算。
-- 依赖输入图和一致的值表示，未自动换算单位、推断同义键、审核条件、求解物理公式或检查抽取是否完整。一份资料若同时改了两个字段，图只录入一个，程序不能据此证明另一个没变。所有结果保留 RESEARCH_ONLY 与 engineering_release=false。
+- 未提供类型标注时依赖一致的值表示，不自动换算单位。需要比较物理量和适用条件时，先从三表[生成工程输入草稿并核对两版摘要](../../framework/foundation/engineering_semantics/README.md)，在 --compare 或 --delta 后增加 --semantics 和 --semantic-pins。核对 semantic_results 中的等价性、见证和当前点判断。任何模式都不自动推断同义键、签审条件、求解物理公式或检查抽取完整性。一份资料若同时改了两个字段，图只录入一个，程序不能据此证明另一个没变。所有结果保留 RESEARCH_ONLY 与 engineering_release=false。
 
 ~~~sh
 python3 -IB -m unittest discover -s .

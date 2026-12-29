@@ -38,17 +38,24 @@ def main():
     choice.add_argument('--compare', nargs=2, type=Path, metavar=('NEW_RECORDS','NEW_GRAPH'))
     choice.add_argument('--delta', nargs=2, type=Path, metavar=('NEW_RECORDS','PATCH'))
     parser.add_argument('--new-pin')
+    parser.add_argument('--semantics', nargs=2, type=Path, metavar=('OLD_TYPES', 'NEW_TYPES'))
+    parser.add_argument('--semantic-pins', nargs=2, metavar=('OLD_SHA', 'NEW_SHA'))
     args = parser.parse_args()
     comparison = args.compare or args.delta
     if bool(comparison) != bool(args.new_pin):
         parser.error('supply --new-pin only and always with --compare or --delta')
+    if bool(args.semantics) != bool(args.semantic_pins) or (args.semantics and not comparison):
+        parser.error('supply --semantics with --semantic-pins for comparison only')
     old, graph = read(args.records), read(args.proposal)
     if comparison:
         new_records, proposal = map(read, comparison)
         if args.delta:
             proposal = apply_delta(graph, proposal)
+        semantics = None
+        if args.semantics:
+            semantics = [(read(p), sha) for p, sha in zip(args.semantics, args.semantic_pins)]
         output = compare_fields(old, graph, args.pin, new_records, proposal,
-                                args.new_pin, args.subjects)
+                                args.new_pin, args.subjects, semantics=semantics)
     else:
         output = trace(graph,old,args.pin,args.subjects,args.changed)
     print(json.dumps(output,indent=2,ensure_ascii=False,sort_keys=True))
