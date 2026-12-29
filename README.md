@@ -1,114 +1,81 @@
 # valve-agent-design
 
-**面向工业产品自主研发的 Agent 框架。** 从一个有验收要求的工程问题出发，找出适用的证据、可比较的方案和需要复核的下游对象。保留输入版本、计算条件和反例，让工程人员能判断哪些结论可以沿用，哪些应当重算。
+**面向工业产品自主研发的 Agent 框架。** 工程师给出产品、工况和验收依据，Agent 查找原始资料、比较方案并记录反例。输入换版后，复核人可以沿依赖关系查到哪些计算、图纸和工单需要重查，以及哪些结论有依据沿用。
 
-[工业研发架构与数据来源](framework/docs/industrial-rd.md) · [研究计划](CURRENT_PLAN.md) · [通用研发底座](foundation/README.md) · [阀门案例](cases/README.md)
+[第一阶段收口（2026-12-29）](docs/phase-1-closeout.md)交付了工程工作流、协作契约与校验器、变更追踪、知识晋升和审图门禁，以及可离线核对的阀门案例包和公开诊断题集。
 
-[阶段一收口 2026-12-29](docs/phase-1-closeout.md) · 已交付内容、版本记录与已知限制
+**R05Q 仍为 HOLD。** 整阀热分析仅供设计试算，实物证据待补。现有结果不构成工程签审或制造放行依据。验证范围限于阀门和相邻机械样本，通用性尚未证明。
 
-第一项实际任务是 **DN200 止回截止阀的密封研究**。本仓库用这台阀验证流程，保留从图纸、设计计算到仿真与试验的依据。
+**正式未见题验收 0/10。** 三族盲测、独立保管、独立双评签认和成本结算均未完成。公开诊断的模型成绩待测。
 
-[工程研发评测](benchmark/README.md) ｜ [如何衡量模型独立交付率与项目已核覆盖](benchmark/protocol.md)
+[从这里开始](#从这里开始) · [本地核对](#本地核对) · [当前计划](CURRENT_PLAN.md)
 
----
+## 从这里开始
 
-**2026-12-14 · [当前计划](CURRENT_PLAN.md) ｜ [密封自主研究任务](framework/docs/dn200-seal-research.md) ｜ [升程筛选与研究决策](framework/evidence/formalgen-lift/2026-12-14/research-decision.md) ｜ [证据与复算](framework/evidence/formalgen-lift/2026-12-14/README.md)**
+| 读者任务 | 入口 |
+| --- | --- |
+| 追查一项需求变更 | [工业研发架构](framework/docs/industrial-rd.md)以泵的需求流量上调为例，说明为什么要复核扬程余量，以及哪些尺寸可以沿用。 |
+| 准备工程任务 | [工程工作流 WF-001](framework/docs/engineering-workflow.md)说明如何登记输入、封存首稿、处理反例和退回复核。 |
+| 接入研发团队 | [通用研发底座](foundation/README.md)提供交接、回执、状态转换和团队配置样例。 |
+| 核对设计试算 | [阀门案例](cases/README.md)介绍 R05Q 发布包，附密封圈批处理、网格复用和整阀热分析的结果表。 |
+| 评估模型交付 | [工程研发评测](benchmark/README.md)区分公开任务表现、交件与改版结果、真实项目已核覆盖率。计分方法见[评测协议](benchmark/protocol.md)。 |
 
-[方案筛查](framework/tools/research_options.py)比较三种密封构造。[第一轮联合复核与独立盲测](framework/docs/dn200-seal-research.md#7-第一轮联合复核)追查胶圈、阀盘、阀座和止挡之间的影响。仅胶圈分档不能排除金属提前接触，联合方案仍需同版测量。优先复用现有计算与验证工具，暂停全量手册提取。
+[知识抽取与维护 #44](https://github.com/reknottycat/valve-agent-design/issues/44)仍为 OPEN。[研发方法验证 #48](https://github.com/reknottycat/valve-agent-design/issues/48)已于 2026-12-29 关闭（NOT_PLANNED）。保留原失败证据，旧分不追认。
 
-升程与进口过渡段保留为流道子课题。50 mm 用于几何核查，55 mm 备用，57 mm 保留历史对照。离线研究迭代已推进到原生网格与本地原生求解（WH01 整阀两档 L4 网格/求解细度档研究观察；此处 L4/L5 指网格/求解细度档，不是 [research-boundary](framework/docs/research-boundary.md) 的 L1–L4 研究深度分级）。产品仍 HOLD：L5、实物、动态与真实胶料未证，正式审图 0/2，图样与验收判据不变。尚无有效整阀压降。C0 仅供追溯。[早期错误阀型、失败网格与归档恢复清单](framework/docs/rd-foundation/retired-mesh-evidence/README.md)。
+## 本地核对
 
-## 目标产品
+在仓库根目录用 Python 3.11+ 运行。以下检查只需标准库，无需模型、联网或工程软件。
 
-| 项 | 值 | 来源 |
-|---|---|---|
-| 图号 | **522-35.4179 СБ** | 图纸标题栏 |
-| 品名 | Клапан невозвратно-запорный проходной фланцевый бронзовый | 图纸标题栏 |
-| 中文 | 止回-截止 两用直通式 法兰 青铜阀 | 翻译 |
-| 通径 | **ДУ 200** | 图纸标题栏 |
-| 压力标记 | **Ру 6**；若按 kgf/cm² 解读则换算为 0.588399 MPa，产品设计/试验压力仍待确认 | 图纸标题栏；[研究口径](framework/evidence/physical-input-recovery/flow_study_plan_R1_original.json) |
-| 连接 | 双法兰，按 ГОСТ 1536-76（船用） | 技术要求 п.10 |
-| 结构 | 当前采用轴向升降研究模型；早期摆盘解释不作为本阀构建依据 | [姿态证据](framework/cad/p08-pose/README.md) |
-| 整机质量 | 119.0 kg | 明细表 |
+```sh
+python3 -IB foundation/collaboration/selfcheck.py
+python3 -IB cases/r05q-20261225/复核/verify.py
+python3 -IB benchmark/valve-scope-v1/tools/check_public.py
+python3 -IB benchmark/valve-scope-v1/tools/replay.py
+```
 
-**工况**：基础型号海水 −2…+50 °C；仅 −02 变型另含 28% 氯化钙溶液 **−40…+50 °C**。当前选择无后缀基础型号；−02 的低温盐水工况不混入本轮材料或流动输入。
-
----
-
-## 选择工程计算工具
-
-进入新领域或现有方法无法满足计算要求时，先用[工程工具发现与比选](.agents/skills/engineering-tool-discovery/SKILL.md)核对可复用证据。计算密集任务优先检索 GPU 实现，按同条件误差和完整任务成本决定取舍。直接给出目标、工况和精度即可，无需指定软件名。
-
-## 研发底座与研究技能
-
-遇到没接触过的对象、行业、材料、标准、工具、机理或证据缺口，先读[工程研究技能](.agents/skills/engineering-research/SKILL.md)：先过研究闸，写清边界与任务来源，至少两轮检索、至少三条原理不同的候选路线择优，置信度不足再搜或保留未决项。
-
-需要从零建立或补齐知识/本体底座时，读[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)，按概念、映射、关系、指标、血缘和认证组织，并保留来源与置信度。
-
-任务产生可复用知识时，写成任务级 `knowledge-delta.json`，按 [知识增量与受控晋升](framework/docs/rd-foundation/knowledge-promotion.md) 经 `validate_delta.py` → `promotion.py propose` → 独立/人工 `review` → `apply` 进入版本化共享快照；未核、HOLD、冲突和合成数据默认阻断。
-
-通用研发底座架构、任务/迭代事件账本、环境能力/MCP 注册与模型路由见 [framework/docs/rd-foundation/README.md](framework/docs/rd-foundation/README.md)；可执行 schema、四个只读校验器、任务账本、环境注册、模型路由与合成夹具测试见 [framework/foundation/README.md](framework/foundation/README.md)。
+第一条检查协作契约的正反例，末行应显示 `failures=0`。第二条核对案例包清单、哈希、脱敏和关键数字。最后两条检查[公开诊断题集](benchmark/valve-scope-v1/README.md)并在临时目录重放知识晋升和变更场景。退出码 0 仅表示相应检查通过。
 
 ## 目录结构
 
-```
-图纸/                     19 张原始图纸 JPG + 3 份 PDF（ИТШЛ 设计局资料）
-valve_agent_bundle/       编排框架：43 任务 DAG、策略、schema、校验器
-runs/20261006/C0/         早期原型工作产物（历史；旧CAD与可重做裁切见退役索引）
-├─ T01/  资料入库与 SHA256 登记
-├─ T02/  外形参数提取（含 OCR 与局部放大核验图）
-├─ T03/  能力实测矩阵
-├─ T06/  设计契约 design_contract.yaml
-├─ T09/  结构候选与参数登记表
-├─ T12/  参数化三维模型 + 几何校验
-├─ T15/  解析计算
-├─ T23/  CFD 流水线
-├─ T24/  结构分析
-├─ T40/  GA 包络 CAD
-└─ 10_handoff/  交付报告
-```
+- [`foundation/`](foundation/README.md) 收录协作契约和团队模板。[`framework/foundation/`](framework/foundation/README.md) 提供产品对象图、四个只读校验器和合成测试。
+- [`framework/docs/`](framework/docs/industrial-rd.md) 说明工程方法。[通用底座架构](framework/docs/rd-foundation/README.md)索引任务账本、环境与 MCP 登记、模型路由和知识管理。
+- [`benchmark/`](benchmark/README.md) 收录题集、评测工具和公开结果。[`cases/`](cases/README.md) 收录可公开的案例发布包。
+- [`research/`](research/open-vocabulary-review/README.md) 保留方法试验，包括开放词表候选关系和[跨产品变更复核](research/industrial-transfer/cp158.md)。
 
----
+## 研发底座与研究技能
 
-## 早期原型工具记录（不是当前本阀构建配置）
+对陌生行业、材料、标准、工具或机理，按[工程研究技能](.agents/skills/engineering-research/SKILL.md)先核对研究条件，写清任务来源和边界，至少检索两轮，比较至少三条原理不同的路线。证据不足时补查或保留未决项。
 
-| 能力 | 工具 | 实测证据 |
-|---|---|---|
-| CAD | AutoCAD 2026 简体中文 25.1.60.0 | DXF → `accoreconsole` → DWG 往返成功 |
-| 参数化 CAD | CadQuery 2.x（OpenCASCADE） | 6 零件 STEP/BREP，**导出往返体积误差 = 0** |
-| CFD | OpenFOAM v2506 + Gmsh 4.12.1 | 网格 110,141 单元，checkMesh **Mesh OK** |
-| FEA | CalculiX ccx 2.21 | 厚壁圆筒基准：**FE 2.8957 MPa vs Lame 解析解 2.827 MPa，偏差 2.43%** |
-| OCR | PaddleOCR-VL-1.6 | 2 张扫描件解析 + 3–4× 局部放大复核 |
+### 选择工程计算工具
 
----
+进入新领域或现有方法无法满足计算要求时，按[工程工具发现与比选](.agents/skills/engineering-tool-discovery/SKILL.md)给出目标、工况和精度，先查可复用证据。计算密集任务优先检索 GPU 实现，按同条件误差和完整任务成本取舍。
 
-## 结论的证据等级
+### 知识库与本体
 
-按方案的证据分级：
+建立或补齐知识库时，按[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)组织概念、映射、关系、指标、血缘和认证，保留来源与置信度。
 
-- **E0** 工具能运行
-- **E1** 数值与公式自洽 ← **本仓库绝大多数结论在此级**
-- **E2** 在可比物理数据范围内得到验证
-- **E3** 本产品/同等样机的相关实测支持
+把可复用知识写入任务级 `knowledge-delta.json`，按[知识增量与受控晋升](framework/docs/rd-foundation/knowledge-promotion.md)执行 `validate_delta.py`、`promotion.py propose`、独立复核与授权签认，再用 `apply` 更新版本化共享快照。未核实、HOLD、冲突和未经许可的合成数据默认阻断。
 
-**本仓库不构成实物合格证据，不构成制造放行依据。**
+## DN200 研究沿革
 
----
+首个实际任务是 DN200 止回截止阀的密封研究。密封、升程和流道的复核条件见[当前计划](CURRENT_PLAN.md#首例的工程前置条件)。
 
-## 尚未解决（重要）
+### 目标产品
 
-设计输入有三处硬缺口，未解决前**不得冻结产品设计或放行制造**；本次冻结的仅是研究输入和证据：
+[历史记录与设计输入](docs/dn200-history.md)中的[目标产品表](docs/dn200-history.md#目标产品)列出图号、接口和基础型号与 −02 变型的工况差异。
 
-1. **青铜牌号** —— 图纸只写「бронзовый」，无正式选定牌号和材料证书。历史候选不能作为本型号批准用材；许用应力及适用温度仍需来源和选型确认。
-2. **设计压力 / 试验压力未给** —— 仅有公称压力，公称压力 ≠ 设计压力，P-T 组合编不出来。
-3. **内部几何与湿域资格未闭合** —— 当前是轴向升降研究模型，原件恢复不等于真实湿域认证；密封省略、压缩垫片基准、导向/装配间隙及两姿态再生仍待核对。早期摆盘/铰轴解释已退出本阀当前路线。
+### 早期原型工具记录（不是当前本阀构建配置）
 
-另有一处矛盾未解：图纸标题栏标「Ру 6」，而它自己引用的 ГОСТ 1536-76 压力档位里
-只有「Ру 6,3」，没有「Ру 6」。该阀法兰尺寸（Ø295 / 螺栓圆 Ø264 / 12×Ø15）与标准吻合，
-但压力等级的写法对不上，需要回原图或制造厂 ТУ 确认。
+[原型工具实测](docs/dn200-history.md#早期原型工具记录)列出工具版本和算例结果，注明退役网格的适用范围。
 
----
+### 结论的证据等级
 
-## 说明
+[E0–E3 分级](docs/dn200-history.md#结论的证据等级)区分工具运行、数值自洽、可比数据验证和样机实测。
+
+### 尚未解决（重要）
+
+[设计输入缺口](docs/dn200-history.md#尚未解决)涉及青铜牌号、设计与试验压力、内部几何和湿域资格。
+
+### 说明
 
 图纸为 ИТШЛ（苏联设计局）资料，请勿另行转发原始图纸。

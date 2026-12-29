@@ -2,11 +2,13 @@
 
 **主线是工业产品自主研发。** 先在可核验的阀门任务中建立证据、建模、计算、变更复核和实测之间的联系，再用相邻机械产品检查方法能否复用。详见[架构与职责](framework/docs/industrial-rd.md)。
 
-**首个实际任务为无后缀 522-35.4179 DN200 止回截止阀的密封研究。** 升程、净隙、进口过渡段是关联子课题。唯一维护分支为 `consolidated-main`。沿用[原计划路径与历史版本](https://github.com/reknottycat/valve-agent-design/blob/723d998b065370f2b255adb6d52d30d4b16dffa5/CURRENT_PLAN.md)。[总纲 #6](https://github.com/reknottycat/valve-agent-design/issues/6)维护长期方向，[研究约束 #15](https://github.com/reknottycat/valve-agent-design/issues/15)界定研究和工程结论的边界。
+**首个实际任务为无后缀 522-35.4179 DN200 止回截止阀的密封研究。** [研究沿革与设计输入](docs/dn200-history.md)记录早期原型和未决项。升程、净隙、进口过渡段是关联子课题。唯一维护分支为 `consolidated-main`。沿用[原计划路径与历史版本](https://github.com/reknottycat/valve-agent-design/blob/723d998b065370f2b255adb6d52d30d4b16dffa5/CURRENT_PLAN.md)。[总纲 #6](https://github.com/reknottycat/valve-agent-design/issues/6)维护长期方向，[研究约束 #15](https://github.com/reknottycat/valve-agent-design/issues/15)界定研究和工程结论的边界。
 
 ## 研究计划 · 2026-12-28
 
-DN200 的工程任务继续沿用下文的验收依据和暂停条件。另设一条只读的方法研究线，回答“面对陌生机械产品，Agent 能否自己建图，并在输入变化后找对需要重查的结论”。[知识验证 #44](https://github.com/reknottycat/valve-agent-design/issues/44) 管证据和影响，[方法评测 #48](https://github.com/reknottycat/valve-agent-design/issues/48) 管对照和采纳。下面按验证目标排列。提前试做一个跨产品样本，不能据此跳过前面的工程验证。
+DN200 的工程任务继续沿用下文的验收依据和暂停条件。本节记录当时提出的只读方法研究，回答“面对陌生机械产品，Agent 能否自己建图，并在输入变化后找对需要重查的结论”。下面按验证目标排列。提前试做一个跨产品样本，不能据此跳过前面的工程验证。
+
+[第一阶段收口](docs/phase-1-closeout.md)更新了任务状态。[知识验证 #44](https://github.com/reknottycat/valve-agent-design/issues/44)仍为 OPEN，继续核对证据和影响。[方法评测 #48](https://github.com/reknottycat/valve-agent-design/issues/48)原负责对照和采纳，已于 2026-12-29 关闭（NOT_PLANNED），旧分不追认。后续如开展真实题集建设与三族盲测，另立新 issue。
 
 | 范围 | 下一项有判别力的工作 | 继续条件 |
 |---|---|---|
