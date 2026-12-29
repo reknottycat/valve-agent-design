@@ -34,7 +34,7 @@
 
 - **产品验证**。R05Q 仍为 HOLD，工程签审和制造放行均未完成。相关设计与验证仍需实物和试验证据。
 - **适用范围**。现有验证只覆盖有限的阀门和相邻机械样本。通用性仍待验证，现有证据不足以认定框架已成品化或优于现成方案。
-- **独立验收**。[#44 知识抽取与维护](https://github.com/reknottycat/valve-agent-design/issues/44)和 [#48 研发方法验证](https://github.com/reknottycat/valve-agent-design/issues/48)仍为 OPEN。真实站点签认、正式未见题、三族盲测、独立保管、独立双评签认与成本结算均待完成。
+- **独立验收**。[#44 知识抽取与维护](https://github.com/reknottycat/valve-agent-design/issues/44)仍为 OPEN。[#48 研发方法验证](https://github.com/reknottycat/valve-agent-design/issues/48#issuecomment-8169609088)已于 2026-12-29 关闭（not planned）。原公开函数题与研发工程任务不同，无法代表从查阅资料和仓库到提交可复审成果的完整研发过程。已合并的方法机制（#52）、公开诊断（#53）及留档的失败证据均保留，旧分不追认。后续如开展真实题集建设与三族盲测，另立新 issue。真实站点签认、正式未见题、三族盲测、独立保管、独立双评签认与成本结算均待完成。
 - **后续工作**。[当前研究计划](../CURRENT_PLAN.md)继续暂停全量手册提取和批量接入。部分后续工作转入第二阶段。
 
 ## 版本记录
