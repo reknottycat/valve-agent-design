@@ -44,14 +44,38 @@ python3 -IB benchmark/valve-scope-v1/tools/replay.py
 
 ## 研发底座与研究技能
 
-1. 对陌生行业、材料、标准、工具或机理，按[工程研究技能](.agents/skills/engineering-research/SKILL.md)先核对研究条件，写清任务来源和边界，至少检索两轮，比较至少三条原理不同的路线。证据不足时补查或保留未决项。
-2. 进入新领域或现有方法无法满足计算要求时，按[工程工具发现与比选](.agents/skills/engineering-tool-discovery/SKILL.md)给出目标、工况和精度，先查可复用证据。计算密集任务优先检索 GPU 实现，按同条件误差和完整任务成本取舍。
-3. 建立或补齐知识库时，按[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)组织概念、映射、关系、指标、血缘和认证，保留来源与置信度。
+对陌生行业、材料、标准、工具或机理，按[工程研究技能](.agents/skills/engineering-research/SKILL.md)先核对研究条件，写清任务来源和边界，至少检索两轮，比较至少三条原理不同的路线。证据不足时补查或保留未决项。
+
+### 选择工程计算工具
+
+进入新领域或现有方法无法满足计算要求时，按[工程工具发现与比选](.agents/skills/engineering-tool-discovery/SKILL.md)给出目标、工况和精度，先查可复用证据。计算密集任务优先检索 GPU 实现，按同条件误差和完整任务成本取舍。
+
+### 知识库与本体
+
+建立或补齐知识库时，按[知识库与本体构建技能](.agents/skills/knowledge-base-builder/SKILL.md)组织概念、映射、关系、指标、血缘和认证，保留来源与置信度。
 
 把可复用知识写入任务级 `knowledge-delta.json`，按[知识增量与受控晋升](framework/docs/rd-foundation/knowledge-promotion.md)执行 `validate_delta.py`、`promotion.py propose`、独立复核与授权签认，再用 `apply` 更新版本化共享快照。未核实、HOLD、冲突和未经许可的合成数据默认阻断。
 
 ## DN200 研究沿革
 
-首个实际任务是 DN200 止回截止阀的密封研究。[历史记录与设计输入](docs/dn200-history.md)保留目标产品表、工况、早期原型工具实测、证据等级和未决问题。密封、升程和流道的复核条件见[当前计划](CURRENT_PLAN.md#首例的工程前置条件)。
+首个实际任务是 DN200 止回截止阀的密封研究。密封、升程和流道的复核条件见[当前计划](CURRENT_PLAN.md#首例的工程前置条件)。
+
+### 目标产品
+
+[历史记录与设计输入](docs/dn200-history.md)中的[目标产品表](docs/dn200-history.md#目标产品)列出图号、接口和基础型号与 −02 变型的工况差异。
+
+### 早期原型工具记录（不是当前本阀构建配置）
+
+[原型工具实测](docs/dn200-history.md#早期原型工具记录)列出工具版本和算例结果，注明退役网格的适用范围。
+
+### 结论的证据等级
+
+[E0–E3 分级](docs/dn200-history.md#结论的证据等级)区分工具运行、数值自洽、可比数据验证和样机实测。
+
+### 尚未解决（重要）
+
+[设计输入缺口](docs/dn200-history.md#尚未解决)涉及青铜牌号、设计与试验压力、内部几何和湿域资格。
+
+### 说明
 
 图纸为 ИТШЛ（苏联设计局）资料，请勿另行转发原始图纸。
