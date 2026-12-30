@@ -3,13 +3,17 @@
 import argparse
 from pathlib import Path
 import shutil
+import re
 
 def build(source_root, output):
     if output.exists():
         raise ValueError("Choose a new output directory")
     common = source_root.parent / "industrial-workbench/assets/workbench.html"
     html = common.read_text(encoding="utf-8")
-    start = '<div class="notice" id="notice"></div>'
+    notices = re.findall(r'<div[^>]*\bid="notice"[^>]*></div>', html)
+    if len(notices) != 1:
+        raise ValueError("Shared workbench notice anchor changed")
+    start = notices[0]
     mode = "const httpMode=['http:','https:'].includes(location.protocol)"
     if html.count(start) != 1 or html.count(mode) != 1 or html.count('</body>') != 1:
         raise ValueError("Shared workbench entry contract changed")
