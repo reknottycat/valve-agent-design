@@ -113,20 +113,36 @@ def unknown(reason="CONFIGURATION_NOT_SELECTED"):
             "graph_sha256": None, "parts": [], "bom": [], "transfer": "NO_TRANSFER"}
 
 
-def _preview_key(graph_sha, product, cfg, drawing, pdf_sha):
-    return sha256(json.dumps([graph_sha, product, cfg, drawing, pdf_sha], separators=(",", ":")).encode()).hexdigest()
+def _preview_key(graph_sha, plan_sha, bindings_sha, project, product, cfg, drawing, pdf_sha):
+    return sha256(json.dumps([graph_sha, plan_sha, bindings_sha, project, product, cfg, drawing, pdf_sha], separators=(",", ":")).encode()).hexdigest()
 
 
-def read_pdf_preview(folder, product_id, configuration_id, token, *, evidence_root=None):
+def read_pdf_preview(folder, product_id, configuration_id, token, *, evidence_root=None, bindings_path=None, ledger_snapshot=None, as_of=None):
     """Explicitly opted-in same-host preview, exact graph/drawing/model/hash binding.
     Not a renderer or independent CAD review; only return actual small PDF bytes.
     """
     if not digest(token):
         raise ValueError("PREVIEW_TOKEN")
+    ledger_snapshot = ledger_snapshot or {"stages": [], "unmapped_tasks": []}
+    # Reuse the same projection contract as the UI, including typed binding
+    # source hash checks and dependency invalidation. An old token cannot
+    # outlive removal by the current projection.
+    def current_candidate():
+        view = project_parts(folder, product_id, configuration_id, ledger_snapshot,
+                             evidence_root=evidence_root, bindings_path=bindings_path,
+                             as_of=as_of, enable_pdf_preview=True)
+        for part in view["parts"]:
+            for drawing in part["drawings"]:
+                if drawing.get("preview_token") == token:
+                    return view["graph_sha256"], drawing["id"]
+        raise ValueError("PREVIEW_REVOKED")
+    authorized_graph, authorized_drawing = current_candidate()
     folder = Path(folder).resolve(strict=True)
     root = Path(evidence_root or folder).resolve(strict=True)
     graph_path = folder / config_graph.GRAPH
     graph, graph_sha = read_metadata(graph_path)
+    if graph_sha != authorized_graph:
+        raise ValueError("PREVIEW_GRAPH_STALE")
     config_schema.validate(graph)
     index = {n["id"]: n for n in graph["nodes"]}
     cfg = index.get(configuration_id, {})
@@ -141,7 +157,7 @@ def read_pdf_preview(folder, product_id, configuration_id, token, *, evidence_ro
             continue
         if d["state"] != part["state"] or d["model_sha256"] != model.get("sha256"):
             continue
-        if token != _preview_key(graph_sha, product_id, configuration_id, d["id"], ev["sha256"]):
+        if d["id"] != authorized_drawing:
             continue
         plan = folder / config_graph.PLAN
         if not plan.is_file() or list(config_graph._check_plan(graph, plan)):
@@ -160,6 +176,10 @@ def read_pdf_preview(folder, product_id, configuration_id, token, *, evidence_ro
             raise ValueError("PREVIEW_HASH_STALE")
         if revision_links.sha(graph_path) != graph_sha:
             raise ValueError("PREVIEW_GRAPH_STALE")
+        # A standard source or declaration may change while PDF bytes are read.
+        # Fail closed if the exact current candidate disappeared meanwhile.
+        if current_candidate() != (authorized_graph, authorized_drawing):
+            raise ValueError("PREVIEW_REVOKED")
         return body
     raise ValueError("PREVIEW_NOT_FOUND")
 
@@ -255,7 +275,7 @@ def project_parts(folder, product_id, configuration_id, ledger_snapshot, *,
                                  "revision": text(n["revision"]), "view": text(n["view"]),
                                  "state": text(n["state"]), "model_binding": "MATCH_DECLARED" if exact else "STALE",
                                  "native": native, "pdf": pdf, "preview": "CANDIDATE_PDF" if (enable_pdf_preview and exact and not plan_issues and model["status"]=="HASH_MATCH" and pdf["status"]=="HASH_MATCH" and pdf.get("pdf_supported")) else "NOT_PROVIDED",
-                                 "preview_token": _preview_key(graph_sha, product_id, configuration_id, n["id"], pdf["sha256"]) if (enable_pdf_preview and exact and not plan_issues and model["status"]=="HASH_MATCH" and pdf["status"]=="HASH_MATCH" and pdf.get("pdf_supported")) else None,
+                                 "preview_token": _preview_key(graph_sha, plan_sha, bindings_sha, ledger_snapshot.get("project_id"), product_id, configuration_id, n["id"], pdf["sha256"]) if (enable_pdf_preview and exact and not plan_issues and model["status"]=="HASH_MATCH" and pdf["status"]=="HASH_MATCH" and pdf.get("pdf_supported")) else None,
                                  "source_status": n["status"]})
         std_rows = []
         for b in bindings:
@@ -268,7 +288,7 @@ def project_parts(folder, product_id, configuration_id, ledger_snapshot, *,
             source = asset(st["source_evidence_id"]) if st["source_evidence_id"] in authored_evidence else {"status": "HOLD_UNBOUND_SOURCE", "sha256": None}
             if source["sha256"] != st["source_sha256"] or source["status"] != "HASH_MATCH":
                 reasons.append("HOLD_STANDARD_SOURCE")
-                if source["status"].startswith("STALE") or source["sha256"] is not None and source["sha256"] != st["source_sha256"]:
+                if source["status"].startswith("STALE") or source["status"] == "HOLD_MISSING" or source["sha256"] is not None and source["sha256"] != st["source_sha256"]:
                     reasons.append("STALE_STANDARD_SOURCE")
                     stale_seeds.add(pid)
             if st["validity"] != "CURRENT_DECLARED" or (st["valid_until"] and date.fromisoformat(st["valid_until"]) < today):

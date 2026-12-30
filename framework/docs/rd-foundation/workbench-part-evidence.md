@@ -17,7 +17,7 @@
 
 记录源图/计划 SHA-256、零件版本、模型/图纸 Evidence ID 与 SHA-256，复用计划 fingerprint、BOM evaluate、config_impact。读取时的文件哈希检查限明确选择的文件及 64 MiB 总预算，超过预算 HOLD；使用现有受控根路径解析器拒绝逃逸和符号链接。不是完整 config_graph.audit，不替代真实 CAD/CAE、材料或工序校核。计划缺失/漂移与实际哈希改变引发审查，仅输出元数据，不传原路径或文件内容。服务原有本地账本事件桥接对 graph/plan/bindings 变更重新投影；证据字节改变最多等原有 15 秒兜底读取，不是原生 CAD 事件，不是 Agent 在线状态。
 
-PDF 候选预览默认关闭。明确 enable-pdf-preview 后，只有同一配置下显式 DrawingLink.pdf 的证据文件、模型版本绑定、对照计划、哈希一致，且实际候选 PDF 文件在 8 MiB 内，才可能出现入口；每次请求再次校验范围、token、图、计划、目标模型和候选 PDF 内容 SHA，拒绝旧链接和任意路径。仅回环既有服务，离线导入及 Orca 适配器不开放此链接；预览并非图纸审定，当前没有 CAD 交互渲染、自动截图或自行打开外部应用。
+PDF 候选预览默认关闭。明确 enable-pdf-preview 后，只有同一配置下显式 DrawingLink.pdf 的证据文件、模型版本绑定、对照计划、哈希一致，且实际候选 PDF 文件在 8 MiB 内，才可能出现入口；每次请求读取同一受控账本，前后重新生成同一只读 parts 投影，再核范围、token、图、计划、目标模型、标准声明/来源状态及候选 PDF 内容 SHA。token 绑定项目、配置、图/计划/标准声明文件哈希与 PDF 哈希；标准源变化、绑定版次变化或投影撤销候选时，旧链接拒绝。仅回环既有服务，离线导入及 Orca 适配器不开放此链接；预览并非图纸审定，当前没有 CAD 交互渲染、自动截图或自行打开外部应用。
 
 ## 可选严格类型的标准绑定声明
 
@@ -52,7 +52,7 @@ PDF 候选预览默认关闭。明确 enable-pdf-preview 后，只有同一配�
 
 standard.validity：CURRENT_DECLARED / EXPIRED / UNKNOWN；valid_until：ISO 日期或 null。声明当前不等于官方核验，过期或未知 HOLD。适用状态 APPLICABLE_DECLARED / NOT_APPLICABLE_DECLARED / UNKNOWN；条件操作 EQ, NE, GT, GE, LT, LE, IN，值用字符串，单位可 null。不比较物理量、不推断适用性。来源 ID 必须属于该对象或其显式链接节点的 evidence，散列须匹配真实文件。
 
-verification 可为 null，或包含 artifact_id、run_id、sha256、result（PASS_DECLARED / FAIL_DECLARED / UNKNOWN）。只有实际当前项目账本中同一运行/证据哈希匹配才显示 ledger_artifact_match；匹配仍不能证明工况、标准和零件的独立符合性。人审声明仅 NOT_REVIEWED、REVIEW_REQUESTED 或 UNKNOWN；禁止输入 APPROVED、SIGNED、代签身份。引用、符合性、签审独立展示，始终 NO_TRANSFER，缺证 HOLD。图版/零件版/model SHA/来源换版不一致触发 STALE 及已有依赖影响分析，未决不能自动通过。
+verification 可为 null，或包含 artifact_id、run_id、sha256、result（PASS_DECLARED / FAIL_DECLARED / UNKNOWN）。只有实际当前项目账本中同一运行/证据哈希匹配才显示 ledger_artifact_match；匹配只表示当前账本存在相同运行及产物哈希，尚不能证明这次运行关联该零件、该构型、该工况或该条标准，更不能证明符合性。人审声明仅 NOT_REVIEWED、REVIEW_REQUESTED 或 UNKNOWN；禁止输入 APPROVED、SIGNED、代签身份。引用、符合性、签审独立展示，始终 NO_TRANSFER，缺证 HOLD。图版/零件版/model SHA/来源换版不一致触发 STALE 及已有依赖影响分析，未决不能自动通过。
 
 ## 验收
 

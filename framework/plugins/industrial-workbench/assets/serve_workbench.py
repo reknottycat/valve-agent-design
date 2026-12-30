@@ -160,9 +160,11 @@ def serve(args):
                 try:
                     body = read_pdf_preview(args.config_dir, args.config_product, args.config_id,
                                             self.path.rsplit("/", 1)[-1],
-                                            evidence_root=args.config_evidence_root)
+                                            evidence_root=args.config_evidence_root,
+                                            bindings_path=args.standard_bindings,
+                                            ledger_snapshot=json.loads(snapshot()))
                     self.respond(200, "application/pdf", body)
-                except (OSError, ValueError, KeyError):
+                except (OSError, ValueError, KeyError, subprocess.SubprocessError):
                     self.respond(404, "text/plain", b"Preview unavailable or stale")
             elif self.path == "/snapshot.json":
                 try:

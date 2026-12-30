@@ -142,8 +142,48 @@ class WorkbenchPartsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A","../fake.pdf")
         (self.root/"fake.pdf").write_text("tampered")
-        with self.assertRaisesRegex(ValueError,"PREVIEW_HASH_STALE"):
+        with self.assertRaisesRegex(ValueError,"PREVIEW_REVOKED|PREVIEW_HASH_STALE"):
             wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",token)
+
+    def test_standard_source_drift_revokes_old_preview(self):
+        kwargs={"bindings_path":self.binding_file,"enable_pdf_preview":True,"as_of":"2026-12-30"}
+        initial=wp.project_parts(self.root,"PRODUCT-A","CFG-A",self.ledger,**kwargs)
+        token=initial["parts"][0]["drawings"][0]["preview_token"]
+        self.assertTrue(token)
+        (self.root/"synthetic-standard.txt").write_text("changed source after initial snapshot")
+        changed=wp.project_parts(self.root,"PRODUCT-A","CFG-A",self.ledger,**kwargs)
+        self.assertEqual(changed["parts"][0]["impact"],"STALE")
+        self.assertIsNone(changed["parts"][0]["drawings"][0]["preview_token"])
+        with self.assertRaisesRegex(ValueError,"PREVIEW_REVOKED"):
+            wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",token,bindings_path=self.binding_file,ledger_snapshot=self.ledger,as_of="2026-12-30")
+        # Omission of the original binding input cannot resurrect the token.
+        with self.assertRaisesRegex(ValueError,"PREVIEW_REVOKED"):
+            wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",token)
+        (self.root/"synthetic-standard.txt").unlink()
+        missing=wp.project_parts(self.root,"PRODUCT-A","CFG-A",self.ledger,**kwargs)
+        self.assertIsNone(missing["parts"][0]["drawings"][0]["preview_token"])
+        with self.assertRaisesRegex(ValueError,"PREVIEW_REVOKED"):
+            wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",token,bindings_path=self.binding_file,ledger_snapshot=self.ledger,as_of="2026-12-30")
+
+    def test_binding_revision_drift_revokes_old_preview(self):
+        kwargs={"bindings_path":self.binding_file,"ledger_snapshot":self.ledger,"as_of":"2026-12-30"}
+        initial=wp.project_parts(self.root,"PRODUCT-A","CFG-A",self.ledger,bindings_path=self.binding_file,enable_pdf_preview=True,as_of="2026-12-30")
+        token=initial["parts"][0]["drawings"][0]["preview_token"]
+        self.assertTrue(token)
+        self.assertTrue(wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",token,**kwargs).startswith(b"%PDF-"))
+        self.binding["bindings"][0]["standard"]["edition"]="NEW-DECLARED-EDITION"
+        self.write_binding()
+        updated=wp.project_parts(self.root,"PRODUCT-A","CFG-A",self.ledger,bindings_path=self.binding_file,enable_pdf_preview=True,as_of="2026-12-30")
+        self.assertTrue(updated["parts"][0]["drawings"][0]["preview_token"])
+        self.assertNotEqual(token,updated["parts"][0]["drawings"][0]["preview_token"])
+        with self.assertRaisesRegex(ValueError,"PREVIEW_REVOKED"):
+            wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",token,**kwargs)
+        self.binding["bindings"][0]["part_revision"]="R0"
+        self.write_binding()
+        changed=wp.project_parts(self.root,"PRODUCT-A","CFG-A",self.ledger,bindings_path=self.binding_file,enable_pdf_preview=True,as_of="2026-12-30")
+        self.assertIsNone(changed["parts"][0]["drawings"][0]["preview_token"])
+        with self.assertRaisesRegex(ValueError,"PREVIEW_REVOKED"):
+            wp.read_pdf_preview(self.root,"PRODUCT-A","CFG-A",updated["parts"][0]["drawings"][0]["preview_token"],**kwargs)
 
     def test_real_loopback_snapshot_and_pdf(self):
         db=self.root/"tasks.sqlite"
@@ -185,7 +225,10 @@ vm.runInContext("load(sample,'同源账本接口 /snapshot.json',false,true,true
                 self.assertTrue(response.readline().startswith(b"event: snapshot"))
                 initial=json.loads(response.readline()[6:])
                 self.assertEqual(initial["parts"]["configuration_id"],"CFG-A")
-            (self.root/"fake.pdf").write_text("tampered")
+            (self.root/"synthetic-standard.txt").write_text("tampered standard source")
+            with urlopen(url+"snapshot.json",timeout=8) as response:
+                revoked=json.load(response)
+            self.assertIsNone(revoked["parts"]["parts"][0]["drawings"][0]["preview_token"])
             with self.assertRaises(HTTPError) as err:
                 urlopen(url+"parts-preview/"+token,timeout=8)
             self.assertEqual(err.exception.code,404)
