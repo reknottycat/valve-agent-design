@@ -3,6 +3,7 @@
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 import hashlib
 import threading
 import tempfile
@@ -29,6 +30,24 @@ def serve(args):
             resolved = Path(value).resolve(strict=True)
             ledger_paths.append(resolved)
             cmd.extend(["--" + key.replace("_", "-"), str(resolved)])
+    if any((args.config_dir, args.config_product, args.config_id, args.config_evidence_root, args.standard_bindings, args.enable_pdf_preview)):
+        if not all((args.config_dir, args.config_product, args.config_id)):
+            raise SystemExit("Select config-dir, config-product and config-id together")
+        folder = Path(args.config_dir).resolve(strict=True)
+        cmd.extend(["--config-dir", str(folder), "--config-product", args.config_product,
+                    "--config-id", args.config_id])
+        ledger_paths.extend([folder / "configuration-graph.json", folder / "configuration-plan.tsv"])
+        for key in ("config_evidence_root", "standard_bindings"):
+            value = getattr(args, key)
+            if value:
+                resolved = Path(value).resolve(strict=True)
+                cmd.extend(["--" + key.replace("_", "-"), str(resolved)])
+                if key == "standard_bindings":
+                    ledger_paths.append(resolved)
+    if args.enable_pdf_preview:
+        cmd.append("--enable-pdf-preview")
+        sys.path.insert(0, str(adapter.parent))
+        from workbench_parts import read_pdf_preview
     if args.offline:
         cmd.append("--offline")
     projection_lock = threading.Lock()
@@ -137,6 +156,14 @@ def serve(args):
                 self.respond(200, "text/html; charset=utf-8", asset.read_bytes())
             elif self.path == "/events":
                 self.event_stream()
+            elif args.enable_pdf_preview and re.fullmatch(r"/parts-preview/[a-f0-9]{64}", self.path):
+                try:
+                    body = read_pdf_preview(args.config_dir, args.config_product, args.config_id,
+                                            self.path.rsplit("/", 1)[-1],
+                                            evidence_root=args.config_evidence_root)
+                    self.respond(200, "application/pdf", body)
+                except (OSError, ValueError, KeyError):
+                    self.respond(404, "text/plain", b"Preview unavailable or stale")
             elif self.path == "/snapshot.json":
                 try:
                     self.respond(200, "application/json; charset=utf-8", snapshot())
@@ -160,6 +187,12 @@ def main():
     parser.add_argument("--project", required=True)
     parser.add_argument("--env-db")
     parser.add_argument("--knowledge-db")
+    parser.add_argument("--config-dir")
+    parser.add_argument("--config-product")
+    parser.add_argument("--config-id")
+    parser.add_argument("--config-evidence-root")
+    parser.add_argument("--standard-bindings")
+    parser.add_argument("--enable-pdf-preview", action="store_true")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--port", type=int, default=0, help="Loopback port, 0 selects a free port")
     serve(parser.parse_args())

@@ -265,6 +265,12 @@ def main(argv=None):
     p.add_argument("--project", required=True)
     p.add_argument("--env-db")
     p.add_argument("--knowledge-db")
+    p.add_argument("--config-dir", help="Explicit controlled configuration directory")
+    p.add_argument("--config-product", help="Exact graph Product ID")
+    p.add_argument("--config-id", help="Exact graph Configuration ID")
+    p.add_argument("--config-evidence-root", help="Explicit authorized evidence root (defaults to config-dir)")
+    p.add_argument("--standard-bindings", help="Explicit typed standard binding declaration file")
+    p.add_argument("--enable-pdf-preview", action="store_true", help="Allow verified candidate PDF tokens for authorized local server")
     p.add_argument("--offline", action="store_true", help="Mark a copied/archived ledger as offline")
     args = p.parse_args(argv)
     with ExitStack() as stack:
@@ -273,6 +279,18 @@ def main(argv=None):
         result = build_snapshot(opening(args.db), args.project,
                                 env_conn=opening(args.env_db), knowledge_conn=opening(args.knowledge_db),
                                 data_mode="OFFLINE_SNAPSHOT" if args.offline else "LEDGER_SNAPSHOT")
+    if any((args.config_dir, args.config_product, args.config_id, args.config_evidence_root, args.standard_bindings, args.enable_pdf_preview)):
+        if not all((args.config_dir, args.config_product, args.config_id)):
+            p.error("config-dir, config-product and config-id must be supplied together")
+        from workbench_parts import project_parts, unknown
+        try:
+            result["parts"] = project_parts(args.config_dir, args.config_product, args.config_id, result,
+                                            evidence_root=args.config_evidence_root,
+                                            bindings_path=args.standard_bindings, enable_pdf_preview=args.enable_pdf_preview)
+        except (ValueError, OSError, KeyError) as exc:
+            # Never include paths or content from exception text in public projection.
+            reason = str(exc) if re.fullmatch(r"[A-Z_]{1,100}", str(exc)) else "CONFIGURATION_PROJECTION_UNAVAILABLE"
+            result["parts"] = unknown(reason)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
