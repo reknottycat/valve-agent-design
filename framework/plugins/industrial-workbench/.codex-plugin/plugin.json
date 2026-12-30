@@ -1,6 +1,6 @@
 {
   "name": "industrial-workbench",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open the project ledger in a read-only engineering cockpit; prepare experiment and environment requests without dispatching tools.",
   "skills": "./skills/",
   "interface": {
