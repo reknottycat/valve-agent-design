@@ -131,7 +131,10 @@ def _task_view(task, all_tasks, active, refs):
     for item in task.get("artifacts", []):
         artifact_id, sha, artifact_run = safe_id(item.get("artifact_id")), item.get("sha256"), safe_id(item.get("run_id"))
         if artifact_id and isinstance(sha, str) and SHA.fullmatch(sha) and artifact_run:
-            evidence.append({"artifact_id": artifact_id, "sha256": sha, "run_id": artifact_run})
+            record = {"artifact_id": artifact_id, "sha256": sha, "run_id": artifact_run}
+            if item.get("kind") == "workbench_verification_context":
+                record["kind"] = "workbench_verification_context"
+            evidence.append(record)
     return {"task_id": task_id, "run_id": run_id, "owner_role": safe_id(latest.get("actor_role")),
             "model": safe_id(latest.get("model"), model=True), "status": state,
             "workstream": safe_id(task.get("workstream")), "template_slug": safe_id(task.get("template_slug")),

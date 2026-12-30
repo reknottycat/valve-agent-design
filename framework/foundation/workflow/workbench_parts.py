@@ -1,5 +1,7 @@
 """Read-only, project/config-scoped graph + BOM projection. No engineering approval."""
+from collections import Counter, defaultdict
 from datetime import date
+from functools import cache
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -18,6 +20,15 @@ MAX_METADATA = 8 * 1024 * 1024
 MAX_PREVIEW = 8 * 1024 * 1024
 MAX_HASH_BYTES = 64 * 1024 * 1024  # total per projection, bounded on refresh
 SHA = re.compile(r"[a-f0-9]{64}")
+CONTEXT_ARTIFACT_KIND = "workbench_verification_context"
+DUTY_FIELDS = ("variant_id", "medium", "temperature_degC", "drawing_note")
+# Original bytes from the public valve-agent-design R1 revision.
+R1_SOURCE_COMMIT = "aa80b87b6ee9617754101a238f70bec99393ad9a"
+R1_VARIANTS = ("522-35.4179", "522-35.4179-02")
+R1_GRAPH_HASHES = {
+    "research_basis": "a30b4aceb654b2589d4d41c1cac6eeb9a7a9950322fcb8ca83397e0c91524558",
+    "variant_input_matrix": "5a37637adbed5d0ea04b26fd3356b47156d7cd2615337f933b02ed0b1b5cf252",
+}
 
 
 def text(value):
@@ -35,13 +46,13 @@ def digest(value):
     return value if isinstance(value, str) and SHA.fullmatch(value) else None
 
 
-def read_metadata(path):
+def read_metadata(path, max_bytes=MAX_METADATA):
     path = Path(path)
-    if path.stat().st_size > MAX_METADATA:
+    if path.stat().st_size > max_bytes:
         raise ValueError("PARTS_METADATA_TOO_LARGE")
     with path.open("rb") as stream:
-        raw = stream.read(MAX_METADATA + 1)
-    if len(raw) > MAX_METADATA:
+        raw = stream.read(max_bytes + 1)
+    if len(raw) > max_bytes:
         raise ValueError("PARTS_METADATA_TOO_LARGE")
     return (json.loads(raw.decode("utf-8"), object_pairs_hook=config_schema._unique_object,
                        parse_constant=config_schema._invalid_constant), sha256(raw).hexdigest())
@@ -61,11 +72,42 @@ def _safe_fields(obj, keys):
         raise ValueError("STANDARD_BINDING_TEXT")
 
 
+def _validate_r1_selection(raw):
+    _safe_fields(raw, ("project_id",))
+    if not digest(raw["graph_sha256"]):
+        raise ValueError("STANDARD_BINDING_GRAPH_SHA")
+    sources = raw["r1_sources"]
+    _require_fields(sources, R1_GRAPH_HASHES)
+    if any(eid is not None and not text(eid) for eid in sources.values()):
+        raise ValueError("STANDARD_BINDING_R1_SOURCE")
+    duty = raw["duty"]
+    if not isinstance(duty, dict) or not duty.keys() <= set(DUTY_FIELDS):
+        raise ValueError("STANDARD_BINDING_DUTY")
+    if any(duty.get(key) is not None and not text(duty[key]) for key in ("variant_id", "medium")):
+        raise ValueError("STANDARD_BINDING_DUTY")
+    temperatures, note = duty.get("temperature_degC"), duty.get("drawing_note")
+    if temperatures is not None and (
+        not isinstance(temperatures, list) or len(temperatures) != 2
+        or any(value is not None and type(value) is not int for value in temperatures)
+    ):
+        raise ValueError("STANDARD_BINDING_DUTY")
+    if note is not None and type(note) is not int:
+        raise ValueError("STANDARD_BINDING_DUTY")
+
+
 def validate_bindings(raw):
     """Typed declarations, not authority to mark a standard or human review passed."""
-    _require_fields(raw, ("schema", "product_id", "configuration_id", "graph_revision", "bindings"))
-    if raw["schema"] != "part-standard-binding/1" or not isinstance(raw["bindings"], list):
+    version = raw.get("schema") if isinstance(raw, dict) else None
+    if version not in ("part-standard-binding/1", "part-standard-binding/2"):
         raise ValueError("STANDARD_BINDING_SCHEMA")
+    fields = ("schema", "product_id", "configuration_id", "graph_revision", "bindings")
+    if version == "part-standard-binding/2":
+        fields += ("project_id", "graph_sha256", "r1_sources", "duty")
+    _require_fields(raw, fields)
+    if not isinstance(raw["bindings"], list):
+        raise ValueError("STANDARD_BINDING_SCHEMA")
+    if version == "part-standard-binding/2":
+        _validate_r1_selection(raw)
     _safe_fields(raw, ("product_id", "configuration_id", "graph_revision"))
     ids = set()
     for b in raw["bindings"]:
@@ -105,6 +147,90 @@ def validate_bindings(raw):
         if b["human_review"] not in ("NOT_REVIEWED", "REVIEW_REQUESTED", "UNKNOWN"):
             raise ValueError("STANDARD_BINDING_HUMAN_REVIEW")
     return raw
+
+
+def _r1_service_cases(research, matrix):
+    if research["schema"] != "valve.c4-study-basis/1.0" or matrix["schema"] != "valve.variant_evidence/1.0":
+        raise ValueError("R1_SOURCE_SCHEMA")
+    variants = {row["designation"]: row for row in matrix["variants"]}
+    notes = {row["number"]: row["applies_to"] for row in matrix["notes"]}
+    cases = {}
+    for variant in R1_VARIANTS:
+        row = variants[variant]
+        cases[variant] = [
+            {"variant_id": variant, "medium": case["medium"],
+             "temperature_degC": [case["t_min_C"], case["t_max_C"]], "drawing_note": case["source_note"]}
+            for case in row["service_cases"]
+            if case["source_note"] in row["applicable_notes"] and variant in notes[case["source_note"]]
+        ]
+        if not cases[variant] or len(cases[variant]) != len(row["service_cases"]):
+            raise ValueError("R1_SOURCE_NOTE_CONFLICT")
+    target = research["target"]
+    base = R1_VARIANTS[0]
+    if target["designation"] != base or cases[base] != [{
+        "variant_id": base, "medium": target["medium"],
+        "temperature_degC": target["service_temperature_C"], "drawing_note": 4,
+    }]:
+        raise ValueError("R1_SOURCE_BASE_CONFLICT")
+    return cases
+
+
+def _r1_applicability(duty, source_status, cases, binding, matrix_id, duplicate):
+    if cases is None:
+        return "UNKNOWN", source_status, []
+    if any(duty.get(key) is None for key in DUTY_FIELDS) or None in duty["temperature_degC"]:
+        return "UNKNOWN", "HOLD_R1_DUTY_INCOMPLETE", []
+    if duty["variant_id"] not in cases:
+        return "UNKNOWN", "HOLD_R1_VARIANT_OUTSIDE_SCOPE", []
+    if duty in cases[duty["variant_id"]]:
+        eligibility, reason, expected = "APPLICABLE", "R1_DUTY_MATCH", "APPLICABLE_DECLARED"
+    else:
+        eligibility, reason, expected = "NOT_APPLICABLE", "R1_DUTY_MISMATCH", "NOT_APPLICABLE_DECLARED"
+
+    app, st = binding["applicability"], binding["standard"]
+    note = duty["drawing_note"]
+    expected_conditions = [
+        {"property": key, "operator": "EQ", "value": str(duty[key]),
+         "unit": "degC" if key == "temperature_degC" else None}
+        for key in DUTY_FIELDS
+    ]
+    reference = (st["code"], st["edition"], st["clause"], st["locator"], st["source_evidence_id"])
+    reference_matches = reference == ("R1-MATRIX", R1_SOURCE_COMMIT, f"note {note}", f"notes {note}", matrix_id)
+    conditions = app["conditions"]
+    conditions_match = len(conditions) == len(expected_conditions) and all(
+        condition in conditions for condition in expected_conditions
+    )
+    if duplicate or not reference_matches or (conditions and not conditions_match) or app["status"] not in ("UNKNOWN", expected):
+        return eligibility, "HOLD_R1_DECLARATION_CONFLICT", [reason]
+    if app["status"] == "UNKNOWN" or not app["conditions"]:
+        return eligibility, "HOLD_R1_DECLARATION_MISSING", [reason]
+    status = "SOURCE_APPLICABLE_ENGINEERING_HOLD" if eligibility == "APPLICABLE" else "SOURCE_NOT_APPLICABLE"
+    return eligibility, status, [] if eligibility == "APPLICABLE" else [reason]
+
+
+def verification_context_sha256(context):
+    payload = json.dumps(context, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _verification_context(ver, context_sha, refs, read_receipt):
+    if not ver:
+        return "HOLD_VERIFICATION_CONTEXT_MISSING"
+    entries = refs.get((ver["run_id"], ver["artifact_id"]), [])
+    if len(entries) != 1 or entries[0][1] != ver["sha256"] or not text(entries[0][0]):
+        return "HOLD_VERIFICATION_CONTEXT_LEDGER"
+    task_id, _ = entries[0]
+    expected = {"schema": "workbench-verification-context/1", "context_sha256": context_sha,
+                "task_id": task_id, **{key: ver[key] for key in ("run_id", "artifact_id", "result")}}
+    try:
+        receipt, actual_sha = read_receipt(ver["sha256"])
+    except FileNotFoundError:
+        return "HOLD_VERIFICATION_CONTEXT_MISSING"
+    except (OSError, ValueError, RuntimeError):
+        return "HOLD_VERIFICATION_CONTEXT_INVALID"
+    if actual_sha != ver["sha256"] or receipt != expected:
+        return "HOLD_VERIFICATION_CONTEXT_MISMATCH"
+    return "CONTEXT_MATCH_ENGINEERING_HOLD"
 
 
 def unknown(reason="CONFIGURATION_NOT_SELECTED"):
@@ -237,8 +363,36 @@ def project_parts(folder, product_id, configuration_id, ledger_snapshot, *,
             cached[eid] = {"evidence_id": text(eid), "sha256": digest(ev.get("sha256")),
                            "locator": text(ev.get("locator")), "status": status, "pdf_supported": pdf_supported}
         return cached[eid]
+    @cache
+    def verify_r1_sources(research_id, matrix_id):
+        try:
+            payloads = []
+            for key, eid in (("research_basis", research_id), ("variant_input_matrix", matrix_id)):
+                path = revision_links.file(root, index[eid]["path"])
+                payload, actual_sha = read_metadata(path, 1024 * 1024)
+                if actual_sha != R1_GRAPH_HASHES[key]:
+                    return None
+                payloads.append(payload)
+            return _r1_service_cases(*payloads)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+            return None
+
+    @cache
+    def read_receipt(receipt_sha):
+        nonlocal used
+        path = root / "verification" / f"{receipt_sha}.json"
+        if path.resolve() != path:
+            raise ValueError("UNSAFE_VERIFICATION_ARTIFACT")
+        if not path.exists():
+            raise FileNotFoundError
+        path = revision_links.file(root, f"verification/{receipt_sha}.json")
+        limit = min(4096, MAX_HASH_BYTES - used)
+        used += limit
+        return read_metadata(path, limit)
+
     bom = bom_view.evaluate(graph)
     bindings = []
+    r1_selection = None
     binding_reason = "STANDARD_BINDINGS_MISSING"
     bindings_sha = None
     if bindings_path:
@@ -250,9 +404,23 @@ def project_parts(folder, product_id, configuration_id, ledger_snapshot, *,
         binding_reason = "TYPED_DECLARATIONS_ONLY" if raw["graph_revision"] == graph["revision"] else "STALE_GRAPH_REVISION"
         if any(b["part_id"] not in linked for b in bindings):
             raise ValueError("STANDARD_BINDING_PART_MISMATCH")
-    task_refs = { (t.get("run_id"), e.get("artifact_id"), e.get("sha256"))
-                  for t in [*(t for s in ledger_snapshot["stages"] for t in s["tasks"]), *ledger_snapshot["unmapped_tasks"]]
-                  for e in t.get("evidence", []) if e.get("run_id") == t.get("run_id")}
+        if raw["schema"] == "part-standard-binding/2":
+            r1_selection = raw
+            binding_reason = ("STALE_GRAPH_REVISION" if raw["graph_sha256"] != graph_sha
+                              else binding_reason)
+    binding_counts = Counter(b["part_id"] for b in bindings)
+    task_refs = set()
+    context_refs = defaultdict(list)
+    tasks = [t for stage in ledger_snapshot["stages"] for t in stage["tasks"]]
+    for task in [*tasks, *ledger_snapshot["unmapped_tasks"]]:
+        for evidence in task.get("evidence", []):
+            run = task.get("run_id")
+            if evidence.get("run_id") != run:
+                continue
+            key = (run, evidence.get("artifact_id"), evidence.get("sha256"))
+            task_refs.add(key)
+            if evidence.get("kind") == CONTEXT_ARTIFACT_KIND:
+                context_refs[key[:2]].append((task.get("task_id"), key[2]))
     today = date.fromisoformat(as_of) if as_of else date.today()
     stale_seeds = {key for _,key,_ in plan_issues}
     projected = []
@@ -293,20 +461,81 @@ def project_parts(folder, product_id, configuration_id, ledger_snapshot, *,
                     stale_seeds.add(pid)
             if st["validity"] != "CURRENT_DECLARED" or (st["valid_until"] and date.fromisoformat(st["valid_until"]) < today):
                 reasons.append("HOLD_STANDARD_VALIDITY")
-            if app["status"] != "APPLICABLE_DECLARED" or not app["conditions"]:
+            if r1_selection is None and (app["status"] != "APPLICABLE_DECLARED" or not app["conditions"]):
                 reasons.append("HOLD_APPLICABILITY")
             ledger_match = bool(ver and (ver["run_id"], ver["artifact_id"], ver["sha256"]) in task_refs)
             if not ledger_match or ver["result"] != "PASS_DECLARED":
                 reasons.append("HOLD_VERIFICATION")
             if model["status"] != "HASH_MATCH":
                 reasons.append("HOLD_MODEL_IDENTITY")
+            version_reasons = ("STALE_PART_OR_GRAPH_VERSION", "HOLD_STANDARD_SOURCE",
+                               "STALE_STANDARD_SOURCE", "HOLD_MODEL_IDENTITY")
+            reference_status = "HOLD" if any(r in reasons for r in version_reasons) else "BOUND_DECLARATION"
+            r1_fields = {}
+            if r1_selection is not None:
+                sources = r1_selection["r1_sources"]
+                source_status = "HOLD_R1_SOURCE_MISSING"
+                service_cases = None
+                if all(eid in authored_evidence for eid in sources.values()):
+                    assets = {key: asset(eid) for key, eid in sources.items()}
+                    if all(item["status"] == "HASH_MATCH" and item["sha256"] == R1_GRAPH_HASHES[key]
+                           for key, item in assets.items()):
+                        service_cases = verify_r1_sources(sources["research_basis"], sources["variant_input_matrix"])
+                        source_status = "R1_SOURCES_VERIFIED" if service_cases else "HOLD_R1_SOURCE_UNVERIFIED"
+                    elif any(item["status"].startswith("STALE") or (
+                        item["status"] == "HASH_MATCH" and item["sha256"] != R1_GRAPH_HASHES[key]
+                    ) for key, item in assets.items()):
+                        source_status = "HOLD_R1_SOURCE_UNVERIFIED"
+                    if source_status != "R1_SOURCES_VERIFIED":
+                        reasons.append("STALE_R1_SOURCE")
+                duty = r1_selection["duty"]
+                eligibility, scope_status, scope_reasons = _r1_applicability(
+                    duty, source_status, service_cases, b, sources["variant_input_matrix"], binding_counts[pid] > 1
+                )
+                reasons.extend(scope_reasons)
+                if r1_selection["project_id"] != ledger_snapshot.get("project_id"):
+                    reasons.append("HOLD_R1_PROJECT_CONTEXT")
+                if plan_issues or any(
+                    d["model_binding"] != "MATCH_DECLARED" or
+                    d["native"]["status"] != "HASH_MATCH" or d["pdf"]["status"] != "HASH_MATCH"
+                    for d in drawing_rows
+                ):
+                    reasons.append("HOLD_R1_DRAWING_OR_PLAN_CONTEXT")
+                if scope_status.startswith("HOLD"):
+                    reasons.append(scope_status)
+                context_hold = any(r in reasons for r in (
+                    *version_reasons, "HOLD_STANDARD_VALIDITY", "HOLD_R1_PROJECT_CONTEXT",
+                    "HOLD_R1_DRAWING_OR_PLAN_CONTEXT"
+                ))
+                reference_status = "HOLD_R1_VERSION_OR_VALIDITY" if context_hold else scope_status
+                context_sha = None
+                context_status = "HOLD_VERIFICATION_CONTEXT_INELIGIBLE"
+                if reference_status == "SOURCE_APPLICABLE_ENGINEERING_HOLD":
+                    context = {
+                        "project_id": r1_selection["project_id"], "product_id": product_id,
+                        "configuration_id": configuration_id, "graph_revision": graph["revision"],
+                        "graph_sha256": graph_sha, "plan_sha256": plan_sha, "part_id": pid,
+                        "part_revision": p["revision"], "model_sha256": model["sha256"],
+                        "binding_id": b["binding_id"], "standard": st, "r1_sources": sources,
+                        "duty": duty,
+                    }
+                    context_sha = verification_context_sha256(context)
+                    context_status = _verification_context(ver, context_sha, context_refs, read_receipt)
+                    if context_status != "CONTEXT_MATCH_ENGINEERING_HOLD":
+                        reasons.append(context_status)
+                r1_fields = {
+                    "kb_source_status": source_status, "source_applicability": eligibility,
+                    "verification_context_sha256": context_sha, "verification_context_status": context_status,
+                }
             if any(r.startswith("STALE") for r in reasons):
                 stale_seeds.add(pid)
-            # Even every declared binding matching does not prove applicability or
-            # validate reviewer authority. Explicitly separate all three states.
+            verification = ver
+            if ver is not None and r1_fields:
+                verification = {**ver, "context_status": r1_fields["verification_context_status"]}
             std_rows.append({"binding_id": b["binding_id"], "standard": st, "applicability": app,
-                             "verification": ver, "ledger_artifact_match": ledger_match,
-                             "source_status": source["status"], "reference_status": "BOUND_DECLARATION" if not any(r in reasons for r in ("STALE_PART_OR_GRAPH_VERSION","HOLD_STANDARD_SOURCE","STALE_STANDARD_SOURCE","HOLD_MODEL_IDENTITY")) else "HOLD",
+                             "verification": verification, "ledger_artifact_match": ledger_match,
+                             "source_status": source["status"], "reference_status": reference_status,
+                             **r1_fields,
                              "compliance_status": "HOLD_INDEPENDENT_VERIFICATION_REQUIRED",
                              "human_review": b["human_review"], "signature_status": "UNVERIFIED",
                              "reasons": reasons, "transfer": "NO_TRANSFER"})

@@ -1,8 +1,10 @@
 """Synthetic fixture only; no real standard or engineering result is asserted."""
 import copy
-from contextlib import closing
+from contextlib import closing, redirect_stdout
 from hashlib import sha256
+from io import StringIO
 import json
+import os
 from pathlib import Path
 import tempfile
 import sys
@@ -11,6 +13,7 @@ import shutil
 from urllib.request import urlopen
 from urllib.error import HTTPError
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow"))
 import workbench_parts as wp
@@ -244,6 +247,228 @@ vm.runInContext("load(sample,'同源账本接口 /snapshot.json',false,true,true
         b["applicability"]["conditions"]=[None]
         with self.assertRaisesRegex(ValueError,"STANDARD_BINDING_FIELDS"):
             wp.validate_bindings(self.binding)
+
+
+class R1EvidenceTest(unittest.TestCase):
+    def setUp(self):
+        self.fixture = WorkbenchPartsTest()
+        self.addCleanup(self.fixture.doCleanups)
+        self.fixture.setUp()
+        self.binding = self.fixture.binding
+        self.row = self.binding["bindings"][0]
+        self.root = self.fixture.root
+        self.graph = self.root / "configuration-graph.json"
+        self.plan = self.root / "configuration-plan.tsv"
+        self.fixture.ledger["project_id"] = "SYN"
+        self.binding.update(schema="part-standard-binding/2", project_id="SYN",
+                            r1_sources={"research_basis": "EV-BASIS", "variant_input_matrix": "EV-STD"})
+        self.fixture.evidence("EV-BASIS", "research_basis.json")
+        self.part = next(n for n in self.fixture.nodes if n["id"] == "PART-CFG-A")
+        self.part["evidence"].append("EV-BASIS")
+        self.install_sources()
+        self.freeze_graph()
+        self.select_duty("522-35.4179-02")
+        self.row["verification"] = None
+
+    def install_sources(self):
+        folder = os.environ.get("WORKBENCH_R1_FIXTURES")
+        if folder:
+            data = {key: (Path(folder) / f"{key}.json").read_bytes() for key in wp.R1_GRAPH_HASHES}
+        else:
+            # Stand-in originals keep CI independent of the archived files.
+            # Only the byte pins change; the projection still reads the source structure.
+            base, suffix = "522-35.4179", "522-35.4179-02"
+            sea = dict(medium="seawater", t_min_C=-2, t_max_C=50, source_note=4)
+            brine = dict(medium="28% calcium chloride solution", t_min_C=-40, t_max_C=50, source_note=5)
+            target = dict(designation=base, selection="USER_SELECTED_UNSUFFIXED_BASE",
+                          medium="seawater", service_temperature_C=[-2, 50], source="SOURCE_DRAWING_NOTE4")
+            basis = dict(schema="valve.c4-study-basis/1.0", target=target)
+            variants = [dict(designation=variant, applicable_notes=notes, service_cases=cases,
+                             design_pressure_MPa=None, proof_pressure_MPa=None,
+                             material_grades_status="UNSPECIFIED_IN_REVIEWED_DRAWING")
+                        for variant, notes, cases in ((base, [4], [sea]), (suffix, [4, 5], [sea, brine]))]
+            matrix = dict(schema="valve.variant_evidence/1.0", variants=variants,
+                          notes=[dict(number=4, applies_to=[base, suffix]), dict(number=5, applies_to=[suffix])])
+            data = {key: json.dumps(value).encode() for key, value in
+                    (("research_basis", basis), ("variant_input_matrix", matrix))}
+            self.enterContext(patch.dict(wp.R1_GRAPH_HASHES, {key: sha256(raw).hexdigest() for key, raw in data.items()}))
+        for key, raw in data.items():
+            eid = self.binding["r1_sources"][key]
+            ev = next(n for n in self.fixture.nodes if n["id"] == eid)
+            (self.root / ev["path"]).write_bytes(raw)
+            ev["sha256"] = sha256(raw).hexdigest()
+
+    def freeze_graph(self):
+        self.fixture.freeze_graph()
+        self.binding["graph_sha256"] = sha256(self.graph.read_bytes()).hexdigest()
+
+    def select_duty(self, variant, medium="seawater", lower=-2, note=4):
+        duty = dict(variant_id=variant, medium=medium, temperature_degC=[lower, 50], drawing_note=note)
+        self.binding["duty"] = duty
+        self.row["standard"].update(code="R1-MATRIX", edition="aa80b87b6ee9617754101a238f70bec99393ad9a",
+                                    clause=f"note {note}", locator=f"notes {note}",
+                                    source_sha256=self.fixture.evsha("EV-STD"))
+        self.row["applicability"] = {"status": "APPLICABLE_DECLARED", "conditions": [
+            dict(property=key, operator="EQ", value=str(value), unit="degC" if key == "temperature_degC" else None)
+            for key, value in duty.items()
+        ]}
+
+    def result(self):
+        self.fixture.write_binding()
+        view = self.fixture.view()
+        row = view["parts"][0]["standards"][0]
+        self.assertEqual(row["compliance_status"], "HOLD_INDEPENDENT_VERIFICATION_REQUIRED")
+        self.assertEqual(row["signature_status"], "UNVERIFIED")
+        self.assertEqual(view["transfer"], "NO_TRANSFER")
+        return row
+
+    def test_fixed_positive_and_negative_duties(self):
+        base, suffix, sea, salt = "522-35.4179", "522-35.4179-02", "seawater", "28% calcium chloride solution"
+        cases = (
+            ("B4", base, sea, -2, 4, "APPLICABLE"),
+            ("S4", suffix, sea, -2, 4, "APPLICABLE"),
+            ("S5", suffix, salt, -40, 5, "APPLICABLE"),
+            ("B5", base, salt, -40, 5, "NOT_APPLICABLE"),
+            ("note", base, sea, -2, 5, "NOT_APPLICABLE"),
+            ("medium", suffix, sea, -40, 5, "NOT_APPLICABLE"),
+            ("temperature", base, sea, -40, 4, "NOT_APPLICABLE"),
+            ("outside", base + "-01", sea, -2, 4, "UNKNOWN"),
+        )
+        for label, variant, medium, lower, note, expected in cases:
+            with self.subTest(case=label):
+                self.select_duty(variant, medium, lower, note)
+                row = self.result()
+                self.assertEqual(row["kb_source_status"], "R1_SOURCES_VERIFIED")
+                self.assertEqual(row["source_status"], "HASH_MATCH")
+                self.assertEqual(row["source_applicability"], expected)
+                if expected == "APPLICABLE":
+                    self.assertEqual(row["reference_status"], "SOURCE_APPLICABLE_ENGINEERING_HOLD")
+                elif expected == "NOT_APPLICABLE":
+                    self.assertIn("R1_DUTY_MISMATCH", row["reasons"])
+                    self.assertEqual(row["reference_status"], "HOLD_R1_DECLARATION_CONFLICT")
+                    self.row["applicability"]["status"] = "NOT_APPLICABLE_DECLARED"
+                    self.assertEqual(self.result()["reference_status"], "SOURCE_NOT_APPLICABLE")
+                else:
+                    self.assertIn("HOLD_R1_VARIANT_OUTSIDE_SCOPE", row["reasons"])
+
+    def test_missing_conflicting_or_substituted_evidence(self):
+        initial = copy.deepcopy(self.row)
+        self.row["standard"]["clause"] = "note 5"
+        self.assertIn("HOLD_R1_DECLARATION_CONFLICT", self.result()["reasons"])
+        self.row.update(copy.deepcopy(initial))
+        self.row["applicability"]["conditions"].append(dict(property="medium", operator="EQ", value="oil", unit=None))
+        self.assertIn("HOLD_R1_DECLARATION_CONFLICT", self.result()["reasons"])
+        self.row.update(copy.deepcopy(initial))
+        self.row["applicability"]["status"] = "NOT_APPLICABLE_DECLARED"
+        self.assertIn("HOLD_R1_DECLARATION_CONFLICT", self.result()["reasons"])
+        self.row.update(copy.deepcopy(initial))
+        self.binding["bindings"].append(dict(copy.deepcopy(initial), binding_id="OTHER-BINDING"))
+        self.assertIn("HOLD_R1_DECLARATION_CONFLICT", self.result()["reasons"])
+        self.binding["bindings"].pop()
+        self.row["applicability"]["conditions"].clear()
+        self.assertIn("HOLD_R1_DECLARATION_MISSING", self.result()["reasons"])
+        self.row.update(initial)
+        self.binding["duty"]["temperature_degC"][0] = None
+        self.assertIn("HOLD_R1_DUTY_INCOMPLETE", self.result()["reasons"])
+        self.select_duty("522-35.4179-02")
+        (self.root / "research_basis.json").unlink()
+        self.assertEqual(self.result()["kb_source_status"], "HOLD_R1_SOURCE_MISSING")
+        invented = b'{"looks_like":"a new authentic research basis"}'
+        (self.root / "research_basis.json").write_bytes(invented)
+        next(n for n in self.fixture.nodes if n["id"] == "EV-BASIS")["sha256"] = sha256(invented).hexdigest()
+        self.freeze_graph()
+        row = self.result()
+        self.assertEqual(row["kb_source_status"], "HOLD_R1_SOURCE_UNVERIFIED")
+        self.assertEqual(row["source_applicability"], "UNKNOWN")
+
+    def test_cli_ledger_context_rejects_same_hash_in_other_duty_or_version(self):
+        task, run, artifact = "SYN-E1-VER-001", "SYN-E1-VER-001#R1", "ART-CONTEXT"
+        ver = dict(artifact_id=artifact, run_id=run, result="PASS_DECLARED")
+        context = dict(project_id="SYN", product_id="PRODUCT-A", configuration_id="CFG-A",
+                       graph_revision="SYN-GRAPH-R1", graph_sha256=sha256(self.graph.read_bytes()).hexdigest(),
+                       plan_sha256=sha256(self.plan.read_bytes()).hexdigest(), part_id="PART-CFG-A",
+                       part_revision="R1", model_sha256=self.fixture.evsha("EV-MODEL"),
+                       binding_id="SYN-BIND", standard=self.row["standard"], r1_sources=self.binding["r1_sources"],
+                       duty=dict(variant_id="522-35.4179-02", medium="seawater",
+                                 temperature_degC=[-2, 50], drawing_note=4))
+        context_sha = sha256(json.dumps(context, sort_keys=True, separators=(",", ":"),
+                                       ensure_ascii=False).encode()).hexdigest()
+        receipt = json.dumps(dict(ver, schema="workbench-verification-context/1", task_id=task,
+                                  context_sha256=context_sha)).encode()
+        receipt_sha = sha256(receipt).hexdigest()
+        receipt_path = self.root / "verification" / f"{receipt_sha}.json"
+        receipt_path.parent.mkdir()
+        receipt_path.write_bytes(receipt)
+        self.row["verification"] = dict(ver, sha256=receipt_sha)
+        database = self.root / "tasks.sqlite"
+        iteration = "IT-SYN-20261230-01"
+
+        def cli_row():
+            self.fixture.write_binding()
+            output = StringIO()
+            argv = ["--db", str(database), "--project", "SYN", "--config-dir", str(self.root),
+                    "--config-product", "PRODUCT-A", "--config-id", "CFG-A",
+                    "--standard-bindings", str(self.fixture.binding_file)]
+            with redirect_stdout(output):
+                self.assertEqual(projection.main(argv), 0)
+            snapshot = json.loads(output.getvalue())
+            self.assertNotIn(str(self.root), output.getvalue())
+            row = snapshot["parts"]["parts"][0]["standards"][0]
+            self.assertEqual(row["compliance_status"], "HOLD_INDEPENDENT_VERIFICATION_REQUIRED")
+            return row
+
+        with closing(ledger.connect(database)) as conn:
+            ledger.create_project(conn, "SYN", "Fixture only")
+            ledger.create_iteration(conn, "SYN", iteration)
+            ledger.activate_iteration(conn, iteration)
+            ledger.create_task(conn, "SYN", iteration, task, "Verify fixture", "VER", initial_state="READY")
+            ledger.start_run(conn, task, "TEST", "fixture")
+            ledger.link_artifact(conn, task, run, artifact, str(receipt_path), receipt_sha)
+            untyped = cli_row()
+            self.assertTrue(untyped["ledger_artifact_match"])
+            self.assertEqual(untyped["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_LEDGER")
+            ledger.link_artifact(conn, task, run, artifact, str(receipt_path), receipt_sha,
+                                 kind="workbench_verification_context")
+        valid = cli_row()
+        self.assertEqual(valid["verification_context_status"], "CONTEXT_MATCH_ENGINEERING_HOLD")
+        self.assertEqual(valid["verification_context_sha256"], context_sha)
+        self.select_duty("522-35.4179-02", "28% calcium chloride solution", -40, 5)
+        reused = cli_row()
+        self.assertTrue(reused["ledger_artifact_match"])
+        self.assertEqual(reused["source_applicability"], "APPLICABLE")
+        self.assertEqual(reused["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_MISMATCH")
+        self.select_duty("522-35.4179-02")
+        self.row["verification"]["run_id"] = task + "#R2"
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_LEDGER")
+        self.row["verification"]["run_id"] = run
+        self.row["verification"]["artifact_id"] = "OTHER-ARTIFACT"
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_LEDGER")
+        self.row["verification"]["artifact_id"] = artifact
+        self.binding["project_id"] = "OTHER"
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_INELIGIBLE")
+        self.binding["project_id"] = "SYN"
+        receipt_path.write_bytes(receipt + b" ")
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_MISMATCH")
+        receipt_path.unlink()
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_MISSING")
+        receipt_path.write_bytes(receipt)
+        self.part["revision"] = "R2"
+        self.row["part_revision"] = "R2"
+        self.freeze_graph()
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_MISMATCH")
+        self.part["revision"] = "R1"
+        self.row["part_revision"] = "R1"
+        drawing = next(n for n in self.fixture.nodes if n["id"] == "DRAW-CFG-A")
+        drawing["revision"] = "R2"
+        self.freeze_graph()
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_MISMATCH")
+        drawing["revision"] = "R1"
+        self.freeze_graph()
+        with closing(ledger.connect(database)) as conn:
+            ledger.link_artifact(conn, task, run, artifact, "other.json", "a" * 64,
+                                 kind="workbench_verification_context")
+        self.assertEqual(cli_row()["verification_context_status"], "HOLD_VERIFICATION_CONTEXT_LEDGER")
+
 
 if __name__=="__main__":
     unittest.main()
