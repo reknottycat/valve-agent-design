@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 2,
+  "id": "industrial-workbench",
+  "name": "工业研发工作台",
+  "version": "0.1.0",
+  "description": "Same industrial workbench with native Orca workspace and agent status events; no dispatch or terminal access.",
+  "engines": {"orca": ">=1.4.326"},
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {"panels":[{"id":"industrial-workbench","title":"工业研发工作台","icon":"puzzle","entry":"panel/index.html"}]},
+  "capabilities": [{"kind":"workspace:read"},{"kind":"agent:read"}]
+}
