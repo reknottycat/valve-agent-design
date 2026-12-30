@@ -1,4 +1,4 @@
-# Industrial Workbench / Codex adapter v0.1
+# Industrial Workbench / Codex adapter v0.1.1
 
 This is a local Codex plugin with a reusable Skill and read-only browser cockpit, not a new task scheduler or a claimed native Codex panel. The same HTML and snapshot contract are intended for a later Orca native sub-plugin.
 
