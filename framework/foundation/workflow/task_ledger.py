@@ -430,7 +430,7 @@ def close_iteration(conn, iteration_id, reason="", occurred_at=None):
         )
 
 
-def create_task(conn, project_id, iteration_id, task_id, title, workstream, *, parent_id=None,
+def _create_task(conn, project_id, iteration_id, task_id, title, workstream, *, parent_id=None,
                 depends_on=(), priority="P2", acceptance="", initial_state="BACKLOG", template_slug=None,
                 occurred_at=None):
     _require(bool(PROJECT_RE.fullmatch(project_id)), "BAD_PROJECT_ID")
@@ -457,25 +457,50 @@ def create_task(conn, project_id, iteration_id, task_id, title, workstream, *, p
         "initial_state": initial_state,
         "template_slug": template_slug,
     }
-    with conn:
-        return _append(
-            conn, project_id, "TASK_CREATED", iteration_id=iteration_id, task_id=task_id,
-            payload=payload, occurred_at=occurred_at,
-        )
+    if initial_state in {"READY", "RUNNING"}:
+        _require_runnable(state, {"iteration_id": iteration_id, "is_current_iteration": iteration["current"],
+                                  "depends_on": deps, "blockers_open": []})
+    return _append(
+        conn, project_id, "TASK_CREATED", iteration_id=iteration_id, task_id=task_id,
+        payload=payload, occurred_at=occurred_at,
+    )
+
+
+def create_task(conn, project_id, iteration_id, task_id, title, workstream, *, parent_id=None,
+                depends_on=(), priority="P2", acceptance="", initial_state="BACKLOG", template_slug=None,
+                occurred_at=None):
+    with _immediate(conn):
+        return _create_task(conn, project_id, iteration_id, task_id, title, workstream,
+                            parent_id=parent_id, depends_on=depends_on, priority=priority,
+                            acceptance=acceptance, initial_state=initial_state,
+                            template_slug=template_slug, occurred_at=occurred_at)
+
+
+def _require_runnable(state, task):
+    iteration = _find_iteration(state, task["iteration_id"])
+    _require(task["is_current_iteration"] and iteration is not None
+             and iteration["status"] == "ACTIVE", "ITERATION_NOT_CURRENT_ACTIVE")
+    _require(not task["blockers_open"], "TASK_HAS_OPEN_BLOCKERS " + ",".join(task["blockers_open"]))
+    by_id = {t["task_id"]: t for t in state["tasks"]}
+    incomplete = [dep for dep in task["depends_on"]
+                  if dep not in by_id or by_id[dep]["state"] != "DONE"]
+    _require(not incomplete, "DEPENDENCY_NOT_DONE " + ",".join(incomplete))
 
 
 def set_task_state(conn, task_id, to_state, reason="", actor_role=None, occurred_at=None):
     m = TASK_RE.fullmatch(task_id)
     _require(bool(m), "BAD_TASK_ID")
     pid = m.group(1)
-    state = _project_internal(conn, pid)
-    task = _find_task(state, task_id)
-    _require(task is not None, "UNKNOWN_TASK")
-    current = task["state"]
-    _require(to_state in STATES, "BAD_STATE")
-    _require(to_state != current, "STATE_UNCHANGED")
-    _require(to_state in TRANSITIONS[current], f"BAD_TRANSITION {current}->{to_state}")
-    with conn:
+    with _immediate(conn):
+        state = _project_internal(conn, pid)
+        task = _find_task(state, task_id)
+        _require(task is not None, "UNKNOWN_TASK")
+        current = task["state"]
+        _require(to_state in STATES, "BAD_STATE")
+        _require(to_state != current, "STATE_UNCHANGED")
+        _require(to_state in TRANSITIONS[current], f"BAD_TRANSITION {current}->{to_state}")
+        if to_state in {"READY", "RUNNING"}:
+            _require_runnable(state, task)
         return _append(
             conn, pid, "TASK_STATE_CHANGED", iteration_id=task["iteration_id"], task_id=task_id,
             actor_role=actor_role, payload={"from_state": current, "to_state": to_state, "reason": reason},
@@ -494,6 +519,7 @@ def start_run(conn, task_id, role, model, provider=None, run_id=None, prompt_sha
         _require(task is not None, "UNKNOWN_TASK")
         _require(task["state"] in {"READY", "RUNNING"}, "TASK_NOT_READY")
         _require(not any(r["status"] == "OPEN" for r in task["runs"]), "RUN_ALREADY_OPEN")
+        _require_runnable(state, task)
         if run_id is None:
             existing = set()
             for t in state["tasks"]:
@@ -618,47 +644,78 @@ def close_blocker(conn, blocker_id, resolution="", occurred_at=None):
 
 
 def plan_iteration(conn, project_id, iteration_id, workstreams, occurred_at=None):
-    """Create deterministic task breakdown for selected workstreams.
+    """Atomically fill missing template tasks in the requested workstreams.
 
-    Task IDs are the next unused integer for each workstream: PROJECT-E?-DOMAIN-NNN.
-    Tasks within a workstream depend on the previous template task.
+    A template key is (iteration, workstream, slug). Explicit template
+    depends_on entries use WORKSTREAM:SLUG; no implicit cross-stream edges.
     """
     _require(bool(PROJECT_RE.fullmatch(project_id)), "BAD_PROJECT_ID")
     templates = json.loads(TEMPLATES.read_text(encoding="utf-8"))["workstreams"]
-    state = _project_internal(conn, project_id)
-    _require(any(p["project_id"] == project_id for p in state["projects"]), "UNKNOWN_PROJECT")
-    it = _find_iteration(state, iteration_id)
-    _require(it is not None and it["project_id"] == project_id, "UNKNOWN_ITERATION")
-    requested = [w.strip().upper() for w in workstreams if w.strip()]
+    requested = list(dict.fromkeys(w.strip().upper() for w in workstreams if w.strip()))
     _require(requested and all(w in templates for w in requested), "UNKNOWN_WORKSTREAM")
-    existing = {t["task_id"] for t in state["tasks"]}
-    created = []
-    for ws in requested:
-        tpl = templates[ws]
-        phase = tpl["phase"]
-        # next available per project/workstream
-        seqs = []
-        for tid in existing:
-            mt = TASK_RE.fullmatch(tid)
-            if mt and mt.group(1) == project_id and mt.group(3) == ws:
-                seqs.append(int(mt.group(4)))
-        n = max(seqs, default=0) + 1
-        previous = None
-        for item in tpl["tasks"]:
-            tid = f"{project_id}-{phase}-{ws}-{n:03d}"
-            while tid in existing:
-                n += 1
-                tid = f"{project_id}-{phase}-{ws}-{n:03d}"
-            deps = [previous] if previous else []
-            create_task(
-                conn, project_id, iteration_id, tid, item["title"], ws,
-                depends_on=deps, acceptance=item["acceptance"],
-                template_slug=item["slug"], occurred_at=occurred_at,
-            )
-            existing.add(tid)
+    with _immediate(conn):
+        state = _project_internal(conn, project_id)
+        _require(any(p["project_id"] == project_id for p in state["projects"]), "UNKNOWN_PROJECT")
+        it = _find_iteration(state, iteration_id)
+        _require(it is not None and it["project_id"] == project_id, "UNKNOWN_ITERATION")
+        _require(it["status"] in {"PLANNED", "ACTIVE"}, "ITERATION_NOT_PLANNABLE")
+        existing = {}
+        for task in state["tasks"]:
+            if task["iteration_id"] == iteration_id and task["template_slug"]:
+                key = f'{task["workstream"]}:{task["template_slug"]}'
+                existing.setdefault(key, []).append(task)
+        ids = {t["task_id"] for t in state["tasks"]}
+        plan = {}
+        for ws in requested:
+            phase = templates[ws]["phase"]
+            seqs = [int(m.group(4)) for tid in ids if (m := TASK_RE.fullmatch(tid))
+                    and m.group(3) == ws]
+            n = max(seqs, default=0) + 1
+            previous = None
+            for item in templates[ws]["tasks"]:
+                key = f'{ws}:{item["slug"]}'
+                _require(key not in plan, "DUPLICATE_TEMPLATE_SLUG " + key)
+                matches = existing.get(key, [])
+                _require(len(matches) <= 1, "AMBIGUOUS_TEMPLATE_TASK " + key)
+                if matches:
+                    tid = matches[0]["task_id"]
+                else:
+                    tid = f"{project_id}-{phase}-{ws}-{n:03d}"
+                    ids.add(tid)
+                    n += 1
+                refs = ([previous] if previous else []) + item.get("depends_on", [])
+                plan[key] = (tid, ws, item, list(dict.fromkeys(refs)))
+                previous = key
+
+        def resolve(ref):
+            if ref in plan:
+                return plan[ref][0]
+            matches = existing.get(ref, [])
+            _require(len(matches) <= 1, "AMBIGUOUS_TEMPLATE_TASK " + ref)
+            _require(bool(matches), "TEMPLATE_DEPENDENCY_MISSING " + ref)
+            return matches[0]["task_id"]
+
+        pending = {}
+        for key, (tid, ws, item, refs) in plan.items():
+            deps = [resolve(ref) for ref in refs]
+            if key in existing:
+                _require(all(dep in existing[key][0]["depends_on"] for dep in deps),
+                         "PLAN_EXISTING_DEPENDENCY_MISMATCH " + key)
+            else:
+                pending[key] = (tid, ws, item, deps)
+        created = []
+        available = {t["task_id"] for t in state["tasks"]}
+        while pending:
+            ready = [key for key, (_, _, _, deps) in pending.items() if set(deps) <= available]
+            _require(bool(ready), "TEMPLATE_DEPENDENCY_CYCLE")
+            # Pick the first feasible item to preserve prior stream ordering.
+            key = ready[0]
+            tid, ws, item, deps = pending.pop(key)
+            _create_task(conn, project_id, iteration_id, tid, item["title"], ws,
+                         depends_on=deps, acceptance=item["acceptance"],
+                         template_slug=item["slug"], occurred_at=occurred_at)
+            available.add(tid)
             created.append(tid)
-            previous = tid
-            n += 1
     return created
 
 
