@@ -1,0 +1,1 @@
+{"name":"industrial-rd-local","interface":{"displayName":"工业研发工作台"},"owner":{"name":"Industrial R&D"},"plugins":[{"name":"industrial-workbench","source":{"source":"local","path":"./framework/plugins/industrial-workbench"}}]}

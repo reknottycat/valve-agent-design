@@ -1,0 +1,12 @@
+{
+  "name": "industrial-workbench",
+  "version": "0.1.2",
+  "description": "Open the project ledger in a read-only engineering cockpit; prepare experiment and environment requests without dispatching tools.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "工业研发工作台",
+    "shortDescription": "查看研发阶段、任务、证据与实验优化",
+    "category": "Productivity",
+    "defaultPrompt": ["打开当前项目的研发工作台，核实实际账本与环境。", "准备一轮基线与多候选对照实验，不直接执行。"]
+  }
+}
