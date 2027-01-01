@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="task" content="software-rd/SW-WORKBENCH-R7-20270101/attempt-1">
+<title>阀门研发工作台 · R7</title>
+<style>/* software-rd/SW-WORKBENCH-R7-20270101/attempt-1 */
+*{box-sizing:border-box}
+:root{--ink:#172634;--dim:#586979;--line:#d6dfe7;--faint:#f6f8fa;--blue:#095cba;--nav:#eef5ff;--green:#10704d;--amber:#884500;--red:#af282b;--header:60px;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body,h1,h2,h3,p,dl,dd,figure{margin:0}body:has(dialog[open]){overflow:hidden}button,input,select,textarea,summary{font:inherit;color:inherit}button,select,input,textarea{min-width:0;max-width:100%;border:1px solid #c6d0da;border-radius:7px;background:white;padding:7px 11px;line-height:1.45}button,summary,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;font-weight:550;box-shadow:0 1px 1px #18283a09}button:hover,summary:hover{background:#edf3f9;border-color:#94afc7}button:disabled,fieldset:disabled{opacity:.64;cursor:default}input,select,textarea{width:100%;display:block;min-height:38px}textarea{resize:vertical;min-height:80px}input[type=checkbox],input[type=radio]{width:17px;height:17px;min-height:17px;display:inline-block;vertical-align:middle;accent-color:var(--blue)}label{display:block;font-weight:550}label :is(input:not([type=checkbox],[type=radio]),select,textarea){margin-top:5px;font-weight:400}input[aria-invalid=true]{border-color:#c53030;background:#fff9f9}button.primary{background:#0965ce;color:#fff;border-color:#095cba}button.primary:hover{background:#074c9e}button.link,button.plain,button.nav{box-shadow:none;background:none;border-color:transparent}button.link{color:var(--blue);padding:3px;min-height:28px;text-align:left}button.link:hover{text-decoration:underline}button.plain:hover,button.nav:hover{background:#e7edf4}
+:focus-visible{outline:3px solid #2381da;outline-offset:2px}.skip{position:fixed;top:-50px;left:8px;z-index:10;background:white}.skip:focus{top:5px}
+h1{font-size:25px;line-height:1.32;letter-spacing:-.4px}h2{font-size:16px;line-height:1.5}h3{font-size:14px}small,.small,.muted,dt{font-size:13px;color:var(--dim);font-weight:400}small{display:block}b,strong{font-weight:620}.ico{width:17px;height:17px;flex-shrink:0;vertical-align:-3px}.row,.between,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.row>*:not(svg),.between>*{min-width:0}.grow{flex:1}.stack,.tight,.grid2,.grid4{display:grid;min-width:0;gap:16px;grid-template-columns:minmax(0,1fr)}.tight{gap:9px}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid4{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.panel{border:1px solid var(--line);border-radius:10px;background:white;padding:17px;min-width:0}.hint,.warn,.success,.problem{border-radius:7px;padding:11px 13px;background:#eff6ff;color:#174e83}.warn{background:#fff7e6;color:var(--amber)}.success{background:#effaf4;color:var(--green)}.problem{background:#fff1f1;color:var(--red)}.tag{display:inline-flex;align-items:center;gap:5px;width:fit-content;font-size:12px;font-weight:550;line-height:1.6;border-radius:20px;padding:2px 9px;background:#eaf1f8;color:#375672;vertical-align:middle}.tag.good{color:#086445;background:#ddf6e8}.tag.bad{color:#a12729;background:#ffe5e5}.tag.wait{color:#874800;background:#fff0c9}.blue{color:var(--blue)}.goodText{color:var(--green)}.badText{color:var(--red)}
+#top{display:flex;gap:18px;align-items:center;height:var(--header);padding:0 20px;position:sticky;top:0;border-bottom:1px solid var(--line);background:#fff;z-index:3}.brand{font-size:16px;font-weight:650;gap:10px;flex-wrap:nowrap}.logo{background:#0d3559;color:white;width:32px;height:32px;border-radius:8px;display:grid;place-items:center}.logo svg{width:24px;height:24px}.bar{height:20px;width:1px;background:var(--line)}.clamp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.status{display:flex;align-items:center;gap:7px;font-size:13px;color:#405867}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#19845c}.dot.amber{background:#be7302}
+#shell{display:grid;grid-template-columns:242px minmax(0,1fr) 315px;max-width:1920px;margin:auto}aside{height:calc(100dvh - var(--header));overflow:auto;position:sticky;top:var(--header)}#left{background:var(--faint);border-right:1px solid var(--line);padding:20px 14px}#right{border-left:1px solid var(--line);padding:23px 20px}main{padding:24px clamp(20px,2.4vw,48px) 68px;min-width:0;margin:0 auto;width:100%;max-width:1080px;outline:none!important}main>.stack{gap:19px}.sidebar{display:flex;flex-direction:column;gap:22px;min-height:100%}.nav{justify-content:flex-start;gap:11px;padding:9px 11px;font-weight:450;position:relative;text-align:left;width:100%}.nav.active{background:#deebfc;color:#064c9a;font-weight:650}.nav.active:before{content:'';position:absolute;left:-8px;top:7px;bottom:7px;width:3px;border-radius:9px;background:#0965ce}.sideLabel{font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--dim);padding:0 8px;margin-bottom:6px}.navlist{display:grid;gap:3px}.sidebar select{font-weight:550;padding-left:9px;text-overflow:ellipsis}.sidebar .plain{padding:4px 7px;min-height:28px;color:var(--blue);font-size:13px}.foot{padding:13px 8px 0;margin-top:auto;border-top:1px solid var(--line)}.foot small{font-size:12px}.leftOpen,.rightOpen,.phone{display:none}
+.crumb{color:var(--dim);font-size:13px}.title{display:grid;gap:8px}.taskTop{display:grid;grid-template-columns:minmax(260px,1.3fr) minmax(210px,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}.blueprint{min-height:189px;background-color:#f0f6fc;background-image:linear-gradient(90deg,#d9e8f780 1px,transparent 1px),linear-gradient(#d9e8f780 1px,transparent 1px);background-size:18px 18px;position:relative;display:grid;place-items:center;padding:5px}.blueprint>svg{display:block;width:100%;max-height:210px}.caption{position:absolute;font-size:11px;color:#587188;bottom:7px;left:11px}.brief{padding:18px 20px;border-left:1px solid var(--line);align-content:center;gap:12px}.rule{height:1px;background:var(--line);margin:2px 0}.meta{display:grid;gap:10px;grid-template-columns:84px minmax(0,1fr);align-content:start}.meta dt,.meta dd{font-size:13px}.item{padding:13px 0;border-top:1px solid #e3e9ef}.item:first-child{padding-top:0;border-top:0}.item:last-child{padding-bottom:0}.sideBlock{padding-bottom:19px;border-bottom:1px solid var(--line)}.evidenceLink{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border:none;box-shadow:none;text-align:left;justify-content:flex-start;width:100%;background:transparent;font-size:14px;font-weight:550;border-radius:6px}.evidenceLink small{font-size:12px;margin-bottom:1px}.evidenceLink .ico{margin-top:4px;color:#44617a}.evidenceLink:hover{background:#f1f6fc}.tile{background:#e8f1fd;border-radius:8px;width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;color:#095cba}.tile svg{width:22px;height:22px}.values small{margin-top:5px;font-size:12px}.result{border-left:3px solid #b4c6da;padding-left:12px}.result.ok{border-color:var(--green)}.result.no{border-color:#ca6061}summary{font-weight:550;padding:6px;border-radius:6px}details[open]>summary{margin-bottom:10px}pre{white-space:pre-wrap;word-break:break-word;background:var(--faint);border-radius:8px;padding:12px}fieldset{min-width:0;margin:0;padding:0;border:0}dialog{border:none;border-radius:13px;padding:23px;color:inherit;width:min(560px,95vw);max-height:90dvh;box-shadow:0 12px 48px #13263a30}dialog::backdrop{background:#0c1d3560}#drawer{margin:0;padding:0;width:min(355px,100vw);height:100dvh;max-height:100dvh;max-width:100vw;border-radius:0}#drawer.east{margin-left:auto}#drawer .drawerBody{padding:16px 21px 36px}.drawerHead{position:sticky;top:0;background:#fff;z-index:4;border-bottom:1px solid var(--line);padding:9px 16px}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;padding:10px 18px;color:white;background:#19314a;border-radius:9px;max-width:90vw;width:max-content;box-shadow:0 5px 16px #13263a33;z-index:12}#toast.err{background:#972a2c}
+@media(max-width:1250px){#shell{grid-template-columns:222px minmax(0,1fr) 280px}main{padding:21px 18px 64px}#right{padding:19px 15px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){#right,.desk{display:none}#shell{grid-template-columns:222px minmax(0,1fr)}.rightOpen{display:inline-flex}#top{gap:11px}}
+@media(max-width:810px){:root{--header:56px}#left,.wideTop{display:none}#shell{display:block}.leftOpen,.phone{display:inline-flex}#top{padding:0 10px;gap:5px}.brand{font-size:15px;gap:6px}.logo{display:none}button.plain{padding-inline:7px}main{padding:18px 14px 80px}h1{font-size:21px}main>.stack{gap:15px}button,button.link,button.plain,button.nav,summary,.sidebar .plain,select,input,textarea{min-height:44px}input,select,textarea{font-size:16px}summary{padding-top:11px}.panel{padding:14px}.grid2{gap:12px}.row,.between{gap:8px}.sidebar .nav{font-size:15px}}
+@media(max-width:600px){.grid2,.taskTop{grid-template-columns:minmax(0,1fr)}.brief{border-left:none;border-top:1px solid var(--line);padding:12px 14px;gap:7px}.brief .muted{font-size:12px}.blueprint{min-height:126px}.blueprint>svg{max-height:142px}.caption{font-size:10px}.taskTop .brief .rule{display:none}.grid4{gap:11px}.grid4 input{padding:7px}.stack{gap:13px}.crumb{font-size:12px}.panel .row>button.primary{flex-grow:1}.brand{white-space:nowrap}.title{gap:6px}dialog{padding:16px}}
+@media(max-width:365px){#top button .ico{display:none}.brand{font-size:14px}}
+
+#toast{pointer-events:none}
+@media(max-width:600px){.brief{gap:4px;padding-block:10px}.brief .tight{gap:3px}.brief h2{font-size:14px}.brief .muted br{display:none}.brief .muted{font-size:11.5px}.brief .muted br+*{margin-left:4px}.blueprint>svg{max-height:132px}.values small{margin-top:3px}#live{font-size:12px}.panel{padding:12px}.taskTop .brief .muted{line-height:1.55}.taskTop .brief .muted br{display:block}.values{gap:8px}.panel.stack{gap:11px}.row button{padding-inline:9px}#toast{bottom:auto;top:61px}}
+
+label:has(>input[type=file]){position:relative}
+input[type=file]{opacity:0;position:absolute;inset:auto 0 0 0;height:44px;width:100%;cursor:pointer}
+.fileBtn{display:flex;align-items:center;margin-top:6px;border:1px dashed #85a6c4;background:#f5f9fe;min-height:44px;padding:8px 12px;border-radius:7px;color:var(--blue);font-weight:500;cursor:pointer}
+input[type=file]:focus-visible+.fileBtn{outline:2px solid #0965ce;outline-offset:1px}
+
+</style></head>
+<body>
+<a class="skip" href="#main">跳到当前任务</a>
+<header id="top"></header><div id="shell"><aside id="left" aria-label="项目导航"></aside><main id="main" tabindex="-1"></main><aside id="right" aria-label="对象证据"></aside></div>
+<dialog id="drawer"></dialog><dialog id="modal" aria-labelledby="modalName"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>/* software-rd/SW-WORKBENCH-R7-20270101/attempt-1 · R7.0 · 本地校核器 */
+const E = (() => {
+  const units = {
+    mm:['长度',1,'mm'],cm:['长度',10,'mm'],m:['长度',1000,'mm'],'μm':['长度',.001,'mm'],
+    pa:['压力',.000001,'MPa'],kpa:['压力',.001,'MPa'],mpa:['压力',1,'MPa'],bar:['压力',.1,'MPa'],
+    '°c':['温度',1,'℃'], c:['温度',1,'℃'],k:['温度',1,'℃',-273.15],'°f':['温度',5/9,'℃',-32*5/9],
+    'n·m':['扭矩',1,'N·m'],nm:['扭矩',1,'N·m'],'n·cm':['扭矩',.01,'N·m'],
+    n:['力',1,'N'],kn:['力',1000,'N'],v:['电压',1,'V'],mv:['电压',.001,'V'],'%':['百分比',1,'%'],
+    a:['电流',1,'A'],ma:['电流',.001,'A'],rpm:['转速',1,'rpm']
+  }
+  const clean=s=>String(s??'').normalize('NFKC').trim().replace(/。/g,'.')
+  const round=x=>Number(x.toPrecision(12))
+  function read(s,fallback=''){
+    const m=clean(s).match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([^\d\s.,\[\]()]+)?$/u)
+    if(!m) throw Error('请填写数值和单位，如 12.45 mm')
+    const unit=m[2]||fallback, key=clean(unit).toLowerCase(),u=Object.hasOwn(units,key) && units[key]
+    if(!u) throw Error(unit?'无法识别单位“'+unit+'”':'请补充单位')
+    const val=round(Number(m[1])*u[1]+(u[3]||0))
+    if(!Number.isFinite(val))throw Error('数值超出范围')
+    return {val,kind:u[0],unit:u[2],str:val+' '+u[2]}
+  }
+  function range(s){
+    const m=clean(s).match(/^([\[(])([^,]+),([^\])]+)([\])])\s*(.*)$/)
+    if(!m)throw Error('区间示例：[12,13] mm 或 (0,1.6] MPa')
+    const l=read(m[2],m[5]),r=read(m[3],m[5])
+    if(l.kind!==r.kind)throw Error('区间端点单位不相容')
+    if(l.val>r.val||l.val===r.val&&(m[1]==='('||m[4]===')'))throw Error('区间为空或上下限颠倒')
+    return {kind:l.kind,lo:l.val,hi:r.val,left:m[1]==='[',right:m[4]===']',unit:l.unit}
+  }
+  function test(value,bounds,kind){
+    try{
+      const v=read(value),r=range(bounds)
+      if(kind&&kind!==r.kind||v.kind!==r.kind)throw Error('单位与'+(kind||r.kind)+'不相容')
+      const pass=(r.left?v.val>=r.lo:v.val>r.lo)&&(r.right?v.val<=r.hi:v.val<r.hi)
+      return {pass,norm:v.str,reason:pass?'在允许区间内':v.str+' 超出 '+bounds}
+    }catch(error){return {pass:false,error:true,reason:error.message}}
+  }
+  function check(values,rule){
+    const list=[['x',rule.name,null],['t','温度','温度'],['p','压力','压力']].map(([key,label,kind])=>({key,label,...test(values[key],rule[key],kind)}))
+    const material=clean(values.m).toUpperCase(),pass=!!material&&clean(rule.m).toUpperCase().split(/[,、/|]/).map(s=>s.trim()).includes(material)
+    list.push({key:'m',label:'材料',pass,norm:material,reason:pass?'牌号匹配':(material||'未填写')+' 不在 '+rule.m+' 中'})
+    const bad=list.filter(v=>!v.pass)
+    return {list,pass:!bad.length,error:bad.some(v=>v.error),reason:bad.map(v=>v.label+'：'+v.reason).join('；')}
+  }
+  function compare(a,b,unit){
+    const x=read(a+' '+unit),y=read(b+' '+unit)
+    if(x.kind!==y.kind)throw Error('量纲不相容')
+    return round(Number(a)-Number(b))
+  }
+  return {read,range,test,check,compare}
+})()
+if(typeof module!=='undefined')module.exports=E
+
+
+;
+/* software-rd/SW-WORKBENCH-R7-20270101/attempt-1 · 仅合成示例 */
+const TYPES=['标准','条款','参数','三维模型','实验材料']
+const DEFAULTS={name:'壁厚',x:'[12,13] mm',p:'[0,1.6] MPa',t:'[-20,100] ℃',m:'316L'}
+const INPUT={x:'12.45 mm',p:'16 bar',t:'80 ℃',m:'316L'}
+const TESTS=[
+  ['紧固件','预紧扭矩','2400 N·cm','[22,26] N·m',true],
+  ['密封圈','截面直径','0.36 cm','[3.4,3.6) mm',false],
+  ['轴承','径向载荷','3000 N','[2,3] kN',true],
+  ['电子设备','电源电压','5100 mV','[4.9,5.1] V',true]
+].map(([family,name,value,bounds,want])=>({family,name,value,bounds,want}))
+const id=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)
+const clone=a=>JSON.parse(JSON.stringify(a))
+const now=()=>new Date().toISOString()
+function makeTask(part,goal,bind={},rule=DEFAULTS,values=INPUT){
+  return {id:id(),part,goal,bind:{...bind},rule:{...rule},values:{...values},change:0,log:[],runs:[],experiments:[]}
+}
+function makeProject(name,family,customer,product,ver,task){
+  return {id:id(),name,family,customer,product,ver,tasks:[task],selected:task.id,docs:[],versions:[],reviews:[],tests:clone(TESTS),testRuns:[]}
+}
+function example(){
+  const t=makeTask('B01 阀体','确认当前模型的阀体壁厚在指定温压与材料条件下满足条款要求。')
+  const p=makeProject('浮动球阀样机','球阀','示例客户甲','阀体','A',t)
+  const rows=[
+    ['阀体设计规范','S-01 · 第 2 版','样例工况下的阀体尺寸与材料控制。'],
+    ['承压壁厚','第 4.2 条','成品壁厚 12 至 13 mm，压力不超过 1.6 MPa，温度 −20 至 100 ℃，材料 316L。'],
+    ['壁厚测点表','P-04','测点一，壁厚 12.45 mm。'],
+    ['阀体实体','M-02','合成三维模型索引。外形示意与模型无几何关联。'],
+    ['台架试验单','E-07','80 ℃、16 bar、316L，试验单仅作演示依据。']
+  ]
+  p.docs=rows.map(([name,version,note],i)=>({id:id(),type:TYPES[i],name,version,note,text:'',synthetic:true}))
+  p.docs[1].rule=clone(DEFAULTS)
+  t.bind=Object.fromEntries(p.docs.map(d=>[d.type,d.id]))
+  const cap=makeTask('C02 阀盖','确认阀盖厚度满足装配边界。',{'标准':p.docs[0].id},{...DEFAULTS,name:'厚度',x:'[8,10] mm'},{...INPUT,x:'9 mm'})
+  p.tasks.push(cap)
+  p.versions.push(snapshot(p,'A','初始样机'))
+  return {schema:1,rev:0,current:p.id,projects:[p],readonly:false,tools:{software:'未接入',mcp:'未接入',model:'本地模拟'}}
+}
+function snapshot(p,label,note){
+  return {label,note,at:now(),tasks:p.tasks.map(t=>({id:t.id,part:t.part,goal:t.goal,values:clone(t.values),rule:clone(t.rule),bind:clone(t.bind),change:t.change,run:t.runs[0]?.id||'',experiment:t.experiments[0]?.id||''})),meta:[p.name,p.family,p.customer,p.product]}
+}
+function names(p){return [p.family,p.customer,p.product,p.ver].join(' · ')}
+function bound(p,t){return TYPES.map(type=>p.docs.find(d=>d.id===t.bind[type]&&d.type===type))}
+function stateOf(p,t){
+  const check=E.check(t.values,t.rule),files=bound(p,t),missing=TYPES.filter((s,i)=>!files[i]),latest=t.runs[0]
+  const stale=!!latest&&t.change!==latest.change
+  const reason=[check.reason,missing.length?'缺少'+missing.join('、')+'绑定':'',stale?'上次校核后，'+t.log[0]?.reason:''].filter(Boolean).join('；')
+  const ok=!reason&&!!latest?.pass
+  const label=stale?'绑定失效':missing.length?'待补证据':!check.pass?'不满足':ok?'已通过':'待校核'
+  const next=missing.length?'补齐资料绑定':!check.pass?'修正工况或条款':!ok?'保存并校核':!t.experiments.length?'记录对照实验':'查看版本评审'
+  return {check,files,missing,latest,stale,reason,ok,label,next}
+}
+function impact(p,t){
+  const edges=window.Lab?.text(p)||[],start=t.part.replace(/^[a-zA-Z]+\d+\s*/,'').trim()
+  const seen=new Set([start,t.part]),queue=[...seen],paths=[]
+  while(queue.length){
+    const a=queue.shift()
+    for(const row of edges){
+      if(row.subject===a&&!seen.has(row.object)){seen.add(row.object);queue.push(row.object);paths.push(a+' → '+row.relation+' → '+row.object)}
+    }
+  }
+  const linked=p.tasks.filter(o=>o!==t&&[...seen].some(s=>s&&(s===o.part||s===o.part.replace(/^[a-zA-Z]+\d+\s*/,'').trim())))
+  return {linked,paths}
+}
+function mark(p,t,reason){
+  const affected=impact(p,t)
+  const dirty=(o,msg)=>{o.change++;o.log.unshift({at:now(),reason:msg});for(const cr of p.reviews)if(cr.task===o.id&&cr.pr==='待评审'){cr.pr='需复验';cr.cr='有变更'}}
+  dirty(t,reason)
+  for(const item of affected.linked)dirty(item,t.part+' 的关联变更：'+reason)
+  return affected
+}
+
+
+;
+/* software-rd/SW-WORKBENCH-R7-20270101/attempt-1 · 工作面 */
+const $=q=>document.querySelector(q)
+const esc=window.esc=v=>String(v??'').replace(/[<>&"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const paths={
+ logo:'M2 6l10 6-10 6zM22 6L12 12l10 6zM12 12V4M8 4h8',menu:'M3 5h18M3 12h18M3 19h18',
+ plus:'M12 5v14M5 12h14',next:'M9 5l7 7-7 7',close:'M5 5l14 14M19 5L5 19',back:'M20 12H4M11 5l-7 7 7 7',
+ task:'M4 3h16v18H4zM8 8h8M8 13l2.5 2.5L16 10',files:'M3 6V4h7l2 3h9v13H3zM3 10h18',
+ bind:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+ experiment:'M9 3h6M10 3v7L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1L14 10V3M8 14h8',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+ knowledge:'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 7l6 4m-6 6 6-4',
+ tests:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 17l3 3 5-6',
+ review:'M6 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M6 22a3 3 0 1 0 0-6 3 3 0 1 0 0 6M18 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6M6 8v8m12-8c0 6-9 3-12 8',
+ settings:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z',
+ cube:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7 4.8l9 5',doc:'M5 2h10l4 4v16H5zM14 2v5h5M9 11h6m-6 4h5',
+ check:'M4 12l5 5L20 6',right:'M3 4h18v16H3zM14 4v16',run:'M6 4l13 8-13 8z'
+}
+const icon=k=>k?`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]||paths.doc}"/></svg>`:''
+const btn=(a,n,c='',i='',extra='')=>`<button type="button" class="${c}" data-act="${esc(a)}" ${extra}>${icon(i)}${esc(n)}</button>`
+const tag=(s,c='')=>`<span class="tag ${c}">${esc(s)}</span>`
+const field=(key,label,v='',hint='',extra='')=>`<label>${esc(label)}<input name="${key}" value="${esc(v)}" autocomplete="off" ${extra}>${hint?`<small>${esc(hint)}</small>`:''}</label>`
+const area=(key,label,v='',extra='')=>`<label>${esc(label)}<textarea name="${key}" rows="3" ${extra}>${esc(v)}</textarea></label>`
+const opts=(a,v)=>a.map(item=>{const [key,label]=Array.isArray(item)?item:[item,item];return `<option value="${esc(key)}" ${key===v?'selected':''}>${esc(label)}</option>`}).join('')
+const pick=(key,label,a,v)=>`<label>${esc(label)}<select name="${key}">${opts(a,v)}</select></label>`
+const dl=a=>`<dl class="meta">${a.map(([name,value])=>`<dt>${esc(name)}</dt><dd>${esc(value||'—')}</dd>`).join('')}</dl>`
+const date=v=>v?new Date(v).toLocaleString('zh-CN',{hour12:false}):'未保存'
+const views={task:'任务与校核',files:'资料登记',bind:'证据绑定',experiment:'实验记录',knowledge:'知识关系',search:'检索盲测',tests:'回归与泛化',review:'版本评审',settings:'工作台设置',projects:'项目与任务',new:'新建项目',add:'新增任务'}
+const forward=(v,n,c='link')=>btn('go:'+v,n||views[v],c)
+const badge=s=>tag(s.label,s.ok?'good':s.stale||!s.check.pass?'bad':'wait')
+const project=()=>db.projects.find(p=>p.id===db.current)
+const task=p=>p.tasks.find(t=>t.id===p.selected)
+const labP=p=>({...p,part:task(p).part})
+const heading=(p,t,state)=>`<div class="title"><div class="crumb">${esc([p.family,p.customer,p.product,p.ver+' 版'].join('　/　'))}</div><div class="between"><h1>${esc(view==='task'?'复核 '+t.part+t.rule.name:views[view])}</h1>${view==='task'?badge(state):btn('go:task','返回任务','link','back')}</div></div>`
+function header(p){
+  return `${btn('left','导航','plain leftOpen','menu')}<div class="brand"><span class="logo">${icon('logo')}</span><span><span class="wideTop">阀门</span>研发工作台</span></div><span class="bar wideTop"></span><b class="clamp wideTop">${esc(p.name)}</b><span class="wideTop">${tag(p.ver+' 版')}</span><span class="grow"></span><span class="status wideTop"><i class="dot ${pending||!persistent?'amber':''}"></i>${!persistent?'仅本次打开有效':pending?'有更新待处理':db.rev?'已保存到本机':'离线 · 示例数据'}</span>${btn('right','证据','plain rightOpen','right')}${btn('settings','设置','plain','settings')}`
+}
+function sidebar(p,t){
+  const links=names=>`<div class="navlist">${names.map(k=>btn('go:'+k,views[k],'nav '+(view===k?'active':''),k,view===k?'aria-current="page"':'')).join('')}</div>`
+  return `<nav class="sidebar"><div class="tight">
+  <div class="between"><b>当前项目</b>${btn('go:new','新建','plain','plus')}</div>
+  <select aria-label="切换项目" data-switch="project">${opts(db.projects.map(o=>[o.id,o.name]),p.id)}</select>
+  <div class="between"><span class="muted">${esc(p.family+' · '+p.ver+' 版')}</span>${forward('projects','全部项目','plain')}</div></div>
+  <div class="tight"><div class="between"><b>当前任务</b>${btn('go:add','新增','plain','plus')}</div>
+  <select aria-label="切换任务" data-switch="task">${opts(p.tasks.map(o=>[o.id,o.part+' · '+o.rule.name]),t.id)}</select>
+  ${links(['task','files','bind','experiment'])}</div>
+  <div><div class="sideLabel">验证与评审</div>${links(['knowledge','search','tests','review'])}</div>
+  <div class="foot tight"><small>${db.readonly?'审核只读':'可编辑'} · 本地工作区</small><small>R7　合成示例，供流程验证</small></div></nav>`
+}
+function context(p,t,s){
+  const a=impact(p,t), refs=s.files.filter(Boolean).length
+  return `<div class="stack"><div class="sideBlock stack"><div class="between"><h2>当前对象</h2>${tag(db.readonly?'只读':'可编辑')}</div>
+  <div class="row"><span class="tile">${icon('cube')}</span><div class="grow"><b>${esc(t.part)}</b><small>${esc(p.product+' · '+p.ver+' 版 · '+p.customer)}</small></div></div>
+  ${dl([['最近校核',s.latest?date(s.latest.at):'尚未运行'],['人工介入',s.ok?'无需介入':s.reason?'需要，处理下列原因':'需要，核对输入并运行']])}</div>
+  <div class="sideBlock"><div class="between"><h2>绑定证据</h2>${forward('bind',refs+' / 5 · 管理')}</div>
+  ${s.files.map((d,i)=>`<button type="button" class="evidenceLink" data-act="evidence:${i}">${icon(['doc','bind','settings','cube','experiment'][i])}<span class="grow"><small>${TYPES[i]}${d?' · '+esc(d.version):''}</small>${d?esc(d.name):'<span class="blue">选择资料</span>'}</span>${icon('next')}</button>`).join('')}</div>
+  <div class="tight"><h2>变更影响</h2><p class="muted">${esc(s.reason||t.log[0]?.reason||'修改工况、条款或模型后，原校核结论将保留为历史记录。')}</p>
+  ${dl([['关联对象',a.linked.map(o=>o.part).join('、')||'暂无下游任务'],['受影响记录',(s.stale||t.experiments.some(r=>r.change!==t.change))?t.runs.filter(r=>r.change!==t.change).length+' 项校核，'+t.experiments.filter(r=>r.change!==t.change).length+' 项实验':'无待复验记录']])}
+  ${a.paths.length?`<small>${esc(a.paths.join('　'))}</small>`:''}<div>${forward('review','查看版本与变更')}</div></div></div>`
+}
+function drawing(t){
+  if(t.part!=='B01 阀体')return `<div class="blueprint"><div class="tight" style="justify-items:center">${icon('cube')}<b>${esc(t.part)}</b><small>暂无几何预览</small></div></div>`
+  return `<div class="blueprint"><svg viewBox="0 0 400 202" role="img" aria-label="合成阀体剖面示意，非工程图">
+  <defs><pattern id="metal" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="6" height="6" fill="#d5e6f4"/><path d="M0 0V6" stroke="#90b4d2" stroke-width="1.5"/></pattern>
+  <g id="upper" stroke="#294e6f" stroke-width="1.6" stroke-linejoin="round">
+  <path fill="url(#metal)" d="M44 105V55h22v15h51l24-23h34V34h50v13h34l24 23h51V55h22v50h-16V87h-71l-26-22h-86l-26 22H60v18Z"/>
+  <path d="M44 63h22v9H44zM334 63h22v9h-22z" fill="#f3f8fd"/><path d="M66 70v17m51-17v17m166-17v17m51-17v17M175 47h50" fill="none"/>
+  <path d="M127 91h19v14h-19zm127 0h19v14h-19z" fill="#577792"/></g></defs>
+  <use href="#upper"/><use href="#upper" transform="translate(0 210) scale(1 -1)"/>
+  <g stroke="#294e6f" stroke-width="1.6"><path d="M190 13h20v48h-20z" fill="#f4f9ff"/><path d="M169 11h62v9h-62z" fill="#8cafcc"/>
+  <circle cx="200" cy="105" r="52" fill="#f4f9ff"/><path d="M151 87h98v36h-98z" stroke="none" fill="#e1effc"/><path d="M151 87h98m-98 36h98" fill="none"/></g>
+  <path d="M21 105h358M200 4v194" stroke="#7193b0" stroke-dasharray="14 3 2 3"/><g stroke="#0861bb" stroke-width="1.5" fill="none"><path d="M68 71h48v15H68z" fill="#77baff" fill-opacity=".72"/><path d="M91 76V32H41"/><circle cx="91" cy="76" r="3" fill="#0861bb"/><path d="M265 53l24-25h72"/></g>
+  <g font-size="13" fill="#084f95" font-weight="600"><text x="41" y="25">${esc(t.values.x).slice(0,22)}</text><text x="291" y="21">B01 阀体</text></g></svg><span class="caption">剖面示意 · 非工程图</span></div>`
+}
+const keys=['x','p','t','m']
+const labels=r=>[r.name,'压力','温度','材料']
+const vals=t=>keys.map((k,i)=>labels(t.rule)[i]+' '+t.values[k]).join(' · ')
+function result(t,s){
+  return `<div class="result ${s.ok?'ok':s.reason?'no':''} tight"><div class="between"><b>${s.ok?'校核通过':s.stale?'原校核已失效':s.reason?'未通过校核':'尚未校核'}</b><span class="muted">人工介入 · ${s.ok?'无需':'需要'}</span></div>
+  <p>${esc(s.reason?'失败原因 · '+s.reason:(s.ok?'四项输入均在适用范围内，五项依据已关联。':'请核对测点、工况和证据版本，再运行本地校核。'))}</p>
+  <div class="row"><small>下一步</small>${s.missing.length?forward('bind',s.next):s.ok?forward(t.experiments.length?'review':'experiment',s.next):`<b>${s.next}</b>`}</div></div>`
+}
+function taskView(p,t,s){
+  return `<div class="taskTop">${drawing(t)}<div class="brief stack"><div class="tight"><h2>任务目标</h2><p>${esc(t.goal)}</p></div><div class="rule"></div><div class="muted">工具 · 本地区间与材料校核器<br>按合成规则计算，未调用工程求解器</div></div></div>
+  <section class="panel stack"><div class="between"><h2>校核输入</h2>${forward('bind','核对条款与绑定')}</div>
+  <div id="inputs" class="grid4 values">${keys.map((k,i)=>field(k,labels(t.rule)[i],t.values[k],t.rule[k])).join('')}</div>
+  <div id="live" class="muted" aria-live="polite"></div><div class="row">${btn('check','保存并校核','primary','run')}${btn('draft','仅保存变更')}${btn('resetInput','还原输入','link')}</div></section>
+  <section class="panel stack"><div class="between"><h2>校核结果</h2>${forward('experiment','实验记录 · '+t.experiments.length)}</div>${result(t,s)}</section>
+  <details class="panel"><summary>校核历史 · ${t.runs.length} 次</summary>${historyList(t)}</details>`
+}
+function historyList(t){return t.runs.map(r=>`<div class="item tight"><div class="between">${tag(r.pass?'通过':'未通过',r.pass?'good':'bad')}${r.change!==t.change?tag('已失效','bad'):tag('当前输入')}<small>${date(r.at)} · ${esc(r.ver)} 版</small></div><p>${esc(r.summary)}</p><small>${esc(r.reason||'全部条件满足')} · ${esc(r.refs.join(' / '))}</small></div>`).join('')||'<p class="muted">尚无运行记录。</p>'}
+
+
+;
+/* software-rd/SW-WORKBENCH-R7-20270101/attempt-1 · 项目与试验 */
+function projectForm(add){
+ return `<section class="panel stack" id="create">
+ ${add?'':`<div class="grid2">${field('name','项目名称') }${field('family','产品族','球阀')}${field('customer','客户','示例客户甲')}${field('product','交付对象','阀体')}${field('ver','版本','A')}</div>`}
+ <div class="grid2">${field('part','零件名称及编号',add?'':'B01 阀体')}${field('param','校核参数','壁厚')}</div>${area('goal','研发目标')}
+ <small>新任务预填合成工况。可在证据绑定中修改规则，绑定资料前不能通过校核。</small>
+ <label>登记实验材料（可选）<input type="file" name="file" multiple><span class="fileBtn">选择本地文件</span></label><div class="row">${btn('create',add?'新增任务':'创建本地项目','primary')}${forward('task','取消')}</div></section>`
+}
+function projectsView(){
+ return `<div class="stack"><div class="row">${btn('editMeta','编辑当前项目与目标')}${forward('new','新建项目','primary')}</div>${field('filter','查找项目或任务','','按名称、产品族、客户、交付对象、零件或版本检索。')}<div id="projectList" class="stack">${projectList('')}</div></div>`
+}
+function projectList(q){
+ return db.projects.map(p=>{
+ const rows=p.tasks.filter(t=>q.trim().toLowerCase().split(/\s+/).every(word=>[p.name,names(p),t.part,t.goal,...p.versions.map(v=>v.label)].join(' ').toLowerCase().includes(word)))
+ return !rows.length?'':`<section class="panel tight"><h2>${esc(p.name)}</h2><p class="muted">${esc(names(p))}</p>${rows.map(t=>`<div class="between item">${btn('open:'+p.id+':'+t.id,t.part+' · '+t.rule.name,'link')}${badge(stateOf(p,t))}</div>`).join('')}</section>`
+ }).join('')||'<p class="hint">没有匹配项。请缩短关键词。</p>'
+}
+function filesView(p,t){
+ return `<div class="stack"><section class="panel stack" id="register"><div class="between"><h2>登记本地资料</h2>${tag('仅本机')}</div>
+ <div class="grid2">${pick('type','资料类型',TYPES,selectedType)}${field('version','编号或版次','第 1 版')}</div>
+ <label>选择文件（可多选）<input type="file" name="files" multiple><span class="fileBtn">选择本地文件</span></label>
+ ${field('name','资料名称（无文件时必填）')}${area('note','条款、参数或摘要')}
+ <small>保存名称、版次、字节数和本机文件指纹。仅摘录文本文件开头 8,000 字符。超过 32 MB 不计算指纹。图纸、模型和其他二进制原件不保存、不解析、不上传。</small>
+ <div class="row">${btn('register','登记资料','primary') }${forward('bind','去绑定资料')}</div></section>
+ <section class="panel stack"><h2>项目资料 · ${p.docs.length} 份</h2><div>${p.docs.map(d=>`<div class="item between"><div class="grow"><small>${esc(d.type+' · '+d.version)}${d.synthetic?' · 合成示例':''}</small>${btn('doc:'+d.id,d.name,'link')}<small>${esc(d.note.slice(0,100))}</small></div>${t.bind[d.type]===d.id?tag('已绑定','good'):btn('use:'+d.id,'绑定此版')}</div>`).join('')||'<p class="muted">尚未登记资料。</p>'}</div></section></div>`
+}
+function docPanel(d){
+ return `<div class="tight">${dl([['类型',d.type],['名称',d.name],['编号或版次',d.version],['来源',d.synthetic?'合成示例':d.file||'手工登记'],['字节数',d.file?String(d.size):'不适用'],['文件指纹',d.hash||'无文件指纹']])}<p>${esc(d.note||'未填写摘要')}</p>${d.text?`<pre>${esc(d.text)}</pre>`:''}<small>登记记录只读。修订时请登记新版并在绑定中替换。</small></div>`
+}
+function bindView(p,t,s){
+ const affected=impact(p,t)
+ return `<section class="panel stack" id="bindForm"><div class="between"><h2>${esc(t.part)} · 证据链</h2>${forward('files','登记新版资料')}</div>
+ <div class="grid2">${TYPES.map((type,i)=>pick('b'+i,type,[['','未绑定'],...p.docs.filter(d=>d.type===type).map(d=>[d.id,d.name+' · '+d.version])],t.bind[type]||'')).join('')}</div>
+ <div id="bindNote" class="hint">${esc(s.files[1]?.note||'请选择对应条款，核对适用规则。')}</div>
+ <div class="rule"></div><div class="between"><h2>适用规则</h2>${tag('本地可改 · 需确认')}</div>
+ <div class="grid2">${field('name','校核参数',t.rule.name)}${keys.map((k,i)=>field(k,i?labels(t.rule)[i]+'条件':'参数区间',t.rule[k])).join('')}</div>
+ <small>方括号含端点，圆括号不含端点。允许材料用逗号分隔。换条款时请人工转录并核对规则，原文不自动成为计算依据。</small>
+ <div>${btn('binding','确认更新绑定','primary')}</div></section>
+ <section class="panel stack"><h2>影响范围</h2>${result(t,s)}
+ ${dl([['传播路径',[t.part+' → 校核 → 实验 → 候选评审',...affected.paths].join('；')],['关联任务',affected.linked.map(x=>x.part).join('、')||'暂无'],['已记录变更',String(t.log.length)]])}
+ ${t.log.map(l=>`<div class="item"><small>${date(l.at)}</small>${esc(l.reason)}</div>`).join('')}</section>`
+}
+function experimentView(p,t,s){
+ const parsed=/^([+-.\d]+)\s*(.+)$/.exec(t.values.x)
+ const last=t.draft||t.experiments[0]||{}
+ return `<section id="exp" class="panel stack"><div class="between"><h2>${esc(t.part)} · 参数对照</h2>${tag('本地计算')}</div>
+ <div class="grid2">${field('parameter','参数名称',last.parameter||t.rule.name)}${field('unit','单位',last.unit||parsed?.[2]||'mm')}${field('value','试验值',last.value||parsed?.[1]||'')}${field('control','对照值',last.control||'')}</div>
+ ${field('condition','工况与适用条件',last.condition||[t.values.t,t.values.p,t.values.m].join('、'))}${field('purpose','评价目标',last.purpose||t.goal)}
+ <small>按同一单位计算试验值减对照值。独立对照实验不修改校核输入，也不代替真实求解或台架实验。</small>
+ <div class="row">${btn('runExp','保存并计算差值','primary','run')}${btn('draftExp','保存实验草稿')}</div></section>
+ <section class="panel stack"><div class="between"><h2>实验记录 · ${t.experiments.length}</h2>${forward('review','形成候选版本')}</div>
+ <div>${t.experiments.map((r,i)=>`<div class="item tight"><div class="between"><b>第 ${t.experiments.length-i} 轮 · ${esc(r.parameter)}　差值 ${esc(r.delta+' '+r.unit)}</b>${r.change===t.change?tag('已计算','good'):tag('原输入已失效','bad')}</div><small>${esc(r.value+' − '+r.control+' '+r.unit+' · '+r.condition+' · '+r.ver+' 版')} · ${date(r.at)}</small><p>${esc(r.purpose)}</p></div>`).join('')||'<p class="muted">还没有对照实验。</p>'}</div><details><summary>校核记录 · ${t.runs.length} 次</summary>${historyList(t)}</details></section>`
+}
+function testsView(p){
+ return `<section class="panel stack"><div class="between"><h2>参数化测试契约</h2>${tag('本地计算')}</div>
+ <small>每项独立计算。不满足区间且预期不满足，也算测试通过。单位错误始终计为测试失败。</small>
+ <div id="tests">${p.tests.map((r,i)=>`<div class="item tight" data-test="${i}"><div class="between"><h3>${esc(r.family+' · '+r.name)}</h3>${btn('remove:'+i,'移除','link')}</div>
+ <div class="grid2">${field('value','输入',r.value)}${field('bounds','区间',r.bounds)}</div>
+ <div class="row">${pick('want','预期',[['yes','满足'],['no','不满足']],r.want?'yes':'no')}${p.testRuns[0]?.rows[i]&&JSON.stringify(p.testRuns[0].rows[i].data)===JSON.stringify(r)?testOutcome(p.testRuns[0].rows[i]):tag('待运行')}</div></div>`).join('')}</div>
+ <div class="row">${btn('runTests','运行全部用例','primary','run')}${btn('addTest','添加用例','', 'plus')}${btn('exportTests','导出契约')}${btn('importTests','导入契约')}</div>
+ <small>可用单位：mm、cm、m、μm、MPa、bar、kPa、Pa、℃、K、°F、N·m、N·cm、N、kN、V、mV、A、mA、rpm、%。</small></section>
+ <section class="panel tight"><h2>运行历史</h2>${p.testRuns.map((g,i)=>`<details class="item" ${i?'':'open'}><summary>${date(g.at)} · ${g.rows.filter(r=>r.pass).length} / ${g.rows.length} 通过</summary>${g.rows.map(r=>`<div class="item tight"><b>${esc(r.data.family+' · '+r.data.name)}</b><small>${esc(r.data.value+'　'+r.data.bounds)} · 预期${r.data.want?'满足':'不满足'}</small>${testOutcome(r)}</div>`).join('')}</details>`).join('')||'<p class="muted">运行后保留每组输入和实测值。</p>'}</section>`
+}
+const testOutcome=r=>`<div class="grow">${tag(r.pass?'通过':'失败',r.pass?'good':'bad')}　实测${r.check.error?'输入有误':r.check.pass?'满足':'不满足'}<small>${esc((r.check.norm||'')+' '+r.check.reason)}</small></div>`
+function compared(p,from,to){
+ const changes=[]
+ ;['项目名称','产品族','客户','交付对象'].forEach((label,i)=>{if(from.meta[i]!==to.meta[i])changes.push([label,from.meta[i]+' → '+to.meta[i]])})
+ const add=(name,a,b)=>{if(a!==b)changes.push([name,(a||'无')+' → '+(b||'无')])}
+ const doc=v=>{const d=p.docs.find(x=>x.id===v);return d&&d.name+' · '+d.version}
+ for(const t of to.tasks){
+ const old=from.tasks.find(x=>x.id===t.id)
+ if(!old){changes.push([t.part,'新增任务']);continue}
+ const prefix=t.part+' · '
+ add(prefix+'目标',old.goal,t.goal)
+ for(const [i,k] of keys.entries()){
+ add(prefix+labels(t.rule)[i],old.values[k],t.values[k])
+ add(prefix+labels(t.rule)[i]+'规则',old.rule[k],t.rule[k])
+ }
+ add(prefix+'参数名',old.rule.name,t.rule.name)
+ for(const type of TYPES)add(prefix+type,doc(old.bind[type]),doc(t.bind[type]))
+ if(old.change!==t.change)add(prefix+'变更次数',String(old.change),String(t.change))
+ if(old.run!==t.run)changes.push([prefix+'校核',old.run?'有新校核记录':'新增校核记录'])
+ if(old.experiment!==t.experiment)changes.push([prefix+'实验',old.experiment?'有新实验记录':'新增实验记录'])
+ }
+ return changes.length?dl(changes):'<small>当前两版没有字段差异。</small>'
+}
+function reviewView(p,t,s){
+ const live=snapshot(p,'工作副本',''),base=p.versions.find(v=>v.label===p.ver)
+ return `<section class="panel stack"><div class="between"><h2>提交候选版本</h2>${tag('本地评审 · 需确认')}</div>
+ <div id="candidate" class="grid2">${pick('base','基于版本',p.versions.map(v=>v.label),p.ver)}${field('label','候选版本号',p.ver+'.1')}<div class="wide">${field('note','变更说明','复核 '+t.part+t.rule.name)}</div></div>
+ <p class="muted">记录项目任务快照，仅按发起任务的校核状态评审。未通过时可留档，禁止采纳。评审仅在本机模拟，不连接远程仓库。</p><div class="row">${btn('candidate','形成候选版本','primary')}${btn('conflict','模拟旧版提交')}</div>
+ <div id="conflict" hidden class="warn"></div></section>
+ <section class="panel stack"><h2>变更申请（CR）与合并申请（PR）</h2>${p.reviews.map((r,i)=>{
+ const v=p.versions.find(x=>x.label===r.label),old=p.versions.find(x=>x.label===r.base)
+ return `<div class="item tight"><div class="between"><b>${esc(r.base+' → '+r.label)}</b><div class="row">${tag('CR · '+r.cr)}${tag('PR · '+r.pr)}</div></div><p>${esc(v.note)}</p><small>${date(v.at)} · ${esc(r.part)}</small>${compared(p,old,v)}
+ ${['待评审','需复验'].includes(r.pr)?`<div class="row">${btn('accept:'+i,'确认采纳到本机')}${btn('reject:'+i,'退回')}</div>`:''}</div>`
+ }).join('')||'<small>尚未提出申请。</small>'}</section>
+ <section class="panel stack"><h2>版本差异</h2><div class="grid2">${pick('before','原版本',p.versions.map(v=>v.label),p.ver)}${pick('after','对比版本',[['','工作副本'],...p.versions.map(v=>v.label)],'')}</div><div id="diff">${compared(p,base,live)}</div><details><summary>只读快照 · ${p.versions.length} 个</summary>${p.versions.map(v=>`<div class="item tight"><b>${esc(v.label)} 版 · ${esc(v.note)}</b>${v.tasks.map(o=>`<small>${esc(o.part+' · '+vals(o))}</small>`).join('')}</div>`).join('')}</details></section>`
+}
+function settingsView(){
+ return `<section class="panel stack"><h2>工作区模式</h2><div class="row">${tag(db.readonly?'审核只读':'可编辑')}${btn('mode',db.readonly?'切换为可编辑':'切换为审核只读')}</div><small>只读模式阻止修改项目数据，属于本机演示，不提供身份鉴权。</small></section>
+ <section class="panel stack" id="tools"><h2>工具与连接</h2>${pick('software','专业软件',['未接入','结构求解器（模拟）','三维设计软件（模拟）'],db.tools.software)}${pick('mcp','工具协议（MCP）',['未接入','本机示例（模拟）'],db.tools.mcp)}${pick('model','抽取与改写模型',['本地模拟','本地模拟 · 人工复核'],db.tools.model)}<small>仅保存配置意向。不会连接设备、启动软件、发送文件或调用外部模型。</small><div class="row">${btn('tools','保存设置','primary')}${btn('return','返回原工作面')}</div></section>
+ <section class="panel tight"><h2>本机保存</h2><p class="muted">数据保存在当前浏览器和打开位置。换设备、移动文件或清除浏览器数据可能导致记录不可用。导出文件含登记的文本摘要，请妥善保管。</p><div class="row">${btn('backup','导出本地记录')}${btn('reload','重新读取本机保存')}</div></section>`
+}
+
+
+;
+/* R7 本地知识与盲测。持久状态仅由“确认写入”“锁定评分”“揭晓策略”更新。 */
+;(() => {
+  'use strict';
+  const drafts = new Map();
+  const esc = value => window.esc(String(value ?? ''));
+  const box = id => document.getElementById('lab-' + id);
+  const button = (action, name, primary = false, attrs = '') =>
+    '<button type="button" data-act="lab-' + action + '" ' + (primary ? 'class="primary" ' : '') + attrs + '>' + esc(name) + '</button>';
+  const option = (value, label, active = false) => '<option value="' + esc(value) + '"' + (active ? ' selected' : '') + '>' + esc(label) + '</option>';
+  const stamp = () => new Date().toISOString();
+  const time = iso => new Date(iso).toLocaleString('zh-CN', {hour12:false});
+  const norm = t => String(t ?? '').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+  const facts = p => p.lab?.facts || [];
+  const rounds = p => p.lab?.rounds || [];
+  const writable = p => (p.lab ||= {});
+  const fields = ['subject','attribute','value','relation','object'];
+  const text = p => facts(p).map(f => Object.fromEntries(fields.map(k => [k,f[k]])));
+  const line = f => fields.map(k => f[k]).join('|');
+  const key = f => JSON.stringify([f.subject, f.attribute, f.relation, f.object].map(norm));
+  const sentence = f => f.subject + ' · ' + f.attribute + ' ' + f.value + '，' + f.relation + ' ' + f.object;
+  const example = ['阀体|壁厚|12.45 mm|连接|阀盖','阀盖|材料|316L|连接|紧固件'];
+  const queries = ['阀体 壁厚','壳体 厚度','密封圈 材质','压力上限'];
+  const methods = ['直接检索','规则改写','模型自主改写（模拟）','必要时确认'];
+  const style = '<style>.r7lab{min-width:0;overflow-wrap:anywhere}.r7lab *{min-width:0}.r7lab .panel>p,.r7lab details>p{margin:8px 0}.r7lab .panel h3{margin-bottom:5px}.r7lab .panel>label:not(.lab-match){margin-top:10px}.r7lab .row>select{flex:1 1 11rem}.r7lab .lab-line{border-top:1px solid #d8dee4;padding:10px 0}.r7lab .lab-line:last-child{padding-bottom:0}.r7lab .lab-match{display:flex;align-items:flex-start;gap:9px;padding:10px 0;cursor:pointer;margin:0;font-weight:400}.r7lab .lab-match input{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:2px 0;accent-color:#0969da}.r7lab .lab-match:has(:checked){background:#eff8ff}.r7lab .lab-score{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.r7lab .lab-snip{display:block;color:#465362;line-height:1.55;font-size:13px;font-weight:400}.r7lab .lab-sep{margin-top:12px}.r7lab textarea{resize:vertical;min-height:78px;width:100%}.r7lab select{max-width:100%}.r7lab summary{cursor:pointer}.r7lab .lab-pad{padding:10px 0}</style>';
+  function ui(p) {
+    if (!drafts.has(p.id)) drafts.set(p.id, {});
+    return drafts.get(p.id);
+  }
+
+  // 五列数据严格解析，常用中文句式仅作启发式抽取。未识别内容保留在预览里。
+  function extract(raw) {
+    if (raw.length > 1100) return;
+    let list;
+    if (/[|｜]/.test(raw)) list = raw.split(/[|｜]/);
+    else {
+      const pair = raw.match(/^(.+?)(?:的)?(壁厚|厚度|公称压力|压力上限|温度上限|压力|温度|材质|材料|规格|直径|型号|长度|硬度|扭矩|公差)\s*(?:为|是|=|：|:)?\s*(.+?)(?:[，,、]\s*|\s+(?=(?:并且|且|并)?(?:与|和|同|连接|配合|依赖|包含|装配于|适用|支撑|安装于|依据|关联|使用|密封|引用|属于|验证)))(.+)$/);
+      if (!pair) return;
+      const tail = pair[4].replace(/^(?:并且|且|并)/,'');
+      const verb = '(连接至|连接|配合|依赖|包含|装配于|适用|支撑|安装于|依据|关联|使用|密封|引用|属于|验证)';
+      const left = tail.match(new RegExp('^' + verb + '(.+)$'));
+      const right = tail.match(new RegExp('^(?:与|和|同)(.+?)(?:相)?' + verb + '$'));
+      if (!left && !right) return;
+      list = [pair[1], pair[2], pair[3], left ? left[1] : right[2], left ? left[2] : right[1]];
+    }
+    if (list.length !== fields.length || list.some(x => !x.trim() || x.length > 200)) return;
+    return Object.fromEntries(fields.map((k,i) => [k,list[i].trim()]));
+  }
+  function preview(p, raw, editing, source) {
+    const rows = [], pending = new Map(), prev = facts(p);
+    for (const s of raw.split(/[\n。；]/).map(s => s.trim()).filter(Boolean)) {
+      const f = extract(s);
+      if (!f) { rows.push({kind:'未识别', raw:s}); continue; }
+      const id = key(f), old = prev.findIndex(x => key(x) === id);
+      const idx = editing ?? old;
+      const before = prev[idx];
+      let kind = before ? (norm(line(before)) === norm(line(f)) ? '重复' : '修订') : '新增';
+      if (pending.has(id)) kind = pending.get(id) === norm(f.value) ? '重复' : '取值冲突';
+      if (editing != null && old !== -1 && old !== editing) kind = '已有同名关系';
+      pending.set(id,norm(f.value));
+      rows.push({kind, idx, before, f});
+    }
+    const blocked = rows.some(r => ['取值冲突','已有同名关系'].includes(r.kind)) || (editing != null && rows.length !== 1);
+    const count = word => rows.filter(r => r.kind === word).length;
+    const message = ['新增','修订','重复','未识别'].map(k => k + ' ' + count(k) + ' 条').join(' · ');
+    return {raw, source, rows, blocked, message, baseline: JSON.stringify(prev)};
+  }
+  function review(plan) {
+    if (!plan) return '';
+    const changed = plan.rows.filter(r => r.kind === '新增' || r.kind === '修订');
+    return '<div class="lab-sep"><h3>写入前核对</h3><p class="muted">来源 · ' + esc(plan.source) + '</p><p>' + plan.message + '</p>' +
+      plan.rows.map(r => '<div class="lab-line"><span class="tag">' + r.kind + '</span> ' +
+        (r.kind === '修订' ? '<s>' + esc(sentence(r.before)) + '</s> → ' : '') +
+        esc(r.f ? sentence(r.f) : r.raw) + '</div>').join('') +
+      (plan.blocked ? '<p class="warn">请只修订一行，并检查相同关系是否有多个取值。</p>' :
+        changed.length ? '<p class="muted">只写入新增和修订项。重复和未识别的内容会跳过。</p>' +
+        button('commit','确认写入',true) : '<p class="hint">没有可写入的变化。请检查五列格式或修改取值。</p>') + '</div>';
+  }
+  function linkPaths(rows, start, depth) {
+    const paths = [], queue = [{nodes:[start],links:[]}];
+    while (queue.length && paths.length < 50) {
+      const {nodes,links} = queue.shift();
+      for (let i=0; i<rows.length; i++) {
+        const f = rows[i];
+        if (norm(f.subject) !== norm(nodes.at(-1)) || nodes.some(n => norm(n) === norm(f.object))) continue;
+        const path = {nodes:nodes.concat(f.object),links:links.concat(i)};
+        paths.push(path);
+        if (path.links.length < depth) queue.push(path);
+        if (paths.length === 50) break;
+      }
+    }
+    return paths;
+  }
+  function graph(p, d) {
+    const rows = facts(p);
+    if (!rows.length) return '<section class="panel"><h3>关系路径</h3><p class="muted">写入后可从任意实体追溯关联对象，也可以在本项目盲测中检索。</p></section>';
+    const nodes = [...new Set(rows.map(f => f.subject))];
+    const start = nodes.includes(d.start) ? d.start : nodes[0], depth = d.depth || 3;
+    const paths = linkPaths(rows,start,depth);
+    return '<section class="panel"><h3>关系路径</h3><div class="row"><label>起点<select id="lab-root">' +
+      nodes.map(n => option(n,n,n === start)).join('') + '</select></label><label>最多经过<select id="lab-depth">' +
+      [1,2,3,4,5].map(i => option(i,i + ' 条关系', i === depth)).join('') + '</select></label>' + button('trace','追溯关系') + '</div>' +
+      paths.map(path => '<div class="lab-line"><strong>' + esc(path.nodes.join(' → ')) + '</strong><span class="lab-snip">' +
+      path.links.map(i => '第 ' + (i+1) + ' 条 · ' + esc(rows[i].relation) + '（' + esc(rows[i].attribute + ' ' + rows[i].value) + '）').join(' → ') +
+      '</span></div>').join('') + '<p class="muted">沿关系方向展开，跳过环路，最多显示 50 条路径。</p></section>' +
+      '<section class="panel"><h3>已确认关系 · ' + rows.length + ' 条</h3>' +
+      rows.map((f,i) => '<div class="lab-line"><div class="lab-score"><strong>第 ' + (i+1) + ' 条 · ' + esc(sentence(f)) +
+        '</strong>' + button('edit','修订',false,'data-idx="'+i+'"') + '</div><span class="lab-snip">' +
+        esc(f.source) + ' · ' + time(f.when) + '</span>' +
+        (f.prior?.length ? '<details><summary>修订前的记录</summary>' + f.prior.map(x => '<p>' + esc(x.line) + ' · ' + esc(x.source) + ' · ' + time(x.when) + '</p>').join('') + '</details>' : '') + '</div>').join('') + '</section>';
+  }
+  function knowledge(p,d) {
+    const docs = (p.docs || []).map((doc,i) => ({...doc, i})).filter(doc => doc.text || doc.note);
+    const last = p.lab?.last;
+    return '<section class="panel"><div class="lab-score"><h3>' + (d.editing != null ? '修订第 ' + (d.editing+1) + ' 条' : '录入知识') + '</h3><span class="tag">模型抽取为模拟</span></div>' +
+      '<p class="muted">本地按五列或常用句式解析。例如“阀体的壁厚为 12.45 mm，与阀盖连接”。</p>' +
+      '<label>实体｜属性｜取值｜关系｜对象（每行一条）<textarea id="lab-lines" rows="3" maxlength="16000">' + esc(d.raw ?? example[0]) + '</textarea></label>' +
+      '<div class="row lab-sep">' + button('preview','预览增量',true) + (d.editing != null ? button('cancel','取消修订') :
+      button('next',facts(p).length ? '填入下一条' : '填入两条示例')) + '</div>' +
+      (docs.length && d.editing == null ? '<details class="lab-sep"><summary>从项目资料读取</summary><div class="row lab-pad"><select id="lab-doc" aria-label="项目资料">' +
+       docs.map(doc => option(doc.i,doc.name + (doc.text ? ' · 正文' : ' · 备注'))).join('') + '</select>' + button('import','填入资料并预览') + '</div></details>' : '') +
+      review(d.plan) + '</section>' + (last ? '<div class="success">上次写入 · ' + esc(last.message) + '。已加入本项目检索。</div>' : '') + graph(p,d);
+  }
+
+  // 这些合成对照条目用于可复现的检索，不会作为项目的工程证据。
+  const fixtures = [
+    ['阀体','测厚记录','阀体 壁厚 12.45 mm，允许范围 [12,13] mm。'],
+    ['密封圈','选材记录','密封圈 材料 氟橡胶。'],
+    ['密封圈','密封试验','密封圈 压力上限 1.0 MPa。'],
+    ['阀体','承压条款','阀体 压力上限 1.6 MPa，温度范围 [-20,100] ℃，材料 316L。']
+  ];
+  function corpus(p, demo) {
+    const rows = facts(p).map((f,i) => [f.subject, '关系 ' + (i+1), sentence(f)]);
+    for (const doc of p.docs || []) rows.push(['', '资料 · ' + doc.name, [doc.name,doc.version,doc.type,doc.note,doc.text].filter(Boolean).join(' ')]);
+    if (demo) for (const [part,title,body] of fixtures) rows.push([part,'对照 · ' + title,body]);
+    return rows.map(([part,title,body]) => ({part,title,body:body.replace(/\s+/g,' ').trim(),search:norm(body)}));
+  }
+  const split = q => [...new Set(norm(q).split(/\s+/).filter(Boolean))];
+  const rule = q => q.replaceAll('壳体','阀体').replaceAll('厚度','壁厚').replaceAll('材质','材料');
+  function simulated(q) {
+    return rule(q).replace(/请问|是多少|多少|查询|查找|的|[？?]/g,' ')
+      .replace(/允许承压|最高压力|压力极限|最大压力/g,'压力上限')
+      .replace(/(阀体|阀盖|密封圈|紧固件|轴承|壁厚|材料|压力|上限)/g,' $1 ').trim().replace(/\s+/g,' ');
+  }
+  // 仅在未指明对象、且命中多个实体时要求澄清。
+  function targets(q, rows) {
+    const terms = split(simulated(q));
+    if (!terms.length || rows.some(r => r.part && norm(simulated(q)).includes(norm(r.part)))) return [];
+    const choices = [...new Set(rows.filter(r => r.part && terms.every(t => r.search.includes(t))).map(r => r.part))];
+    return choices.length > 1 ? choices.sort((a,b) => a.localeCompare(b,'zh-CN')) : [];
+  }
+  function findFirst(q, rows) {
+    const terms = split(q);
+    const matches = terms.length ? rows.filter(r => terms.every(t => r.search.includes(t))) : [];
+    if (!matches.length) return {n:0};
+    const r = matches[0], pos = Math.max(0, r.search.indexOf(terms[0]) - 15);
+    const snippet = (pos ? '…' : '') + r.body.slice(pos,pos+108) + (pos+108<r.body.length ? '…' : '');
+    return {n:matches.length, title:r.title, snippet};
+  }
+  function makeRound(input, rows, answers) {
+    const sets = input.lines.map((q,i) => {
+      const target = answers[i] || '';
+      const wordings = [q,rule(q),simulated(q),(target ? target + ' ' : '') + simulated(q)];
+      const results = wordings.map((wording,method) => ({method,wording,...findFirst(wording,rows)}));
+      for (let j=results.length-1;j>0;j--) {
+        const k = Math.floor(Math.random()*(j+1));
+        [results[k],results[j]] = [results[j],results[k]];
+      }
+      return {q,target,results};
+    });
+    return {when:stamp(), demo:input.demo, size:rows.length, sets};
+  }
+  function ask(input) {
+    return '<section class="panel"><h3>请先确认检索对象</h3>' +
+      '<p class="muted">同一个问题可能对应多个零件。只为需要澄清的检索补充对象，其他检索保留原输入。</p>' +
+      input.choices.map((choices,i) => choices.length ? '<label>“' + esc(input.lines[i]) + '”指哪个对象？<select id="lab-choice-' + i + '">' +
+      option('','请选择对象') + choices.map(x => option(x,x)).join('') + '</select></label>' : '').join('') +
+      '<div class="row lab-sep">' + button('confirm','确认并开始',true) + button('back','返回修改') + '</div></section>';
+  }
+  function grades(round) {
+    const n = round.sets.length;
+    return '<section class="panel"><h3>首条相关率</h3><p class="muted">人工判为相关的首条数 ÷ 查询数。无结果记 0 分。下方保留每条判定。</p>' +
+      methods.map((label,m) => {
+        const score = round.sets.reduce((sum,set) => sum + Number(set.results.find(r => r.method === m).ok),0);
+        return '<div class="lab-score lab-line"><span>' + label + '</span><strong>' + score + '/' + n + ' · ' + Number((score*100/n).toFixed(1)) + '%</strong></div>';
+      }).join('') + '</section>';
+  }
+  function report(round, locking = false) {
+    const revealed = !!round.revealed;
+    const source = '本地检索，模型改写为模拟 · ' + round.size + ' 条检索资料' + (round.demo ? '，含合成对照' : '，仅限本项目');
+    return (revealed ? grades(round) : '') +
+      '<section class="panel"><h3>' + (revealed ? '逐条复核' : locking ? '盲评首条结果' : '评分已锁定') + '</h3>' +
+      '<p class="muted">' + time(round.when) + ' · ' + source + '</p>' +
+      (locking ? '<p class="hint">每题独立打乱顺序。勾选所有相关答案，相关记 1 分，未勾选或无结果记 0 分。锁定后不可修改。</p>' : '') +
+      (revealed ? '<p class="muted">各检索词须全部出现。按已确认关系、项目资料、合成对照的先后顺序取首条。模型改写是词表与分词模拟。</p>' : '') +
+      '</section>' +
+      round.sets.map((set,i) => '<section class="panel"><h3>' + (i+1) + '. ' + esc(set.q) + '</h3>' +
+        (set.target ? '<p class="muted">已确认对象 · ' + esc(set.target) + '</p>' : '') +
+        set.results.map((r,j) => {
+          const label = '答案' + '甲乙丙丁'[j];
+          const id = 'mark-' + i + '-' + j;
+          const why = ['保留原词','按同义词替换','同义词与分词模拟',set.target ? '按确认对象限定' : '无需澄清，采用模拟改写'];
+          const title = revealed ? label + ' · ' + methods[r.method] : label;
+          const result = r.n ? esc(r.title) + ' · ' + esc(r.snippet) : '未找到包含所有检索词的条目';
+          const explanation = revealed ? '<span class="lab-snip">' + why[r.method] + ' · 检索词“' + esc(r.wording || '空') + '” · 命中 ' + r.n + ' 条</span>' : '';
+          const body = '<span><strong>' + title + '</strong> ' + (locking ? '' : '<span class="tag">' + (r.ok ? '相关 · 1 分' : '0 分') + '</span>') +
+            '<span class="lab-snip">' + result + '</span>' + explanation + '</span>';
+          return locking ? '<label class="lab-line lab-match"><input type="checkbox" id="lab-' + id + '" aria-label="第 ' + (i+1) + ' 题' + label + '相关"' +
+            (r.ok ? ' checked' : '') + (r.n ? '' : ' disabled') + '>' + body + '</label>' : '<div class="lab-line">' + body + '</div>';
+        }).join('') + '</section>').join('');
+  }
+  function search(p,d) {
+    const history = rounds(p);
+    const active = history[d.history ?? 0] || history[0];
+    const note = '<p class="muted">本地全文匹配，模型自主改写为模拟，未调用外部搜索或模型。</p>';
+    if (d.pending) return ask(d.pending);
+    if (d.round) return report(d.round,true) + '<div class="row">' + button('lock','锁定评分',true) + button('back','返回修改') + '</div>';
+    if (active && !active.revealed) return '<div class="row">' + button('reveal','揭晓策略',true) + '</div>' + report(active);
+    if (active && !d.newRound) {
+      return '<section class="panel"><div class="row">' + button('rerun','复跑本组',true) + button('new','新建盲测') +
+        '<select id="lab-history" aria-label="盲测记录">' + history.map((r,i) => option(i,'第 ' + (history.length-i) + ' 轮 · ' + time(r.when), active === r)).join('') +
+        '</select>' + button('show','查看记录') + '</div><p class="muted">记录保留当时的首条结果。复跑时会重新读取当前资料并打乱顺序。</p></section>' + report(active);
+    }
+    return '<section class="panel"><h3>四路盲测</h3>' + note +
+      '<label>查询（每行一个，最多 12 个）<textarea id="lab-queries" rows="4" maxlength="1600">' + esc(d.queries ?? queries.join('\n')) + '</textarea></label>' +
+      '<label class="lab-match"><input type="checkbox" id="lab-demo"' + (d.demo !== false ? ' checked' : '') + '><span>加入四条合成对照资料</span></label>' +
+      '<div class="row">' + button('begin','开始盲测',true) + button('defaults','恢复示例') + (active ? button('records','返回记录') : '') + '</div></section>' +
+      '<section class="panel"><details><summary>检索范围与评分规则</summary><p>检索已确认关系和项目资料的名称、类型、版本、备注与文本。二进制附件只查登记信息。</p>' +
+      '<p>比较直接检索、规则改写、模型自主改写（模拟）与必要时确认。每题各取首条，由你判断是否相关，锁定评分后揭晓策略。</p>' +
+      '<h3>合成对照 · 只用于检索</h3>' + fixtures.map(([_,title,body]) => '<div class="lab-line">' + esc(title + ' · ' + body) + '</div>').join('') +
+      '</details></section>';
+  }
+
+  function begin(p,d) {
+    const lines = d.queries.split('\n').map(s => s.trim()).filter(Boolean);
+    if (!lines.length || lines.length > 12 || lines.some(q => q.length > 120)) return window.labError('每次请输入 1 至 12 个查询，每行最多 120 个字符。');
+    const rows = corpus(p,d.demo);
+    if (!rows.length) return window.labError('本项目没有可检索资料。请登记资料、确认关系或勾选合成对照。');
+    const input = {lines,demo:d.demo,choices:lines.map(q => targets(q,rows))};
+    if (input.choices.some(c => c.length)) d.pending = input;
+    else d.round = makeRound(input,rows,[]);
+    window.refreshLab();
+  }
+  function commit(p,d) {
+    const plan = d.plan;
+    if (!plan || plan.blocked || plan.raw !== box('lines').value || plan.baseline !== JSON.stringify(facts(p))) {
+      return window.labError('输入或项目关系已变化，请重新预览增量。');
+    }
+    const rows = [...facts(p)], when = stamp();
+    let changed = 0;
+    for (const r of plan.rows) {
+      if (r.kind !== '新增' && r.kind !== '修订') continue;
+      const item = {...r.f, source:plan.source, when};
+      if (r.kind === '新增') rows.push(item);
+      else {
+        const {prior = [], ...old} = rows[r.idx];
+        item.prior = [...prior,{source:old.source, when:old.when, line:line(old)}];
+        rows[r.idx] = item;
+      }
+      changed++;
+    }
+    if (!changed) return window.labError('没有可写入的变化。');
+    Object.assign(writable(p),{facts:rows,last:{when,message:plan.message}});
+    Object.assign(d,{plan:null,editing:null,raw:'',source:null});
+    return window.saveLab('已写入 ' + changed + ' 条关系，可在盲测中检索。');
+  }
+  function action(id,p,el) {
+    const d = ui(p), history = rounds(p);
+    switch (id) {
+      case 'lab-next':
+      case 'lab-cancel':
+        d.raw = id === 'lab-cancel' ? '' : facts(p).length ? example[1] : example.join('\n');
+        d.source = d.plan = d.editing = null;
+        break;
+      case 'lab-edit':
+        d.editing = Number(el.dataset.idx);
+        d.raw = line(facts(p)[d.editing]);
+        d.source = d.plan = null;
+        window.requestAnimationFrame?.(() => box('lines')?.focus());
+        break;
+      case 'lab-import': {
+        const doc = p.docs[Number(box('doc').value)];
+        if (!doc) return window.labError('资料已变化，请重新选择。');
+        const raw = (doc.text || doc.note || '').replace(/\r\n?/g, '\n').trim();
+        if (raw.length > 16000) return window.labError('正文超过 16000 字。请粘贴相关段落分批预览。');
+        d.raw = raw;
+        d.source = doc.name + (doc.version ? ' · ' + doc.version : '') + (doc.text ? ' · 正文' : ' · 备注');
+        d.plan = preview(p,d.raw,null,d.source);
+        break;
+      }
+      case 'lab-preview':
+        d.raw = box('lines').value;
+        if (!d.raw.trim()) return window.labError('请输入至少一行关系。');
+        d.plan = preview(p,d.raw,d.editing,d.source || (d.editing != null ? '手动修订' : '手动录入'));
+        break;
+      case 'lab-commit': return commit(p,d);
+      case 'lab-trace':
+        d.start = box('root').value;
+        d.depth = Number(box('depth').value);
+        break;
+      case 'lab-new':
+      case 'lab-defaults':
+        Object.assign(d,{newRound:true,queries:queries.join('\n'),demo:true,round:null,pending:null});
+        break;
+      case 'lab-begin':
+        d.queries = box('queries').value;
+        d.demo = box('demo').checked;
+        return begin(p,d);
+      case 'lab-rerun': {
+        const round = history[d.history ?? 0] || history[0];
+        d.queries = round.sets.map(s => s.q).join('\n');
+        d.demo = round.demo;
+        d.newRound = true;
+        return begin(p,d);
+      }
+      case 'lab-confirm': {
+        const input = d.pending;
+        if (!input) return window.labError('请重新开始盲测。');
+        const rows = corpus(p,input.demo);
+        const choices = input.lines.map(q => targets(q,rows));
+        if (JSON.stringify(choices) !== JSON.stringify(input.choices)) {
+          d.pending = null;
+          return begin(p,d);
+        }
+        const answers = choices.map((c,i) => c.length ? box('choice-' + i).value : '');
+        if (choices.some((c,i) => c.length && !c.includes(answers[i]))) return window.labError('请明确每个有歧义的查询对象。');
+        d.round = makeRound(input,rows,answers);
+        d.pending = null;
+        break;
+      }
+      case 'lab-lock':
+        if (!d.round) return window.labError('本轮无法重复锁定。');
+        d.round.sets.forEach((set,i) => set.results.forEach((r,j) => {
+          r.ok = !!r.n && box('mark-' + i + '-' + j).checked;
+        }));
+        writable(p).rounds = [{...d.round,locked:stamp()}, ...history];
+        Object.assign(d,{round:null,newRound:false,history:0});
+        window.requestAnimationFrame?.(() => document.querySelector('[data-act="lab-reveal"]')?.focus());
+        return window.saveLab('评分已锁定。现在可以揭晓策略。');
+      case 'lab-reveal': {
+        const round = history[d.history ?? 0] || history[0];
+        if (!round?.locked || round.revealed) return window.labError('请先锁定本轮评分。');
+        round.revealed = stamp();
+        return window.saveLab('已揭晓。可以逐条复核评分和检索词。');
+      }
+      case 'lab-back':
+        Object.assign(d,{pending:null,round:null,newRound:true});
+        break;
+      case 'lab-show':
+        d.history = Number(box('history').value);
+        break;
+      case 'lab-records':
+        d.newRound = false;
+        break;
+      default: return false;
+    }
+    return window.refreshLab();
+  }
+  function render(view,p) {
+    const d = ui(p);
+    return style + '<div class="r7lab stack" data-lab-project="' + esc(p.id) + '">' +
+      (view === 'knowledge' ? knowledge(p,d) : search(p,d)) + '</div>';
+  }
+  // 本次访问内保留未提交内容。按项目隔离，不写入工程资料或版本。
+  document.addEventListener('input',e => {
+    const node = e.target, root = node.closest?.('[data-lab-project]');
+    if (!root) return;
+    const d = drafts.get(root.dataset.labProject);
+    if (!d) return;
+    if (node.id === 'lab-lines') { d.raw = node.value; d.source = null; }
+    if (node.id === 'lab-queries') d.queries = node.value;
+    if (node.id === 'lab-demo') d.demo = node.checked;
+    const mark = node.id.match(/^lab-mark-(\d+)-(\d+)$/);
+    if (d.round && mark) d.round.sets[mark[1]].results[mark[2]].ok = node.checked;
+  });
+  window.Lab = {render,action,text};
+})();
+
+
+;
+/* software-rd/SW-WORKBENCH-R7-20270101/attempt-1 · 事件与本机存储 */
+const KEY='sw.valve.r7.demo.1',modal=$('#modal'),drawer=$('#drawer')
+let fileBusy=false,remembered=null
+let db,persistent=true,pending=false,view='task',prior='task',selectedType=TYPES[0],timer,stable,dirty=false,channel
+try{
+ const raw=localStorage.getItem(KEY)
+ db=raw?JSON.parse(raw):example()
+ if(db.schema!==1||!project()||!task(project()))throw Error('数据版本不可读')
+ if(!raw)localStorage.setItem(KEY,JSON.stringify(db))
+}catch{db=example();persistent=false}
+stable=JSON.stringify(db)
+function message(msg,bad=false){
+ clearTimeout(timer)
+ const node=modal.open?$('#err'):$('#toast')
+ node.className=bad?(modal.open?'problem':'err'):''
+ node.hidden=false;node.textContent=msg
+ if(!modal.open)timer=setTimeout(()=>node.hidden=true,bad?6800:3500)
+}
+const fail=s=>message(s,true)
+function safe(fn){return async e=>{try{await fn(e)}catch(err){fail(err.message||'操作未完成，请检查输入。')}}}
+const stored=()=>JSON.parse(localStorage.getItem(KEY)||'null')
+function recent(){
+ if(!persistent)return false
+ try{return stored()?.rev!==db.rev}catch{return true}
+}
+function save(msg,scroll=false,override=false){
+ if(!override&&db.readonly){db=JSON.parse(stable);fail('当前为审核只读。请在设置中切换为可编辑。');return false}
+ if(pending||recent()){
+  db=JSON.parse(stable);pending=true;modal.close();showConflict();return false
+ }
+ db.rev++;db.stamp=now()
+ try{if(persistent)localStorage.setItem(KEY,JSON.stringify(db))}
+ catch{db=JSON.parse(stable);fail('本机保存失败，可能空间不足。本次变更未提交，请先导出记录。');return false}
+ stable=JSON.stringify(db);dirty=false;modal.close();paint(scroll)
+ channel?.postMessage({rev:db.rev})
+ message(msg+(persistent?'':' · 仅本次打开有效'));return true
+}
+function showConflict(){
+ $('#top').innerHTML=header(project())
+ const root=$('#sync')
+ if(root){root.hidden=false;root.innerHTML=`<b>版本冲突，已阻止覆盖</b><p>其他窗口更新了本机记录。请先复制当前输入，再读取最新版本。</p>${btn('reload','读取最新版本')}`;root.scrollIntoView({block:'nearest'})}
+}
+function receive(){
+ if(!persistent||!recent())return
+ if(dirty||modal.open||drawer.open){pending=true;showConflict();return}
+ readBack()
+}
+function readBack(){
+ const data=stored()
+ if(!data||data.schema!==1){fail('没有可读取的兼容记录，当前内容已保留。');return}
+ const old=project(),chosen=task(old).id
+ db=data
+ const found=db.projects.find(p=>p.id===old.id)
+ if(found){db.current=found.id;if(found.tasks.some(t=>t.id===chosen))found.selected=chosen}
+ pending=false;stable=JSON.stringify(db);modal.close();drawer.close();paint();message('已读取本机最新记录')
+}
+window.addEventListener('storage',e=>{if(e.key===KEY)receive()})
+window.addEventListener('focus',receive)
+window.addEventListener('beforeunload',event=>{if(fileBusy){event.preventDefault();event.returnValue=true}})
+try{channel=new BroadcastChannel('sw-r7-update');channel.onmessage=receive}catch{}
+function paint(scroll=false){
+ const p=project(),t=task(p),s=stateOf(p,t)
+ drawer.close()
+ $('#top').innerHTML=header(p)
+ $('#left').innerHTML=sidebar(p,t);$('#right').innerHTML=context(p,t,s)
+ const fn={task:taskView,projects:projectsView,files:filesView,bind:bindView,experiment:experimentView,tests:testsView,review:reviewView,settings:settingsView,new:()=>projectForm(false),add:()=>projectForm(true),knowledge:()=>Lab.render(view,labP(p)),search:()=>Lab.render(view,labP(p))}[view]
+ $('#main').innerHTML=`<div class="stack"><div id="sync" class="warn" hidden></div>${!persistent?'<div class="warn">浏览器未允许持续保存。请在离开前导出本地记录。</div>':''}${db.readonly?'<div class="hint">审核只读 · 可在设置中切换。</div>':''}${heading(p,t,s)}${fn(p,t,s)}</div>`
+ if(db.readonly){
+   document.querySelectorAll('main input:not([name=filter]),main textarea,main select:not([name=before],[name=after]),main button[data-act]').forEach(n=>{
+   if(n.tagName!=='BUTTON'||!free(n.dataset.act))n.disabled=true
+   })
+ }
+ document.title=views[view]+' · '+p.name+' · R7'
+ if(view==='task')preview()
+ if(pending)showConflict()
+ dirty=false
+ if(scroll){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
+}
+function go(k){view=k;paint(true)}
+function draw(east){
+ drawer.className=east?'east':''
+ drawer.innerHTML=`<div class="drawerHead between"><h2>${east?'对象与证据':'项目导航'}</h2>${btn('closeDrawer','返回','plain','close')}</div><div class="drawerBody">${$(east?'#right':'#left').innerHTML}</div>`
+ drawer.showModal();drawer.scrollTop=0
+}
+function ask(title,content,act,label){
+ modal.innerHTML=`<div class="stack"><div class="between"><h2 id="modalName">${esc(title)}</h2>${btn('cancel','关闭','plain','close')}</div>${content}<div id="err" role="alert" hidden></div>${act?`<div class="row">${btn(act,label,'primary')}${btn('cancel','取消')}</div>`:''}</div>`
+ if(!modal.open)modal.showModal()
+}
+const read=(root,sel='input:not([type=file]),textarea,select')=>Object.fromEntries(Array.from((typeof root==='string'?$(root):root).querySelectorAll(sel),n=>[n.name,n.value.trim()]))
+const requireAll=o=>{if(Object.values(o).some(v=>!v))throw Error('请补齐所有必填字段。')}
+function preview(){
+ const t=task(project()),vs=read('#inputs'),check=E.check(vs,t.rule),changed=keys.some(k=>vs[k]!==t.values[k])
+ for(const row of check.list)$('#inputs [name='+row.key+']').setAttribute('aria-invalid',!row.pass)
+ $('#live').className=check.pass?'muted':'problem'
+ $('#live').textContent=(changed?'尚未保存 · ':'')+(check.pass?'换算后　'+keys.map(k=>check.list.find(r=>r.key===k).norm).join('　/　'):check.reason)
+}
+function updateValues(p,t,run){
+ const vs=read('#inputs'),diff=keys.flatMap((k,i)=>vs[k]===t.values[k]?[]:[labels(t.rule)[i]+'从 '+t.values[k]+' 改为 '+vs[k]])
+ const c=E.check(vs,t.rule)
+ if(c.error||!vs.m){fail(c.reason||'请填写材料');return}
+ if(diff.length){t.values=vs;mark(p,t,diff.join('，'))}
+ if(!run){save(diff.length?'变更已保存，请重新校核':'输入未发生变化');return}
+ const s=stateOf(p,t),pass=c.pass&&!s.missing.length
+ const reason=[c.reason,s.missing.length?'未绑定'+s.missing.join('、'):''].filter(Boolean).join('；')
+ t.runs.unshift({id:id(),at:now(),pass,reason,change:t.change,ver:p.ver,rule:clone(t.rule),values:clone(vs),summary:vals(t),refs:s.files.filter(Boolean).map(d=>d.name+' · '+d.version),bind:clone(t.bind)})
+ save(pass?'校核通过，已保存输入和依据快照':'已记录未通过的校核与原因')
+}
+async function documents(fileList,type,name,version,note){
+ if(!version)throw Error('请填写资料编号或版次。')
+ if(!fileList.length&&!name)throw Error('请填写资料名称或选择本机文件。')
+ if(fileList.length>30)throw Error('单次最多登记 30 份，请分批选择。')
+ const out=[]
+ for(const file of fileList.length?[...fileList]:[null]){
+ const d={id:id(),type,name:file?(name?name+' · ':'')+file.name:name,version,note,text:'',at:now()}
+ if(file){
+ d.size=file.size;d.file=file.name
+ if(/\.(txt|csv|tsv|md|json|log)$/i.test(file.name))d.text=(await file.slice(0,32000).text()).slice(0,8000)
+ if(file.size<=32*1024*1024&&crypto.subtle)d.hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')
+ else d.hash='未计算（超过 32 MB 或浏览器不支持）'
+ }
+ out.push(d)
+ }
+ return out
+}
+function formBinding(p,t){
+ const input=read('#bindForm'),bind={},rule={},changes=[]
+ TYPES.forEach((type,i)=>{
+ const value=input['b'+i],show=v=>{const d=p.docs.find(x=>x.id===v);return d?d.name+' '+d.version:'未绑定'}
+ if(value)bind[type]=value
+ if(value!==(t.bind[type]||''))changes.push(type+'：'+show(t.bind[type])+' → '+show(value))
+ })
+ for(const [i,k] of ['name',...keys].entries()){
+ rule[k]=input[k]
+ if(input[k]!==t.rule[k])changes.push((i?labels(t.rule)[i-1]:'参数')+'：'+t.rule[k]+' → '+input[k])
+ }
+ requireAll(rule)
+ for(const k of ['x','t','p']){const range=E.range(rule[k]);if((k==='t'&&range.kind!=='温度')||(k==='p'&&range.kind!=='压力'))throw Error('温度或压力的单位与字段不相容。')}
+ if(!changes.length)throw Error('绑定和规则未变化。')
+ return {rule,bind,changes}
+}
+function recordTests(p){
+ return [...document.querySelectorAll('[data-test]')].map((el,i)=>{
+ const r=read(el);return {...p.tests[i],value:r.value,bounds:r.bounds,want:r.want==='yes'}
+ })
+}
+function download(name,obj){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}))
+ const a=document.createElement('a');a.download=name;a.href=url;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+const toContract=rows=>({格式:'工作台区间契约1',用例:rows.map(r=>({产品族:r.family,参数:r.name,输入:r.value,区间:r.bounds,预期满足:r.want}))})
+function fromContract(obj){
+ if(obj.格式!=='工作台区间契约1'||!Array.isArray(obj.用例)||!obj.用例.length||obj.用例.length>100)throw Error('请使用本工作台导出的区间契约，包含 1 至 100 项。')
+ return obj.用例.map((o,i)=>{
+ if(!o||![o.产品族,o.参数,o.输入,o.区间].every(v=>typeof v==='string'&&v.trim()&&v.length<=200)||typeof o.预期满足!=='boolean')throw Error('第 '+(i+1)+' 项字段错误。')
+ return {family:o.产品族,name:o.参数,value:o.输入,bounds:o.区间,want:o.预期满足}
+ })
+}
+function conflict(p,reason){
+ const n=$('#conflict')
+ if(!n)return fail(reason)
+ n.hidden=false;n.innerHTML=`<b>版本冲突 · 未覆盖任何记录</b><p>${esc(reason)}。当前版本为 ${esc(p.ver)}，请核对差异后重新提交。</p>${btn('rebase','基于当前版本重试')}`
+ n.scrollIntoView({block:'nearest'})
+}
+function submitCandidate(p,t,old,confirmed=false){
+ const data=read('#candidate');requireAll(data)
+ if(old)data.base='过期版本'
+ if(old||data.base!==p.ver)return conflict(p,'所选基准不是当前版本')
+ if(p.versions.some(v=>v.label===data.label))return conflict(p,'候选版本号已存在')
+ if(!confirmed)return ask('确认形成候选版本',`<p>基于 ${esc(data.base)} 版保存 ${esc(data.label)} 版只读快照，同时登记本机变更与合并申请。现有版本保留。</p>`,'confirmCandidate','确认保存候选')
+ const v=snapshot(p,data.label,data.note)
+ p.versions.unshift(v);p.reviews.unshift({base:data.base,label:data.label,part:t.part,task:t.id,cr:'已提出',pr:stateOf(p,t).ok?'待评审':'需复验'})
+ save('候选已保存，当前工作版本未改变')
+}
+function verdict(p,i,approve,confirmed=false){
+ const r=p.reviews[i],v=p.versions.find(o=>o.label===r.label),current=snapshot(p,'','')
+ if(approve){
+ if(r.base!==p.ver)return conflict(p,'候选基准已过期')
+ if(JSON.stringify(v.tasks)!==JSON.stringify(current.tasks)||JSON.stringify(v.meta)!==JSON.stringify(current.meta))return conflict(p,'候选快照与当前任务已分叉')
+ if(!stateOf(p,p.tasks.find(x=>x.id===r.task)).ok||r.pr==='需复验')throw Error('该候选没有有效校核。请复验后创建新候选，原快照保留。')
+ }
+ if(!confirmed)return ask(approve?'确认本地采纳':'退回评审',`<p>${esc(r.label)} 版仅在当前浏览器${approve?'设为当前版本':'标记为已退回'}，不执行远程操作。</p>`,(approve?'yesAccept:':'yesReject:')+i,'确认')
+ if(approve){p.ver=r.label;r.cr='已完成';r.pr='本地已采纳'}else{r.cr='需修改';r.pr='已退回'}
+ save(approve?'本机版本已更新':'已退回该候选')
+}
+const free=a=>/^(go:|open:|doc:|evidence:|left$|right$|settings$|return$|closeDrawer$|cancel$|mode$|backup$|reload$|exportTests$|rebase$|readNow$)/.test(a)
+window.refreshLab=()=>paint()
+window.labError=fail
+window.saveLab=s=>{const ok=save(s);if(ok&&view==='search')window.scrollTo(0,0);return ok}
+
+function switchTo(pid,tid){
+ const p=db.projects.find(x=>x.id===pid)
+ if(!p||tid&&!p.tasks.some(o=>o.id===tid))return
+ db.current=pid;if(tid)p.selected=tid;view='task'
+ if(db.readonly){paint(true);return}
+ save('已切换到 '+task(p).part,true)
+}
+async function action(a,el){
+ const p=project(),t=task(p),[op,k,j]=a.split(':')
+ if(op==='cancel')return modal.close()
+ if(op==='closeDrawer')return drawer.close()
+ if(drawer.open)drawer.close()
+ if(!free(a)&&db.readonly)return fail('审核只读，请在设置中切换。')
+ if(op.startsWith('lab-'))return Lab.action(a,p,el)
+ switch(op){
+ case 'go':return go(k)
+ case 'settings':
+   if(view!=='settings'){
+    prior=view
+    remembered=dirty?{pid:p.id,tid:t.id,page:view,controls:[...document.querySelectorAll('main input,main select,main textarea')].map(n=>({value:n.value,checked:n.checked,type:n.type}))}:null
+   }
+   return go('settings')
+ case 'return':
+   go(prior)
+   if(remembered&&remembered.pid===p.id&&remembered.tid===t.id&&remembered.page===view&&!db.readonly){
+     document.querySelectorAll('main input,main select,main textarea').forEach((n,i)=>{
+      const old=remembered.controls[i];if(!old||n.type!==old.type||n.type==='file')return
+      n.value=old.value
+      if(n.type==='checkbox'||n.type==='radio')n.checked=old.checked
+     })
+     dirty=true;if(view==='task')preview()
+   }
+   remembered=null;return
+ case 'left':return draw(false)
+ case 'right':return draw(true)
+ case 'open':return switchTo(k,j)
+ case 'editMeta':return ask('编辑当前项目与任务',`<div class="grid2">${field('name','项目名称',p.name)}${field('family','产品族',p.family)}${field('customer','客户',p.customer)}${field('product','交付对象',p.product)}<div class="wide">${area('goal','研发目标',t.goal)}</div></div><p class="muted">修改客户、产品族或交付对象后，项目任务需要复验。版本号通过版本评审管理。</p>`,'saveMeta','确认更新')
+ case 'saveMeta':{
+   const d=read(modal);requireAll(d)
+   if(db.projects.some(x=>x!==p&&x.name===d.name))throw Error('项目重名，请换用其他名称。')
+   const changed=['customer','family','product'].filter(k=>d[k]!==p[k])
+   if(changed.length)for(const obj of p.tasks){obj.change++;obj.log.unshift({at:now(),reason:'项目适用范围已修改'})}
+   else if(t.goal!==d.goal)mark(p,t,'任务目标已修改')
+   t.goal=d.goal;delete d.goal;Object.assign(p,d);return save('项目与目标已保存')
+ }
+ case 'create':{
+   const add=view==='add',d=read('#create');requireAll(d)
+   if(!add&&db.projects.some(x=>x.name===d.name))throw Error('项目重名，请换用其他名称。')
+   if(add&&p.tasks.some(x=>x.part===d.part&&x.rule.name===d.param))throw Error('同一零件已有该校核任务。')
+   const nt=makeTask(d.part,d.goal,{}, {...DEFAULTS,name:d.param})
+   const np=add?p:makeProject(d.name,d.family,d.customer,d.product,d.ver,nt)
+   const f=$('#create [name=file]').files
+   if(f.length){
+     const rows=await documents(f,'实验材料','','第 1 版','项目创建时登记')
+     np.docs.unshift(...rows);nt.bind['实验材料']=rows[0].id
+   }
+   if(add){p.tasks.push(nt);p.selected=nt.id}
+   else{np.versions.push(snapshot(np,np.ver,'初始版本'));db.projects.unshift(np);db.current=np.id}
+   view='task';return save(add?'已添加任务':'已创建本地项目',true)
+ }
+ case 'register':{
+   const d=read('#register'),files=$('#register [name=files]').files
+   const rows=await documents(files,d.type,d.name,d.version,d.note)
+   if(rows.some((r,i)=>[...p.docs,...rows.slice(0,i)].some(o=>o.type===r.type&&o.name===r.name&&o.version===r.version)))throw Error('同名同版资料已存在。请修改编号或版次。')
+   p.docs.unshift(...rows);selectedType=d.type;return save('已登记 '+rows.length+' 份资料，可选择绑定。')
+ }
+ case 'evidence':
+ case 'doc':{
+   const d=op==='doc'?p.docs.find(x=>x.id===k):bound(p,t)[Number(k)]
+   if(!d){selectedType=TYPES[Number(k)];return go('files')}
+   return ask('资料详情 · 只读',docPanel(d),t.bind[d.type]===d.id||db.readonly?'':'use:'+d.id,'绑定此版')
+ }
+ case 'use':
+ case 'useNow':{
+   const d=p.docs.find(x=>x.id===k),old=bound(p,t)[TYPES.indexOf(d.type)]
+   if(op==='use')return ask('确认绑定到 '+t.part,`<p>${esc(d.type)}将从“${esc(old?.name||'未绑定')}”更新为“${esc(d.name+' · '+d.version)}”。已有校核与关联任务需要复验。${d.type==='条款'?'请同步核对计算规则。':''}</p>`,'useNow:'+k,'确认绑定')
+   t.bind[d.type]=d.id;mark(p,t,d.type+'从 '+(old?old.name+' '+old.version:'未绑定')+' 更新到 '+d.name+' '+d.version)
+   view='bind';return save('已变更绑定，请核对规则并重新校核',true)
+ }
+ case 'binding':
+ case 'bindNow':{
+   const d=formBinding(p,t)
+   if(op==='binding')return ask('确认变更依据',`<p>${esc(d.changes.join('；'))}</p><p>请确认计算规则与条款一致。相关任务、校核和待评审版本需要复验。</p>`,'bindNow','确认更新')
+   Object.assign(t,{bind:d.bind,rule:d.rule});mark(p,t,d.changes.join('；'));return save('绑定已更新，请重新校核')
+ }
+ case 'check':case 'draft':return updateValues(p,t,op==='check')
+ case 'resetInput':paint();return message('已恢复最近一次保存的输入')
+ case 'runExp':
+ case 'draftExp':{
+   const d=read('#exp')
+   if(op==='draftExp'){t.draft=d;return save('草稿已保存')}
+   requireAll(d)
+   if(![d.value,d.control].every(x=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x)))throw Error('试验值和对照值只填数字，单位请单独填写。')
+   const delta=E.compare(d.value,d.control,d.unit)
+   t.experiments.unshift({...d,id:id(),change:t.change,ver:p.ver,at:now(),delta,bind:clone(t.bind)})
+   delete t.draft;return save('实验已记录 · 差值 '+delta+' '+d.unit)
+ }
+ case 'runTests':{
+   const tests=recordTests(p)
+   if(!tests.length)throw Error('请先添加用例。')
+   const rows=tests.map(data=>{const check=E.test(data.value,data.bounds);return {data,check,pass:!check.error&&data.want===check.pass}})
+   p.tests=tests;p.testRuns.unshift({at:now(),rows})
+   save(rows.filter(r=>r.pass).length+' / '+rows.length+' 通过')
+   return
+ }
+ case 'addTest':return ask('添加测试用例',`<div class="grid2">${field('family','产品族')}${field('name','参数')}${field('value','输入','5 V')}${field('bounds','区间','[4.9,5.1] V')}${pick('want','预期',[['yes','满足'],['no','不满足']],'yes')}</div>`,'newTest','保存用例')
+ case 'newTest':{
+   const d=read(modal);requireAll(d)
+   p.tests=recordTests(p);p.tests.push({...d,want:d.want==='yes'});return save('已添加用例')
+ }
+ case 'remove':return ask('移除用例','<p>已完成的运行记录会保留。</p>','removeNow:'+k,'确认移除')
+ case 'removeNow':p.tests=recordTests(p).filter((_,i)=>i!==Number(k));return save('已移除用例')
+ case 'exportTests':return download('区间测试契约.json',toContract(recordTests(p)))
+ case 'importTests':return ask('导入测试契约','<label>本地契约文件<input type="file" accept=".json" id="import"><span class="fileBtn">选择本地契约</span></label><p>确认后替换当前用例，保留历史。</p>','importNow','确认导入')
+ case 'importNow':{
+   const file=$('#import').files[0]
+   if(!file||file.size>512000)throw Error('请选择小于 500 KB 的契约文件。')
+   let obj;try{obj=JSON.parse(await file.text())}catch{throw Error('文件内容无法解析，请检查格式。')}
+   p.tests=fromContract(obj);return save('已导入 '+p.tests.length+' 项用例')
+ }
+ case 'candidate':case 'conflict':case 'confirmCandidate':return submitCandidate(p,t,op==='conflict',op==='confirmCandidate')
+ case 'rebase':{
+   $('#candidate [name=base]').value=p.ver
+   let i=1;while(p.versions.some(v=>v.label===p.ver+'.'+i))i++
+   $('#candidate [name=label]').value=p.ver+'.'+i
+   $('#conflict').hidden=true;return message('已切换到当前基准，请核对后提交')
+ }
+ case 'accept':case 'reject':case 'yesAccept':case 'yesReject':return verdict(p,Number(k),['accept','yesAccept'].includes(op),op.startsWith('yes'))
+ case 'tools':db.tools=read('#tools');return save('本机配置意向已保存，未建立连接')
+ case 'mode':db.readonly=!db.readonly;return save(db.readonly?'已切换为审核只读':'已恢复编辑',false,true)
+ case 'backup':return download('研发工作台-本地记录.json',db)
+ case 'reload':return dirty?ask('读取最新版本','<p>未保存的输入将被丢弃。请确认已经复制需要保留的内容。</p>','readNow','确认读取'):readBack()
+ case 'readNow':return readBack()
+ }
+}
+document.addEventListener('click',safe(async e=>{
+ const el=e.target.closest('button[data-act]')
+ if(!el||el.disabled)return
+ if(el.dataset.busy||fileBusy)return
+ el.dataset.busy='1'
+ const isFile=['create','register','importNow'].includes(el.dataset.act)
+ if(isFile){fileBusy=true;el.disabled=true;el.setAttribute('aria-busy','true');message('正在读取，请等待保存完成。')}
+ try{await action(el.dataset.act,el)}finally{delete el.dataset.busy;if(isFile){fileBusy=false;el.disabled=false;el.removeAttribute('aria-busy')}}
+}))
+document.addEventListener('input',safe(e=>{
+ const el=e.target
+ if(el.closest('main')||el.closest('#modal'))dirty=true
+ if(el.closest('#inputs')&&!e.isComposing)preview()
+ if(el.name==='filter')$('#projectList').innerHTML=projectList(el.value)
+ if(el.closest('[data-test]')){const old=el.closest('[data-test]').querySelector('.tag,.grow');if(old)old.outerHTML=tag('输入已改 · 待重跑','wait')}
+}))
+document.addEventListener('change',safe(e=>{
+ const n=e.target,p=project()
+ if(n.type==='file'&&n.nextElementSibling)n.nextElementSibling.textContent=(n.files.length?[...n.files].map(f=>f.name).join('、'):'选择文件')
+ if(fileBusy&&n.dataset.switch){n.value=n.dataset.switch==='project'?p.id:p.selected;return}
+ if(n.dataset.switch==='project')return switchTo(n.value)
+ if(n.dataset.switch==='task')return switchTo(p.id,n.value)
+ if(n.name==='b1')$('#bindNote').textContent=p.docs.find(d=>d.id===n.value)?.note||'请核对条款适用条件'
+ if(n.name==='before'||n.name==='after'){
+   const find=k=>p.versions.find(v=>v.label===$('[name='+k+']').value)||snapshot(p,'工作副本','')
+   $('#diff').innerHTML=compared(p,find('before'),find('after'))
+ }
+}))
+paint()
+
+</script></body></html>
